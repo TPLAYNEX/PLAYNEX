@@ -30,3 +30,5 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+.open-next/
+.dev.vars

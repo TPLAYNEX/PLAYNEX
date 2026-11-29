@@ -34,6 +34,9 @@ jobs:
       - name: Build de la web
         run: pnpm build
 
+      - name: Build para Cloudflare (comprobación)
+        run: pnpm --filter @playnex/web cf:build
+
   database:
     name: Base de datos (migraciones y seguridad RLS)
     runs-on: ubuntu-latest
