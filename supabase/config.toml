@@ -30,7 +30,6 @@ jwt_expiry = 3600
 enable_signup = true
 
 [auth.email]
-enable_signup = true
 # Solo en local y en las pruebas automáticas: sin email de confirmación.
 # En el proyecto real de Supabase la confirmación está activada.
 enable_confirmations = false
