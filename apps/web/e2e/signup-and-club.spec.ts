@@ -54,7 +54,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await page.getByRole("button", { name: "Calcular mi nivel" }).click();
 
   await expect(page).toHaveURL(/\/es\/account\?level=saved$/);
-  await expect(page.getByText("Hola, Carla")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hola, Carla" })).toBeVisible();
   await expect(page.getByTestId("player-level")).toHaveText(/^\d,\d{2}$/);
 
   // Alta de club
