@@ -32,7 +32,8 @@ jobs:
         id: check
         run: |
           missing=""
-          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+          # CLOUDFLARE_ACCOUNT_ID es opcional: si falta, Wrangler la deduce del token.
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD CLOUDFLARE_API_TOKEN; do
             [ -z "${!v}" ] && missing="$missing $v"
           done
           if [ ! -f apps/web/.env.production ]; then missing="$missing apps/web/.env.production"; fi
