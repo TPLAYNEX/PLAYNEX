@@ -56,7 +56,7 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         run: |
           supabase link --project-ref "${{ steps.check.outputs.project_ref }}"
-          supabase db push --remote --yes || supabase db push --linked --yes
+          supabase db push --remote --yes
 
       - uses: pnpm/action-setup@v4
         if: steps.check.outputs.ready == 'true'
