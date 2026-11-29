@@ -1,0 +1,19 @@
+{
+  "Metadata": {
+    "title": "PLAYNEX — Book, play and compete",
+    "description": "Book padel courts, find matches at your level and compete in tournaments and leagues."
+  },
+  "Home": {
+    "badge": "Coming soon",
+    "title": "Book, play and compete.",
+    "subtitle": "PLAYNEX brings court bookings, open matches and padel competitions together in one place.",
+    "players": "For players",
+    "playersText": "Find a court, fill your match and track your level.",
+    "clubs": "For clubs",
+    "clubsText": "Manage courts, bookings, payments and customers from one dashboard.",
+    "organizers": "For organizers",
+    "organizersText": "Tournaments, leagues, draws and rankings without spreadsheets.",
+    "contact": "Run a club and want early access?",
+    "language": "Español"
+  }
+}

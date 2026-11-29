@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Identidad visual inicial de PLAYNEX (se ajustará al tener el logo). */
+@theme {
+  --color-ink: #0b1220;
+  --color-paper: #f7f8f5;
+  --color-brand: #c6f432;
+  --color-brand-ink: #1b2400;
+  --color-muted: #5b6474;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}

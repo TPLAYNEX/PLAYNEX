@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 10 bloquea los scripts de instalación por defecto.
+# Estos paquetes los necesitan (binarios nativos o descarga del CLI).
+onlyBuiltDependencies:
+  - supabase
+  - esbuild
+  - sharp
+  - "@tailwindcss/oxide"

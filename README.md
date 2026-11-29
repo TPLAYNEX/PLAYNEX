@@ -1,0 +1,46 @@
+# PLAYNEX
+
+Plataforma internacional de pádel: reservas de pistas, gestión de clubes, partidos abiertos, torneos, ligas y rankings.
+
+Propiedad privada. Todos los derechos reservados.
+
+## Estado
+
+**Fase 1 — Base técnica.** Estructura del proyecto, base de datos inicial (usuarios, perfiles, deportes, organizaciones, miembros, roles de plataforma, auditoría), seguridad por filas (RLS) con pruebas automáticas y web inicial en español e inglés.
+
+Plan completo: ver [`docs/architecture.md`](docs/architecture.md).
+
+## Estructura
+
+```text
+apps/web/            Web Next.js (PWA): página pública y, más adelante, paneles
+packages/core/       Lógica de negocio compartida (roles y permisos)
+packages/validation/ Reglas de validación compartidas (Zod)
+packages/config/     Configuración compartida de TypeScript
+supabase/            Migraciones SQL, datos base y pruebas de seguridad
+docs/                Arquitectura, decisiones y guía de puesta en marcha
+```
+
+## Arrancar en local
+
+Guía paso a paso en [`docs/SETUP.md`](docs/SETUP.md). Resumen:
+
+```bash
+pnpm install
+pnpm db:start        # necesita Docker Desktop abierto
+pnpm dev             # http://localhost:3000
+```
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm dev` | Arranca la web en local |
+| `pnpm build` | Compila la web |
+| `pnpm typecheck` | Comprueba los tipos de todo el proyecto |
+| `pnpm test` | Pruebas unitarias |
+| `pnpm db:start` / `pnpm db:stop` | Arranca o para la base de datos local |
+| `pnpm db:reset` | Recrea la base de datos local desde las migraciones |
+| `pnpm db:test` | Pruebas de seguridad de la base de datos |
+
+Cada cambio que llega a GitHub ejecuta automáticamente todas las pruebas (pestaña **Actions**).

@@ -1,0 +1,30 @@
+# Dependencias
+node_modules/
+
+# Builds
+.next/
+out/
+dist/
+.turbo/
+.open-next/
+.wrangler/
+next-env.d.ts
+*.tsbuildinfo
+
+# Variables de entorno (nunca subir claves)
+.env
+.env.*
+!.env.example
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.log
+coverage/

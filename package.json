@@ -1,0 +1,25 @@
+{
+  "name": "playnex",
+  "private": true,
+  "description": "PLAYNEX — plataforma internacional de pádel",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:types": "supabase gen types typescript --local > packages/db/src/database.types.ts"
+  },
+  "devDependencies": {
+    "supabase": "^2.0.0",
+    "turbo": "^2.10.0",
+    "typescript": "^5.9.0"
+  }
+}

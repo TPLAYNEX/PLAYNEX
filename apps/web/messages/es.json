@@ -1,0 +1,19 @@
+{
+  "Metadata": {
+    "title": "PLAYNEX — Reserva, juega y compite",
+    "description": "Reserva pistas de pádel, encuentra partidos de tu nivel y compite en torneos y ligas."
+  },
+  "Home": {
+    "badge": "Próximamente",
+    "title": "Reserva, juega y compite.",
+    "subtitle": "PLAYNEX reúne en un solo lugar las reservas de pistas, los partidos abiertos y las competiciones de pádel.",
+    "players": "Para jugadores",
+    "playersText": "Encuentra pista, completa tu partido y sigue tu nivel.",
+    "clubs": "Para clubes",
+    "clubsText": "Gestiona pistas, reservas, cobros y clientes desde un panel.",
+    "organizers": "Para organizadores",
+    "organizersText": "Torneos, ligas, cuadros y rankings sin hojas de cálculo.",
+    "contact": "¿Tienes un club y quieres probarlo antes que nadie?",
+    "language": "English"
+  }
+}
