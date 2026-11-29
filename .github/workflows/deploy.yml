@@ -1,0 +1,101 @@
+name: Publicar
+
+# Publica PLAYNEX automáticamente cuando todas las pruebas (CI) pasan en main.
+# También se puede lanzar a mano desde la pestaña Actions.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Base de datos + web en Cloudflare
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Comprobar configuración
+        id: check
+        run: |
+          missing=""
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ ! -f apps/web/.env.production ]; then missing="$missing apps/web/.env.production"; fi
+          if [ -n "$missing" ]; then
+            echo "::notice::Todavía no se publica. Falta:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          echo "project_ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.ready == 'true'
+        with:
+          version: latest
+
+      - name: Base de datos — aplicar migraciones nuevas
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          supabase link --project-ref "${{ steps.check.outputs.project_ref }}"
+          supabase db push --yes
+
+      - uses: pnpm/action-setup@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        if: steps.check.outputs.ready == 'true'
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build para Cloudflare
+        if: steps.check.outputs.ready == 'true'
+        run: pnpm --filter @playnex/web cf:build
+
+      - name: Publicar en Cloudflare
+        id: publish
+        if: steps.check.outputs.ready == 'true'
+        working-directory: apps/web
+        run: |
+          pnpm exec opennextjs-cloudflare deploy 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
+          echo "url=$site" >> "$GITHUB_OUTPUT"
+
+      - name: Supabase — direcciones permitidas para los emails
+        if: steps.check.outputs.ready == 'true' && steps.publish.outputs.url != ''
+        run: |
+          site="${{ steps.publish.outputs.url }}"
+          curl -sf -X PATCH \
+            "https://api.supabase.com/v1/projects/${{ steps.check.outputs.project_ref }}/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"site_url\":\"$site\",\"uri_allow_list\":\"$site/**\"}" > /dev/null
+          echo "Direcciones de Supabase actualizadas para $site"
+
+      - name: Resumen
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          echo "## PLAYNEX publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.publish.outputs.url }}/es" >> "$GITHUB_STEP_SUMMARY"

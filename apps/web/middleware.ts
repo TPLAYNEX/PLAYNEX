@@ -5,10 +5,12 @@ import { routing } from "./i18n/routing";
 
 const intl = createMiddleware(routing);
 
-// En Next.js 16, el antiguo middleware.ts se llama proxy.ts.
+// Se ejecuta antes de cada página:
 // 1) Redirige a /es o /en según el idioma.
 // 2) Renueva la sesión de Supabase para que el usuario no se desconecte.
-export default async function proxy(request: NextRequest) {
+// Usamos middleware.ts (runtime Edge) y no proxy.ts (Node) porque es la forma
+// soportada oficialmente por el adaptador de Cloudflare (OpenNext).
+export default async function middleware(request: NextRequest) {
   const response = intl(request);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

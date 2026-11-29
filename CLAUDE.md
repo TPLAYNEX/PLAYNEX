@@ -10,6 +10,6 @@ Plataforma internacional de pádel (multideporte en el futuro). Propietario: Jos
 - Las funciones de permisos viven en el esquema `private` (`security definer`, `search_path = ''`).
 - La lógica de negocio va en `packages/core`, no en componentes de la web.
 - Roles en `packages/core/src/accounts/roles.ts` deben coincidir con los enums SQL.
-- Next.js 16: el middleware se llama `proxy.ts`.
+- Next.js 16 en Cloudflare (OpenNext): usar `middleware.ts` (Edge), no `proxy.ts` (Node, experimental en OpenNext).
 - Antes de dar algo por terminado: `pnpm typecheck`, `pnpm test`, `pnpm db:test` (o comprobar GitHub Actions).
 - Nada de servicios de pago sin aprobación explícita del propietario.

@@ -106,9 +106,30 @@ jobs:
       - name: Pruebas en navegador (Playwright)
         run: pnpm --filter @playnex/web test:e2e
 
-      - name: Registro del servidor (si falla)
+      - name: Build para Cloudflare
+        run: pnpm --filter @playnex/web cf:build
+
+      - name: Arrancar la web dentro del entorno de Cloudflare (workerd)
+        working-directory: apps/web
+        run: |
+          pnpm exec opennextjs-cloudflare preview --port 8787 > "$RUNNER_TEMP/worker.log" 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf -o /dev/null http://localhost:8787/es && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/worker.log"
+          exit 1
+
+      - name: Pruebas en navegador sobre Cloudflare
+        env:
+          E2E_BASE_URL: http://localhost:8787
+        run: pnpm --filter @playnex/web test:e2e
+
+      - name: Registros del servidor (si falla)
         if: failure()
-        run: cat "$RUNNER_TEMP/web.log" || true
+        run: |
+          cat "$RUNNER_TEMP/web.log" || true
+          cat "$RUNNER_TEMP/worker.log" || true
 
       - name: Guardar informe (si falla)
         if: failure()
