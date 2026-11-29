@@ -3,17 +3,226 @@
     "title": "PLAYNEX — Book, play and compete",
     "description": "Book padel courts, find matches at your level and compete in tournaments and leagues."
   },
+  "Nav": {
+    "account": "My account",
+    "login": "Log in",
+    "signup": "Sign up"
+  },
+  "Footer": {
+    "privacy": "Privacy",
+    "terms": "Terms of use"
+  },
   "Home": {
-    "badge": "Coming soon",
+    "badge": "Preview",
     "title": "Book, play and compete.",
     "subtitle": "PLAYNEX brings court bookings, open matches and padel competitions together in one place.",
+    "ctaPlayer": "Create a player account",
+    "ctaClub": "Register my club",
     "players": "For players",
     "playersText": "Find a court, fill your match and track your level.",
     "clubs": "For clubs",
     "clubsText": "Manage courts, bookings, payments and customers from one dashboard.",
     "organizers": "For organizers",
-    "organizersText": "Tournaments, leagues, draws and rankings without spreadsheets.",
-    "contact": "Run a club and want early access?",
-    "language": "Español"
+    "organizersText": "Tournaments, leagues, draws and rankings without spreadsheets."
+  },
+  "Signup": {
+    "title": "Create your account",
+    "subtitle": "Free. Use it to book, play and compete at any PLAYNEX club.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters, with letters and numbers.",
+    "birthDate": "Date of birth",
+    "acceptTerms": "I accept the <link>terms of use</link>.",
+    "acceptPrivacy": "I have read the <link>privacy policy</link>.",
+    "marketing": "Send me PLAYNEX news (optional).",
+    "guardianConsent": "I am the parent or legal guardian and I authorize this sign-up.",
+    "submit": "Create account",
+    "submitting": "Creating account…",
+    "haveAccount": "Already have an account?",
+    "loginLink": "Log in"
+  },
+  "Login": {
+    "title": "Log in to PLAYNEX",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Log in",
+    "submitting": "Logging in…",
+    "forgot": "I forgot my password",
+    "noAccount": "No account yet?",
+    "signupLink": "Create one for free",
+    "linkError": "This link is invalid or has expired. Please try again."
+  },
+  "Forgot": {
+    "title": "Reset password",
+    "subtitle": "We'll send you a link to create a new one.",
+    "email": "Email",
+    "submit": "Send link"
+  },
+  "Password": {
+    "title": "New password",
+    "new": "New password",
+    "hint": "At least 8 characters, with letters and numbers.",
+    "confirm": "Repeat password",
+    "submit": "Save password"
+  },
+  "Account": {
+    "title": "Hi, {name}",
+    "clubCreated": "Club registered. We'll review it and let you know once it's verified.",
+    "levelSaved": "Level saved.",
+    "levelTitle": "Your padel level",
+    "levelSelfAssessed": "Initial level from your questionnaire. It will adjust with your matches.",
+    "levelFromMatches": "Calculated from your matches.",
+    "redoLevel": "Retake questionnaire",
+    "noLevel": "Answer 5 questions to get your initial level.",
+    "setLevel": "Get my level",
+    "clubsTitle": "My clubs",
+    "noClubs": "You don't manage any club yet.",
+    "pendingHelp": "Pending clubs are not visible to players yet.",
+    "registerClub": "Register a club",
+    "profileTitle": "Profile",
+    "admin": "Administration",
+    "changePassword": "Change password",
+    "logout": "Log out"
+  },
+  "Profile": {
+    "displayName": "Public name",
+    "displayNameHint": "This is how other players will see you.",
+    "country": "Country",
+    "hand": "Dominant hand",
+    "right": "Right-handed",
+    "left": "Left-handed",
+    "side": "Preferred side",
+    "sideRight": "Right",
+    "sideLeft": "Left (backhand)",
+    "sideBoth": "Either",
+    "save": "Save profile"
+  },
+  "Level": {
+    "title": "Your initial level",
+    "subtitle": "5 quick questions. It helps match you with similar players; your matches will then adjust it.",
+    "submit": "Get my level",
+    "calculating": "Calculating…",
+    "missing": "Choose an option.",
+    "q": {
+      "experience": {
+        "title": "How long have you been playing padel?",
+        "lt6m": "Less than 6 months",
+        "6m2y": "6 months to 2 years",
+        "2y5y": "2 to 5 years",
+        "gt5y": "More than 5 years"
+      },
+      "frequency": {
+        "title": "How often do you play?",
+        "occasional": "Less than once a week",
+        "weekly": "1–2 times a week",
+        "several": "3 or more times a week"
+      },
+      "competition": {
+        "title": "Have you played competitions?",
+        "never": "Never",
+        "social": "Social tournaments or club leagues",
+        "regional": "Federated or regional tournaments",
+        "national": "National championships or pro tour"
+      },
+      "walls": {
+        "title": "Do you play balls off the back wall?",
+        "no": "Not yet",
+        "sometimes": "Sometimes",
+        "consistent": "Regularly and with control"
+      },
+      "overhead": {
+        "title": "How are your overheads (víbora, bandeja, smash)?",
+        "no": "I don't use them",
+        "basic": "Basic",
+        "controlled": "Controlled and intentional",
+        "winners": "I finish points out of the court"
+      }
+    }
+  },
+  "Club": {
+    "title": "Register your club",
+    "subtitle": "Free during launch. We'll review the details before publishing it.",
+    "name": "Club name",
+    "slug": "Web address",
+    "slugHint": "Your club will be at playnex/{slug}",
+    "country": "Country",
+    "city": "City",
+    "email": "Club contact email",
+    "phone": "Phone (optional)",
+    "billingTitle": "Billing details (optional, needed to take payments later)",
+    "legalName": "Legal name",
+    "taxId": "Tax ID",
+    "reviewNote": "Once submitted, your club is pending verification. You will be its owner on PLAYNEX.",
+    "submit": "Register club",
+    "submitting": "Registering…"
+  },
+  "Admin": {
+    "title": "Administration",
+    "subtitle": "Organizations pending verification: {pending}",
+    "organization": "Organization",
+    "country": "Country",
+    "created": "Created",
+    "status": "Status",
+    "empty": "No organizations yet.",
+    "verify": "Verify",
+    "suspend": "Suspend"
+  },
+  "Status": {
+    "pending": "Pending",
+    "active": "Verified",
+    "suspended": "Suspended"
+  },
+  "Roles": {
+    "owner": "Owner",
+    "manager": "Manager",
+    "staff": "Staff",
+    "coach": "Coach",
+    "referee": "Referee"
+  },
+  "Errors": {
+    "generic": "Something went wrong. Please try again in a few minutes.",
+    "emailTaken": "An account with that email already exists. Try logging in or resetting your password.",
+    "rateLimited": "Too many attempts. Please wait a few minutes.",
+    "invalidCredentials": "Wrong email or password.",
+    "emailNotConfirmed": "Confirm your email with the link we sent you before logging in.",
+    "notLoggedIn": "Your session has expired. Please log in again.",
+    "levelLocked": "Your level is now determined by your matches.",
+    "slugTaken": "That web address is taken. Choose another one.",
+    "samePassword": "The new password must be different from the old one.",
+    "fields": {
+      "form": "Please review the form.",
+      "firstName": "Enter your first name.",
+      "lastName": "Enter your last name.",
+      "email": "Enter a valid email.",
+      "password": "At least 8 characters, with letters and numbers.",
+      "confirm": "Passwords don't match.",
+      "birthDate": "Enter a valid date of birth.",
+      "acceptTerms": "You must accept the terms of use.",
+      "acceptPrivacy": "You must read and accept the privacy policy.",
+      "guardianConsent": "Children under 14 need authorization from a parent or legal guardian.",
+      "displayName": "Between 2 and 40 characters.",
+      "countryCode": "Choose a country.",
+      "name": "Enter the club name.",
+      "slug": "Use only lowercase letters, numbers and hyphens (at least 3 characters).",
+      "city": "Enter the city.",
+      "phone": "Phone number too long.",
+      "legalName": "Legal name too long.",
+      "taxId": "Tax ID too long.",
+      "dominantHand": "Choose an option.",
+      "preferredSide": "Choose an option."
+    }
+  },
+  "Success": {
+    "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
+    "resetSent": "If an account exists with that email, you'll receive a link in a few minutes.",
+    "passwordUpdated": "Password updated.",
+    "profileSaved": "Profile saved."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "text": "The page you're looking for doesn't exist or you don't have access.",
+    "home": "Back to home"
   }
 }

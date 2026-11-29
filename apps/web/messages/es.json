@@ -3,17 +3,226 @@
     "title": "PLAYNEX — Reserva, juega y compite",
     "description": "Reserva pistas de pádel, encuentra partidos de tu nivel y compite en torneos y ligas."
   },
+  "Nav": {
+    "account": "Mi cuenta",
+    "login": "Entrar",
+    "signup": "Crear cuenta"
+  },
+  "Footer": {
+    "privacy": "Privacidad",
+    "terms": "Condiciones de uso"
+  },
   "Home": {
-    "badge": "Próximamente",
+    "badge": "Versión de pruebas",
     "title": "Reserva, juega y compite.",
     "subtitle": "PLAYNEX reúne en un solo lugar las reservas de pistas, los partidos abiertos y las competiciones de pádel.",
+    "ctaPlayer": "Crear cuenta de jugador",
+    "ctaClub": "Registrar mi club",
     "players": "Para jugadores",
     "playersText": "Encuentra pista, completa tu partido y sigue tu nivel.",
     "clubs": "Para clubes",
     "clubsText": "Gestiona pistas, reservas, cobros y clientes desde un panel.",
     "organizers": "Para organizadores",
-    "organizersText": "Torneos, ligas, cuadros y rankings sin hojas de cálculo.",
-    "contact": "¿Tienes un club y quieres probarlo antes que nadie?",
-    "language": "English"
+    "organizersText": "Torneos, ligas, cuadros y rankings sin hojas de cálculo."
+  },
+  "Signup": {
+    "title": "Crea tu cuenta",
+    "subtitle": "Gratis. Te servirá para reservar, jugar y competir en cualquier club de PLAYNEX.",
+    "firstName": "Nombre",
+    "lastName": "Apellidos",
+    "email": "Email",
+    "password": "Contraseña",
+    "passwordHint": "Mínimo 8 caracteres, con letras y números.",
+    "birthDate": "Fecha de nacimiento",
+    "acceptTerms": "Acepto las <link>condiciones de uso</link>.",
+    "acceptPrivacy": "He leído la <link>política de privacidad</link>.",
+    "marketing": "Quiero recibir novedades de PLAYNEX (opcional).",
+    "guardianConsent": "Soy la madre, el padre o el tutor legal y autorizo este registro.",
+    "submit": "Crear cuenta",
+    "submitting": "Creando cuenta…",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "loginLink": "Entra aquí"
+  },
+  "Login": {
+    "title": "Entra en PLAYNEX",
+    "email": "Email",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "forgot": "He olvidado mi contraseña",
+    "noAccount": "¿No tienes cuenta?",
+    "signupLink": "Créala gratis",
+    "linkError": "El enlace no es válido o ha caducado. Inténtalo de nuevo."
+  },
+  "Forgot": {
+    "title": "Recuperar contraseña",
+    "subtitle": "Te enviaremos un enlace para crear una nueva.",
+    "email": "Email",
+    "submit": "Enviar enlace"
+  },
+  "Password": {
+    "title": "Nueva contraseña",
+    "new": "Nueva contraseña",
+    "hint": "Mínimo 8 caracteres, con letras y números.",
+    "confirm": "Repite la contraseña",
+    "submit": "Guardar contraseña"
+  },
+  "Account": {
+    "title": "Hola, {name}",
+    "clubCreated": "Club registrado. Lo revisaremos y te avisaremos cuando esté verificado.",
+    "levelSaved": "Nivel guardado.",
+    "levelTitle": "Tu nivel de pádel",
+    "levelSelfAssessed": "Nivel inicial según tu cuestionario. Se ajustará con tus partidos.",
+    "levelFromMatches": "Calculado a partir de tus partidos.",
+    "redoLevel": "Repetir cuestionario",
+    "noLevel": "Responde 5 preguntas para conocer tu nivel inicial.",
+    "setLevel": "Calcular mi nivel",
+    "clubsTitle": "Mis clubes",
+    "noClubs": "Todavía no gestionas ningún club.",
+    "pendingHelp": "Los clubes pendientes aún no son visibles para los jugadores.",
+    "registerClub": "Registrar un club",
+    "profileTitle": "Perfil",
+    "admin": "Administración",
+    "changePassword": "Cambiar contraseña",
+    "logout": "Cerrar sesión"
+  },
+  "Profile": {
+    "displayName": "Nombre público",
+    "displayNameHint": "Así te verán otros jugadores.",
+    "country": "País",
+    "hand": "Mano dominante",
+    "right": "Diestro",
+    "left": "Zurdo",
+    "side": "Posición preferida",
+    "sideRight": "Derecha",
+    "sideLeft": "Revés",
+    "sideBoth": "Indiferente",
+    "save": "Guardar perfil"
+  },
+  "Level": {
+    "title": "Tu nivel inicial",
+    "subtitle": "5 preguntas rápidas. Sirve para emparejarte con jugadores parecidos; después tus partidos lo irán ajustando.",
+    "submit": "Calcular mi nivel",
+    "calculating": "Calculando…",
+    "missing": "Elige una opción.",
+    "q": {
+      "experience": {
+        "title": "¿Cuánto tiempo llevas jugando al pádel?",
+        "lt6m": "Menos de 6 meses",
+        "6m2y": "Entre 6 meses y 2 años",
+        "2y5y": "Entre 2 y 5 años",
+        "gt5y": "Más de 5 años"
+      },
+      "frequency": {
+        "title": "¿Con qué frecuencia juegas?",
+        "occasional": "Menos de una vez por semana",
+        "weekly": "1 o 2 veces por semana",
+        "several": "3 o más veces por semana"
+      },
+      "competition": {
+        "title": "¿Has jugado competiciones?",
+        "never": "Nunca",
+        "social": "Torneos sociales o ligas de club",
+        "regional": "Torneos federados o regionales",
+        "national": "Campeonatos nacionales o circuito profesional"
+      },
+      "walls": {
+        "title": "¿Juegas las bolas que rebotan en la pared (bajadas, salidas de pared)?",
+        "no": "Todavía no",
+        "sometimes": "A veces",
+        "consistent": "Con regularidad y control"
+      },
+      "overhead": {
+        "title": "¿Cómo son tus golpes por alto (víbora, bandeja, remate)?",
+        "no": "No los uso",
+        "basic": "Básicos",
+        "controlled": "Controlados y con intención",
+        "winners": "Defino puntos por 3 o por 4"
+      }
+    }
+  },
+  "Club": {
+    "title": "Registra tu club",
+    "subtitle": "Gratis durante la fase de lanzamiento. Revisaremos los datos antes de publicarlo.",
+    "name": "Nombre del club",
+    "slug": "Dirección web",
+    "slugHint": "Tu club estará en playnex/{slug}",
+    "country": "País",
+    "city": "Ciudad",
+    "email": "Email de contacto del club",
+    "phone": "Teléfono (opcional)",
+    "billingTitle": "Datos fiscales (opcional, necesarios para cobrar más adelante)",
+    "legalName": "Razón social",
+    "taxId": "NIF / CIF",
+    "reviewNote": "Al enviar, tu club queda pendiente de verificación. Tú serás su propietario en PLAYNEX.",
+    "submit": "Registrar club",
+    "submitting": "Registrando…"
+  },
+  "Admin": {
+    "title": "Administración",
+    "subtitle": "Organizaciones pendientes de verificar: {pending}",
+    "organization": "Organización",
+    "country": "País",
+    "created": "Alta",
+    "status": "Estado",
+    "empty": "Todavía no hay organizaciones.",
+    "verify": "Verificar",
+    "suspend": "Suspender"
+  },
+  "Status": {
+    "pending": "Pendiente",
+    "active": "Verificado",
+    "suspended": "Suspendido"
+  },
+  "Roles": {
+    "owner": "Propietario",
+    "manager": "Gerente",
+    "staff": "Personal",
+    "coach": "Entrenador",
+    "referee": "Árbitro"
+  },
+  "Errors": {
+    "generic": "Algo ha fallado. Inténtalo de nuevo en unos minutos.",
+    "emailTaken": "Ya existe una cuenta con ese email. Prueba a entrar o recuperar la contraseña.",
+    "rateLimited": "Demasiados intentos seguidos. Espera unos minutos.",
+    "invalidCredentials": "Email o contraseña incorrectos.",
+    "emailNotConfirmed": "Confirma tu email con el enlace que te enviamos antes de entrar.",
+    "notLoggedIn": "Tu sesión ha caducado. Vuelve a entrar.",
+    "levelLocked": "Tu nivel ya lo determinan tus partidos.",
+    "slugTaken": "Esa dirección web ya está en uso. Elige otra.",
+    "samePassword": "La nueva contraseña debe ser distinta de la anterior.",
+    "fields": {
+      "form": "Revisa el formulario.",
+      "firstName": "Escribe tu nombre.",
+      "lastName": "Escribe tus apellidos.",
+      "email": "Escribe un email válido.",
+      "password": "Mínimo 8 caracteres, con letras y números.",
+      "confirm": "Las contraseñas no coinciden.",
+      "birthDate": "Escribe una fecha de nacimiento válida.",
+      "acceptTerms": "Debes aceptar las condiciones de uso.",
+      "acceptPrivacy": "Debes leer y aceptar la política de privacidad.",
+      "guardianConsent": "Los menores de 14 años necesitan la autorización de su madre, padre o tutor.",
+      "displayName": "Entre 2 y 40 caracteres.",
+      "countryCode": "Elige un país.",
+      "name": "Escribe el nombre del club.",
+      "slug": "Usa solo minúsculas, números y guiones (mínimo 3 caracteres).",
+      "city": "Escribe la ciudad.",
+      "phone": "Teléfono demasiado largo.",
+      "legalName": "Razón social demasiado larga.",
+      "taxId": "NIF/CIF demasiado largo.",
+      "dominantHand": "Elige una opción.",
+      "preferredSide": "Elige una opción."
+    }
+  },
+  "Success": {
+    "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
+    "resetSent": "Si existe una cuenta con ese email, recibirás un enlace en unos minutos.",
+    "passwordUpdated": "Contraseña actualizada.",
+    "profileSaved": "Perfil guardado."
+  },
+  "NotFound": {
+    "title": "Página no encontrada",
+    "text": "La página que buscas no existe o no tienes acceso.",
+    "home": "Volver al inicio"
   }
 }

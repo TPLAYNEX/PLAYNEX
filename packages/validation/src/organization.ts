@@ -1,4 +1,4 @@
-import { ORGANIZATION_TYPES } from "@playnex/core";
+import { COUNTRY_CODES, ORGANIZATION_TYPES } from "@playnex/core";
 import { z } from "zod";
 
 /** Mismas reglas que las restricciones CHECK de la tabla organizations. */
@@ -34,6 +34,28 @@ export const organizationCreateSchema = z.object({
 });
 
 export type OrganizationCreateInput = z.infer<typeof organizationCreateSchema>;
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === "" ? undefined : v))
+    .optional();
+
+/** Formulario de alta de club: moneda y zona horaria salen del país. */
+export const clubSignupSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  slug: slugSchema,
+  countryCode: z.enum(COUNTRY_CODES),
+  city: z.string().trim().min(2).max(80),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+  phone: optionalText(30),
+  legalName: optionalText(160),
+  taxId: optionalText(30),
+});
+
+export type ClubSignupInput = z.infer<typeof clubSignupSchema>;
 
 /** Convierte un nombre en un slug válido: "Club Pádel Guadix" → "club-padel-guadix". */
 export function slugify(input: string): string {

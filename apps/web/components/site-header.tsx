@@ -1,0 +1,40 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { getUser } from "@/lib/auth";
+import { buttonClass } from "./ui";
+
+export async function SiteHeader() {
+  const t = await getTranslations("Nav");
+  const locale = await getLocale();
+  const otherLocale = locale === "es" ? "en" : "es";
+  const { user } = await getUser();
+
+  return (
+    <header className="border-b border-ink/10 bg-paper">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
+        <Link href="/" className="text-xl font-black tracking-tight">
+          PLAYNEX
+        </Link>
+        <nav className="flex items-center gap-3 text-sm">
+          <Link href="/" locale={otherLocale} className="font-medium text-muted hover:text-ink">
+            {otherLocale.toUpperCase()}
+          </Link>
+          {user ? (
+            <Link href="/account" className={buttonClass.secondary}>
+              {t("account")}
+            </Link>
+          ) : (
+            <>
+              <Link href="/login" className="font-semibold hover:underline">
+                {t("login")}
+              </Link>
+              <Link href="/signup" className={buttonClass.primary}>
+                {t("signup")}
+              </Link>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}

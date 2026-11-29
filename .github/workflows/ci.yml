@@ -49,3 +49,68 @@ jobs:
 
       - name: Pruebas de seguridad (pgTAP)
         run: supabase test db
+
+  e2e:
+    name: Recorrido completo en navegador
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Arrancar Supabase local
+        run: supabase start -x studio,imgproxy,vector,logflare,edge-runtime
+
+      - name: Variables de entorno de Supabase local
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000"
+          } >> "$GITHUB_ENV"
+
+      - name: Instalar dependencias
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build de la web
+        run: pnpm --filter @playnex/web build
+
+      - name: Instalar navegador de pruebas
+        run: pnpm --filter @playnex/web exec playwright install --with-deps chromium
+
+      - name: Arrancar la web
+        run: |
+          pnpm --filter @playnex/web start > "$RUNNER_TEMP/web.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:3000/es && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/web.log"
+          exit 1
+
+      - name: Pruebas en navegador (Playwright)
+        run: pnpm --filter @playnex/web test:e2e
+
+      - name: Registro del servidor (si falla)
+        if: failure()
+        run: cat "$RUNNER_TEMP/web.log" || true
+
+      - name: Guardar informe (si falla)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
