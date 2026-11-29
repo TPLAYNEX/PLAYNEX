@@ -46,6 +46,12 @@ pnpm supabase link --project-ref <REFERENCIA_DEL_PROYECTO>
 pnpm supabase db push
 ```
 
+### Emails en el plan gratuito
+
+El envío de emails que trae Supabase (confirmación de cuenta, recuperar contraseña) tiene límites muy bajos y sirve solo para pruebas. Para abrir al público hace falta un proveedor de email propio (Resend o Brevo tienen planes gratuitos) y, para enviar desde @playnex, un dominio.
+
+En **Authentication → URL Configuration** del proyecto, pon como *Site URL* la dirección de la web publicada y añade `https://TU-WEB/auth/callback` a las *Redirect URLs*.
+
 ## 4. Crear tu cuenta de super administrador
 
 1. Regístrate en la web con tu email.

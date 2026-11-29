@@ -14,8 +14,8 @@ https://claude.ai/artifact/PCEErHLKujmQv53yMjb1Yr
 
 ## Fases
 
-1. Base técnica ← **actual**
-2. Registro de jugadores y clubes
+1. Base técnica ✓
+2. Registro de jugadores y clubes ✓
 3. Gestión de clubes, pistas, horarios y disponibilidad
 4. Reservas (piloto con un club real)
 5. Pagos

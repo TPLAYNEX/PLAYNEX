@@ -6,7 +6,10 @@ Propiedad privada. Todos los derechos reservados.
 
 ## Estado
 
-**Fase 1 — Base técnica.** Estructura del proyecto, base de datos inicial (usuarios, perfiles, deportes, organizaciones, miembros, roles de plataforma, auditoría), seguridad por filas (RLS) con pruebas automáticas y web inicial en español e inglés.
+- **Fase 1 — Base técnica ✓** Estructura, base de datos inicial, seguridad por filas (RLS) con pruebas automáticas, web en español e inglés.
+- **Fase 2 — Registro ✓** Cuentas de jugador (con consentimientos RGPD y tutor para menores de 14), login y recuperación de contraseña, nivel inicial 0–7, alta de clubes con verificación y panel de administración.
+
+Las pruebas automáticas (GitHub Actions) incluyen un recorrido completo en navegador: registro → nivel → alta de club → verificación → login.
 
 Plan completo: ver [`docs/architecture.md`](docs/architecture.md).
 
