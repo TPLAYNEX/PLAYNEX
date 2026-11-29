@@ -79,6 +79,7 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         working-directory: apps/web
         run: |
+          set -o pipefail
           pnpm exec opennextjs-cloudflare deploy 2>&1 | tee "$RUNNER_TEMP/deploy.log"
           site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
           echo "url=$site" >> "$GITHUB_OUTPUT"
