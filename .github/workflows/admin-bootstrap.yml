@@ -64,6 +64,24 @@ jobs:
             echo "::error::No se pudo crear la cuenta (HTTP $code)"; cat /tmp/user.json | jq '{code, msg, error_code}' ; exit 1
           fi
 
+      - name: Actualizar nombre en el perfil
+        if: inputs.first_name != ''
+        run: |
+          ref="${{ steps.project.outputs.ref }}"
+          cat > "$RUNNER_TEMP/profile.jq" <<'JQ'
+          def q: "'" + gsub("'"; "''") + "'";
+          ($f | q) as $fq | ($l | q) as $lq | ($e | q) as $eq |
+          {query: ("update public.profiles p set first_name = " + $fq
+            + ", last_name = nullif(" + $lq + ", '')"
+            + ", display_name = left(" + $fq + " || coalesce(' ' || nullif(upper(left(" + $lq + ", 1)), '') || '.', ''), 40)"
+            + " from auth.users u where u.id = p.id and lower(u.email) = lower(" + $eq + ")"
+            + " returning p.first_name, p.last_name, p.display_name;")}
+          JQ
+          sql=$(jq -n --arg e "$EMAIL" --arg f "$FIRST_NAME" --arg l "$LAST_NAME" -f "$RUNNER_TEMP/profile.jq")
+          curl -sf -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d "$sql" | jq .
+
       - name: Dar rol super_admin
         run: |
           ref="${{ steps.project.outputs.ref }}"
