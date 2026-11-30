@@ -47,17 +47,6 @@ jobs:
           echo "project_ref=$ref" >> "$GITHUB_OUTPUT"
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - uses: supabase/setup-cli@v1
-        if: steps.check.outputs.ready == 'true'
-        with:
-          version: latest
-
-      - name: Base de datos — aplicar migraciones nuevas
-        if: steps.check.outputs.ready == 'true'
-        run: |
-          supabase link --project-ref "${{ steps.check.outputs.project_ref }}"
-          supabase db push --remote --yes
-
       - uses: pnpm/action-setup@v4
         if: steps.check.outputs.ready == 'true'
 
@@ -65,10 +54,17 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Instalar dependencias
         if: steps.check.outputs.ready == 'true'
         run: pnpm install --no-frozen-lockfile
+
+      - name: Base de datos — aplicar migraciones nuevas
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          pnpm exec supabase link --project-ref "${{ steps.check.outputs.project_ref }}"
+          pnpm exec supabase db push --remote --yes
 
       - name: Build para Cloudflare
         if: steps.check.outputs.ready == 'true'
