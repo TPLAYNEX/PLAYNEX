@@ -1,0 +1,73 @@
+name: Crear super administrador
+
+# Uso puntual: crea (o reutiliza) la cuenta indicada, ya confirmada, y le da
+# el rol super_admin. La contraseña inicial es aleatoria y nadie la conoce:
+# el propietario elige la suya con «He olvidado mi contraseña».
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Email de la cuenta
+        required: true
+      first_name:
+        description: Nombre
+        required: false
+        default: ""
+      last_name:
+        description: Apellidos
+        required: false
+        default: ""
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      EMAIL: ${{ inputs.email }}
+      FIRST_NAME: ${{ inputs.first_name }}
+      LAST_NAME: ${{ inputs.last_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Datos del proyecto
+        id: project
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Crear la cuenta (confirmada)
+        run: |
+          ref="${{ steps.project.outputs.ref }}"
+          service_key=$(curl -sf "https://api.supabase.com/v1/projects/$ref/api-keys?reveal=true" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            | jq -r '[.[] | select(.name == "service_role" or .type == "secret")][0].api_key')
+          if [ -z "$service_key" ] || [ "$service_key" = "null" ]; then
+            echo "::error::No se pudo obtener la clave de servicio"; exit 1
+          fi
+          echo "::add-mask::$service_key"
+          password=$(openssl rand -base64 36)
+          echo "::add-mask::$password"
+          display="$FIRST_NAME ${LAST_NAME:0:1}."
+          body=$(jq -n --arg e "$EMAIL" --arg p "$password" --arg f "$FIRST_NAME" --arg l "$LAST_NAME" --arg d "$display" \
+            '{email:$e, password:$p, email_confirm:true,
+              user_metadata:{first_name:$f, last_name:$l, display_name:($d|if length < 4 then null else . end), locale:"es"}}')
+          code=$(curl -s -o /tmp/user.json -w "%{http_code}" -X POST "${{ steps.project.outputs.url }}/auth/v1/admin/users" \
+            -H "apikey: $service_key" -H "Authorization: Bearer $service_key" \
+            -H "Content-Type: application/json" -d "$body")
+          if [ "$code" = "200" ] || [ "$code" = "201" ]; then
+            echo "Cuenta creada para $EMAIL"
+          elif grep -q "already" /tmp/user.json; then
+            echo "La cuenta $EMAIL ya existía: se reutiliza"
+          else
+            echo "::error::No se pudo crear la cuenta (HTTP $code)"; cat /tmp/user.json | jq '{code, msg, error_code}' ; exit 1
+          fi
+
+      - name: Dar rol super_admin
+        run: |
+          ref="${{ steps.project.outputs.ref }}"
+          sql=$(jq -n --arg e "$EMAIL" '{query: ("insert into public.platform_roles (user_id, role) select id, '\''super_admin'\'' from auth.users where lower(email) = lower('\''" + $e + "'\'') on conflict (user_id) do update set role = '\''super_admin'\''; select u.email, r.role from public.platform_roles r join auth.users u on u.id = r.user_id;")}')
+          curl -sf -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d "$sql" | jq .
