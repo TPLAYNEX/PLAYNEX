@@ -1,0 +1,44 @@
+name: Diagnóstico de emails
+
+# Herramienta de soporte: muestra si Supabase intentó enviar emails a una
+# cuenta y los errores recientes del servicio de autenticación. No cambia nada.
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Email de la cuenta
+        required: true
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      EMAIL: ${{ inputs.email }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Estado de la cuenta
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          echo "REF=$ref" >> "$GITHUB_ENV"
+          q=$(jq -n --arg e "$EMAIL" '{query: ("select email, email_confirmed_at, recovery_sent_at, last_sign_in_at, created_at from auth.users where lower(email) = lower(" + ("'" + ($e|gsub("'";"''")) + "'") + ");")}')
+          curl -sf -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$q" | jq .
+
+      - name: Configuración de autenticación (emails)
+        run: |
+          curl -sf "https://api.supabase.com/v1/projects/$REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            | jq '{site_url, uri_allow_list, mailer_autoconfirm, smtp_host, rate_limit_email_sent, external_email_enabled}'
+
+      - name: Registros recientes del servicio de autenticación
+        run: |
+          start=$(date -u -d '-6 hours' +%Y-%m-%dT%H:%M:%SZ)
+          sql='select timestamp, event_message from auth_logs order by timestamp desc limit 40'
+          curl -s -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --data-urlencode "sql=$sql" --data-urlencode "iso_timestamp_start=$start" \
+            | jq -r '.result[]? | "\(.timestamp)  \(.event_message)"' \
+            | grep -iE "mail|recover|smtp|error|limit|otp" | head -40 || true
