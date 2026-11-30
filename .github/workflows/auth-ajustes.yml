@@ -1,0 +1,31 @@
+name: Ajustes de registro
+
+# Activa o desactiva la confirmación por email al registrarse.
+# Decisión del propietario (30/11/2026): desactivada durante la fase de pruebas,
+# mientras no haya servicio de email propio. Volver a "si" al abrir al público.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_email:
+        description: ¿Pedir confirmación por email al registrarse?
+        type: choice
+        options: ["no", "si"]
+        default: "si"
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Aplicar
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          if [ "${{ inputs.confirm_email }}" = "no" ]; then auto=true; else auto=false; fi
+          curl -sf -X PATCH "https://api.supabase.com/v1/projects/$ref/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"mailer_autoconfirm\": $auto}" | jq '{mailer_autoconfirm}'
+          echo "Confirmación por email: ${{ inputs.confirm_email }}"
