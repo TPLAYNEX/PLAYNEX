@@ -4,6 +4,8 @@ Plataforma internacional de pádel: reservas de pistas, gestión de clubes, part
 
 Propiedad privada. Todos los derechos reservados.
 
+**Web publicada (pruebas):** https://playnex.tplaynex.workers.dev
+
 ## Estado
 
 - **Fase 1 — Base técnica ✓** Estructura, base de datos inicial, seguridad por filas (RLS) con pruebas automáticas, web en español e inglés.
@@ -47,3 +49,18 @@ pnpm dev             # http://localhost:3000
 | `pnpm db:test` | Pruebas de seguridad de la base de datos |
 
 Cada cambio que llega a GitHub ejecuta automáticamente todas las pruebas (pestaña **Actions**).
+
+## Publicación
+
+Cada cambio en `main` que pasa todas las pruebas se publica solo (workflow **Publicar**):
+aplica las migraciones nuevas en Supabase y despliega la web en Cloudflare Workers.
+
+Herramientas de soporte (GitHub → Actions → *Run workflow*):
+
+| Workflow | Para qué |
+| --- | --- |
+| Crear super administrador | Crea una cuenta confirmada con rol `super_admin` |
+| Poner contraseña provisional | Da acceso a una cuenta sin depender del email |
+| Ajustes de registro | Activa/desactiva la confirmación por email |
+| Diagnóstico de emails | Comprueba si Supabase envió un email a una cuenta |
+| Claves de Supabase | Lista claves o elimina una clave secreta comprometida |

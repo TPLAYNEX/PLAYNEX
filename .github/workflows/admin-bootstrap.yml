@@ -27,7 +27,7 @@ jobs:
       FIRST_NAME: ${{ inputs.first_name }}
       LAST_NAME: ${{ inputs.last_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Datos del proyecto
         id: project

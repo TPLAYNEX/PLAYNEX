@@ -1,5 +1,11 @@
 # Puesta en marcha de PLAYNEX
 
+> Estado (30/11/2026): proyecto Supabase `jchkmlnbwxejpslnwqpw` (Frankfurt) y web en
+> https://playnex.tplaynex.workers.dev ya en marcha. Secretos en GitHub:
+> `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN`.
+> Confirmación por email **desactivada** durante las pruebas: volver a activarla
+> (Actions → Ajustes de registro → «si») antes de abrir al público.
+
 Guía para el propietario. Solo hay que hacerla una vez.
 
 ## 1. Programas en el PC (gratis)
