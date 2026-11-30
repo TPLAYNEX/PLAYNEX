@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Instalar dependencias
         run: pnpm install --no-frozen-lockfile
@@ -64,6 +65,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          package-manager-cache: false
 
       - uses: supabase/setup-cli@v1
         with:
