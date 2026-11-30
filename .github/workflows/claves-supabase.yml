@@ -1,0 +1,41 @@
+name: Claves de Supabase
+
+# Herramienta de seguridad: lista las claves de API del proyecto (sin
+# mostrarlas) y, si se indica un prefijo, elimina la clave secreta que empiece
+# por él (por ejemplo, una clave que se haya compartido por error).
+on:
+  workflow_dispatch:
+    inputs:
+      delete_prefix:
+        description: Prefijo de la clave secreta a eliminar (vacío = solo listar)
+        required: false
+        default: ""
+
+jobs:
+  keys:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PREFIX: ${{ inputs.delete_prefix }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Listar y, si procede, eliminar
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          api="https://api.supabase.com/v1/projects/$ref/api-keys"
+          auth="Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
+          curl -sf "$api" -H "$auth" > /tmp/keys.json
+          echo "Claves actuales (sin el valor completo):"
+          jq -r '.[] | "- \(.name) · tipo \(.type // "legacy") · id \(.id // "-") · empieza por \((.api_key // "")[0:14])"' /tmp/keys.json
+          if [ -n "$PREFIX" ]; then
+            id=$(jq -r --arg p "$PREFIX" '[.[] | select(.type == "secret" and ((.api_key // "") | startswith($p)))][0].id // empty' /tmp/keys.json)
+            if [ -z "$id" ]; then
+              echo "No hay ninguna clave secreta que empiece por $PREFIX (puede que ya se borrara)."
+              exit 0
+            fi
+            curl -sf -X DELETE "$api/$id" -H "$auth" > /dev/null
+            echo "Clave secreta $PREFIX… eliminada."
+            curl -sf "$api" -H "$auth" | jq -r '.[] | "- \(.name) · tipo \(.type // "legacy") · empieza por \((.api_key // "")[0:14])"'
+          fi
