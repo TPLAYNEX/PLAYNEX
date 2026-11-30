@@ -23,7 +23,11 @@ jobs:
           url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
           ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
           echo "REF=$ref" >> "$GITHUB_ENV"
-          q=$(jq -n --arg e "$EMAIL" '{query: ("select email, email_confirmed_at, recovery_sent_at, last_sign_in_at, created_at from auth.users where lower(email) = lower(" + ("'" + ($e|gsub("'";"''")) + "'") + ");")}')
+          cat > "$RUNNER_TEMP/q.jq" <<'JQ'
+          def q: "'" + gsub("'"; "''") + "'";
+          {query: ("select email, email_confirmed_at, recovery_sent_at, last_sign_in_at, created_at from auth.users where lower(email) = lower(" + ($e|q) + ");")}
+          JQ
+          q=$(jq -n --arg e "$EMAIL" -f "$RUNNER_TEMP/q.jq")
           curl -sf -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$q" | jq .
 
