@@ -64,7 +64,7 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         run: |
           pnpm exec supabase link --project-ref "${{ steps.check.outputs.project_ref }}"
-          pnpm exec supabase db push --remote --yes
+          pnpm exec supabase db push --linked --yes
 
       - name: Build para Cloudflare
         if: steps.check.outputs.ready == 'true'
