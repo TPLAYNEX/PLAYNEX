@@ -84,7 +84,8 @@
     "profileTitle": "Profile",
     "admin": "Administration",
     "changePassword": "Change password",
-    "logout": "Log out"
+    "logout": "Log out",
+    "myBookings": "My bookings"
   },
   "Profile": {
     "displayName": "Public name",
@@ -226,11 +227,29 @@
       "minAdvanceMinutes": "Between 0 and 10080 minutes.",
       "freeCancelHours": "Between 0 and 168 hours.",
       "lateCancelRefundPercent": "Between 0 and 100.",
-      "role": "Choose a role."
+      "role": "Choose a role.",
+      "customerName": "Enter the customer's name.",
+      "time": "Invalid time."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
-    "memberNotFound": "There's no PLAYNEX account with that email. Ask them to sign up first."
+    "memberNotFound": "There's no PLAYNEX account with that email. Ask them to sign up first.",
+    "booking": {
+      "slot_taken": "That time was just booked. Choose another.",
+      "outside_hours": "Outside the club's opening hours.",
+      "club_closed": "The club is closed that day.",
+      "invalid_duration": "Duration not allowed by the club.",
+      "invalid_start": "Invalid start time.",
+      "too_soon": "That time can no longer be booked.",
+      "too_far": "Too far in advance for this club.",
+      "no_price": "The club has no price for that time.",
+      "too_many_bookings": "You've reached the maximum of 4 active bookings.",
+      "court_unavailable": "This court is not available.",
+      "forbidden": "You don't have permission for this.",
+      "already_cancelled": "The booking was already cancelled.",
+      "already_started": "The booking has already started.",
+      "not_authenticated": "Your session has expired. Please log in again."
+    }
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -277,7 +296,8 @@
       "courts": "Courts",
       "prices": "Prices",
       "settings": "Bookings",
-      "team": "Team"
+      "team": "Team",
+      "agenda": "Schedule"
     },
     "summary": {
       "created": "Club registered. Set it up while we verify it: once ready, players will see it.",
@@ -428,6 +448,69 @@
     "closed": "Closed",
     "courtsTitle": "Courts",
     "noCourts": "This club hasn't published its courts yet.",
-    "bookingSoon": "Soon you'll be able to book a court at this club directly on PLAYNEX."
+    "bookCta": "Book your court in seconds",
+    "bookButton": "Book a court"
+  },
+  "Booking": {
+    "title": "Book a court",
+    "subtitle": "Club local time ({timeZone}). Choose day, duration and time.",
+    "chooseDay": "Choose the day",
+    "duration": "Duration",
+    "minutes": "{n} min",
+    "noSlots": "No free times left that day for this duration. Try another day or duration.",
+    "courtFull": "No free times.",
+    "panoramic": "Panoramic",
+    "confirmTitle": "Confirm booking",
+    "club": "Club",
+    "court": "Court",
+    "when": "Day and time",
+    "total": "Total",
+    "payAtClub": "You pay at the club. Online payment is coming soon.",
+    "cancelPolicy": "Free cancellation up to {hours} h before. After that, {percent}% is refunded.",
+    "cancelAnytime": "Free cancellation until it starts.",
+    "alreadyLate": "You're already within that window.",
+    "confirm": "Confirm booking",
+    "confirming": "Booking…",
+    "back": "Choose another time"
+  },
+  "MyBookings": {
+    "title": "My bookings",
+    "created": "Booking confirmed! See you at the club.",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "none": "You have no upcoming bookings.",
+    "cancel": "Cancel",
+    "freeCancel": "Free cancellation",
+    "lateWarning": "Outside the free window: {percent}% will be refunded",
+    "status": {
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled"
+    },
+    "backToAccount": "Back to my account"
+  },
+  "Agenda": {
+    "prev": "Previous",
+    "today": "Today",
+    "next": "Next",
+    "noCourts": "Add courts to see the schedule.",
+    "free": "Free all day.",
+    "block": "Block",
+    "fromApp": "PLAYNEX booking",
+    "fromClub": "Club booking",
+    "cancelled": "Cancelled",
+    "cancel": "Cancel",
+    "addTitle": "Add to schedule",
+    "addHelp": "Phone or front-desk bookings, or blocks for lessons and maintenance.",
+    "kind": "Type",
+    "kindBooking": "Customer booking",
+    "kindBlock": "Block (lesson, maintenance…)",
+    "court": "Court",
+    "time": "Start time",
+    "length": "Duration",
+    "minutes": "{n} min",
+    "customerName": "Customer name",
+    "customerHint": "Required for bookings.",
+    "note": "Note (optional)",
+    "add": "Add"
   }
 }

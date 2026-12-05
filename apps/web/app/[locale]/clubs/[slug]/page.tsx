@@ -2,7 +2,8 @@ import { formatMoney, priceRange, weeklySchedule, type PriceRule } from "@playne
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Card } from "@/components/ui";
+import { buttonClass, Card } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
@@ -71,6 +72,9 @@ export default async function PublicClubPage({ params }: Props) {
       <p className="text-sm font-semibold uppercase tracking-wider text-muted">{t("eyebrow")}</p>
       <h1 className="mt-1 text-4xl font-black tracking-tight">{org.name}</h1>
       {address ? <p className="mt-2 text-muted">{address}</p> : null}
+      <Link href={`/clubs/${org.slug}/book`} className={`${buttonClass.primary} mt-4`}>
+        {t("bookButton")}
+      </Link>
 
       <div className="mt-8 grid gap-6 md:grid-cols-3">
         <Card>
@@ -125,7 +129,12 @@ export default async function PublicClubPage({ params }: Props) {
         </Card>
       </div>
 
-      <p className="mt-8 rounded-xl bg-brand/30 p-4 text-sm">{t("bookingSoon")}</p>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink p-6 text-white">
+        <p className="text-lg font-bold">{t("bookCta")}</p>
+        <Link href={`/clubs/${org.slug}/book`} className={buttonClass.brand}>
+          {t("bookButton")}
+        </Link>
+      </div>
     </main>
   );
 }

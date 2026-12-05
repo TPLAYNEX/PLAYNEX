@@ -6,6 +6,7 @@ import { cn } from "./ui";
 
 const TABS = [
   { key: "summary", path: "" },
+  { key: "agenda", path: "/agenda" },
   { key: "venue", path: "/venue" },
   { key: "courts", path: "/courts" },
   { key: "prices", path: "/prices" },

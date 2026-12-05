@@ -126,6 +126,9 @@ export default async function AccountPage({ params, searchParams }: Props) {
               {t("admin")}
             </Link>
           ) : null}
+          <Link href="/account/bookings" className={buttonClass.primary}>
+            {t("myBookings")}
+          </Link>
           <Link href="/account/password" className={buttonClass.secondary}>
             {t("changePassword")}
           </Link>

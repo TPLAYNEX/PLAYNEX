@@ -182,6 +182,72 @@ test("la administración verifica el club", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
 });
 
+/** Día de reserva: dentro de 2 días en Madrid (evitando el cierre de Navidad del club). */
+function bookingDate(): string {
+  const fmt = (offset: number) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() + offset * 86400000));
+  return fmt(2) === "2026-12-25" ? fmt(3) : fmt(2);
+}
+
+test("un jugador reserva pista, el club la ve en su agenda y se puede cancelar", async ({ page }) => {
+  const date = bookingDate();
+  await page.goto("/es/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/es\/account$/);
+
+  // Desde la página pública del club
+  await page.goto(`/es/clubs/${clubSlug}`);
+  await page.getByRole("link", { name: "Reservar pista" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/es/clubs/${clubSlug}/book`));
+  await page.getByTestId(`day-${date}`).click();
+  await expect(page).toHaveURL(new RegExp(`date=${date}`));
+
+  // 90 minutos a las 10:00 en la Pista 1: 20 €/h × 1,5 = 30 €
+  await page.getByTestId("court-slots-Pista 1").getByRole("link", { name: /^10:00/ }).click();
+  await expect(page).toHaveURL(/\/book\/confirm/);
+  await expect(page.getByTestId("confirm-price")).toContainText("30,00");
+  await page.getByRole("button", { name: "Confirmar reserva" }).click();
+  await expect(page).toHaveURL(/\/es\/account\/bookings\?created=1$/);
+  await expect(page.getByText("¡Reserva confirmada!")).toBeVisible();
+  await expect(page.getByText(`${clubName} · Pista 1`)).toBeVisible();
+
+  // Esa hora y las que se solapan ya no se ofrecen; la otra pista sí
+  await page.goto(`/es/clubs/${clubSlug}/book?date=${date}&d=90`);
+  const pista1 = page.getByTestId("court-slots-Pista 1");
+  await expect(pista1.getByRole("link", { name: /^11:30/ })).toBeVisible();
+  await expect(pista1.getByRole("link", { name: /^10:00/ })).toHaveCount(0);
+  await expect(pista1.getByRole("link", { name: /^09:00/ })).toHaveCount(0);
+  await expect(page.getByTestId("court-slots-Pista 2").getByRole("link", { name: /^10:00/ })).toBeVisible();
+
+  // El club la ve en su agenda y bloquea otra pista para una clase
+  await page.goto(`/es/club/${clubSlug}/agenda?date=${date}`);
+  await expect(page.getByTestId("agenda-Pista 1")).toContainText("Carla R.");
+  await page.getByLabel("Tipo", { exact: true }).selectOption("block");
+  await page.getByLabel("Pista", { exact: true }).selectOption({ label: "Pista 2" });
+  await page.getByLabel("Hora de inicio").selectOption("12:00");
+  await page.getByLabel("Duración", { exact: true }).selectOption("60");
+  await page.getByLabel("Nombre del cliente").fill("Clase de iniciación");
+  await page.getByRole("button", { name: "Añadir", exact: true }).click();
+  await expect(page.getByTestId("agenda-Pista 2")).toContainText("Clase de iniciación");
+
+  // La clase bloquea esa hora para los jugadores
+  await page.goto(`/es/clubs/${clubSlug}/book?date=${date}&d=60`);
+  await expect(page.getByTestId("court-slots-Pista 2").getByRole("link", { name: /^12:00/ })).toHaveCount(0);
+
+  // Cancelar desde «Mis reservas» libera la hora
+  await page.goto("/es/account/bookings");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByText("Cancelada")).toBeVisible();
+  await page.goto(`/es/clubs/${clubSlug}/book?date=${date}&d=90`);
+  await expect(page.getByTestId("court-slots-Pista 1").getByRole("link", { name: /^10:00/ })).toBeVisible();
+
+  await page.goto("/es/account");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL(/\/es$/);
+});
+
 test("las páginas privadas piden iniciar sesión y vuelven después", async ({ page }) => {
   await page.goto("/es/clubs/new");
   await expect(page).toHaveURL(/\/es\/login\?next=%2Fes%2Fclubs%2Fnew$/);
@@ -199,6 +265,7 @@ test("contraseña incorrecta y recuperación", async ({ page }) => {
   await expect(page.getByText("Email o contraseña incorrectos.")).toBeVisible();
 
   await page.getByRole("link", { name: "He olvidado mi contraseña" }).click();
+  await expect(page).toHaveURL(/\/es\/forgot-password$/);
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Enviar enlace" }).click();
   await expect(page.getByText(/recibirás un enlace/)).toBeVisible();

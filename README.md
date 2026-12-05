@@ -12,6 +12,7 @@ Propiedad privada. Todos los derechos reservados.
 - **Fase 2 — Registro ✓** Cuentas de jugador (con consentimientos RGPD y tutor para menores de 14), login y recuperación de contraseña, nivel inicial 0–7, alta de clubes con verificación y panel de administración.
 
 - **Fase 3 — Gestión del club ✓** Panel del club (sede, horario y cierres, pistas, tarifas, ajustes de reserva y cancelación, equipo con roles) y página pública de cada club verificado.
+- **Fase 4 — Reservas ✓** Disponibilidad por día y duración, reserva con precio calculado en el servidor, sin solapes garantizado por la base de datos, «Mis reservas» con cancelación según la política del club, y agenda del club con reservas manuales y bloqueos. Pago en el club.
 
 Las pruebas automáticas (GitHub Actions) incluyen un recorrido completo en navegador: registro → nivel → alta de club → verificación → login.
 

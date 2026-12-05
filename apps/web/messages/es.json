@@ -84,7 +84,8 @@
     "profileTitle": "Perfil",
     "admin": "Administración",
     "changePassword": "Cambiar contraseña",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "myBookings": "Mis reservas"
   },
   "Profile": {
     "displayName": "Nombre público",
@@ -226,11 +227,29 @@
       "minAdvanceMinutes": "Entre 0 y 10080 minutos.",
       "freeCancelHours": "Entre 0 y 168 horas.",
       "lateCancelRefundPercent": "Entre 0 y 100.",
-      "role": "Elige un rol."
+      "role": "Elige un rol.",
+      "customerName": "Escribe el nombre del cliente.",
+      "time": "Hora no válida."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
-    "memberNotFound": "No hay ninguna cuenta de PLAYNEX con ese email. Pídele que se registre primero."
+    "memberNotFound": "No hay ninguna cuenta de PLAYNEX con ese email. Pídele que se registre primero.",
+    "booking": {
+      "slot_taken": "Esa hora acaba de reservarse. Elige otra.",
+      "outside_hours": "Fuera del horario del club.",
+      "club_closed": "El club está cerrado ese día.",
+      "invalid_duration": "Duración no permitida por el club.",
+      "invalid_start": "Hora de inicio no válida.",
+      "too_soon": "Ya no se puede reservar a esa hora.",
+      "too_far": "Demasiada antelación para este club.",
+      "no_price": "El club no tiene precio para esa hora.",
+      "too_many_bookings": "Has alcanzado el máximo de 4 reservas activas.",
+      "court_unavailable": "Esta pista no está disponible.",
+      "forbidden": "No tienes permiso para esta acción.",
+      "already_cancelled": "La reserva ya estaba cancelada.",
+      "already_started": "La reserva ya ha empezado.",
+      "not_authenticated": "Tu sesión ha caducado. Vuelve a entrar."
+    }
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -277,7 +296,8 @@
       "courts": "Pistas",
       "prices": "Precios",
       "settings": "Reservas",
-      "team": "Equipo"
+      "team": "Equipo",
+      "agenda": "Agenda"
     },
     "summary": {
       "created": "Club registrado. Configúralo mientras lo verificamos: cuando esté listo, aparecerá para los jugadores.",
@@ -428,6 +448,69 @@
     "closed": "Cerrado",
     "courtsTitle": "Pistas",
     "noCourts": "Este club aún no ha publicado sus pistas.",
-    "bookingSoon": "Muy pronto podrás reservar pista en este club directamente desde PLAYNEX."
+    "bookCta": "Reserva tu pista en segundos",
+    "bookButton": "Reservar pista"
+  },
+  "Booking": {
+    "title": "Reservar pista",
+    "subtitle": "Horas locales del club ({timeZone}). Elige día, duración y hora.",
+    "chooseDay": "Elige el día",
+    "duration": "Duración",
+    "minutes": "{n} min",
+    "noSlots": "No quedan horas libres este día con esta duración. Prueba otro día u otra duración.",
+    "courtFull": "Sin horas libres.",
+    "panoramic": "Panorámica",
+    "confirmTitle": "Confirmar reserva",
+    "club": "Club",
+    "court": "Pista",
+    "when": "Día y hora",
+    "total": "Total",
+    "payAtClub": "El pago se hace en el club. Muy pronto podrás pagar online.",
+    "cancelPolicy": "Cancelación gratuita hasta {hours} h antes. Después se devuelve el {percent} %.",
+    "cancelAnytime": "Puedes cancelar gratis hasta el inicio.",
+    "alreadyLate": "Ya estás dentro de ese plazo.",
+    "confirm": "Confirmar reserva",
+    "confirming": "Reservando…",
+    "back": "Elegir otra hora"
+  },
+  "MyBookings": {
+    "title": "Mis reservas",
+    "created": "¡Reserva confirmada! Te esperamos en el club.",
+    "upcoming": "Próximas",
+    "past": "Anteriores",
+    "none": "No tienes reservas próximas.",
+    "cancel": "Cancelar",
+    "freeCancel": "Cancelación gratuita",
+    "lateWarning": "Fuera del plazo gratuito: se devolverá el {percent} %",
+    "status": {
+      "confirmed": "Confirmada",
+      "cancelled": "Cancelada"
+    },
+    "backToAccount": "Volver a mi cuenta"
+  },
+  "Agenda": {
+    "prev": "Anterior",
+    "today": "Hoy",
+    "next": "Siguiente",
+    "noCourts": "Añade pistas para ver la agenda.",
+    "free": "Libre todo el día.",
+    "block": "Bloqueo",
+    "fromApp": "Reserva en PLAYNEX",
+    "fromClub": "Reserva del club",
+    "cancelled": "Cancelada",
+    "cancel": "Cancelar",
+    "addTitle": "Añadir a la agenda",
+    "addHelp": "Reservas por teléfono o en mostrador, o bloqueos para clases y mantenimiento.",
+    "kind": "Tipo",
+    "kindBooking": "Reserva de cliente",
+    "kindBlock": "Bloqueo (clase, mantenimiento…)",
+    "court": "Pista",
+    "time": "Hora de inicio",
+    "length": "Duración",
+    "minutes": "{n} min",
+    "customerName": "Nombre del cliente",
+    "customerHint": "Obligatorio en reservas.",
+    "note": "Nota (opcional)",
+    "add": "Añadir"
   }
 }
