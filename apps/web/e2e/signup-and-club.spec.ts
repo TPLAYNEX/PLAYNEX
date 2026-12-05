@@ -72,6 +72,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
 
   // Sede
   await page.getByRole("link", { name: "Sede y horario" }).click();
+  await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/venue$`));
   await page.getByLabel("Dirección").fill("Calle del Pádel 1");
   await page.getByLabel("Código postal").fill("18500");
   await page.getByRole("button", { name: "Guardar sede" }).click();
@@ -88,6 +89,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
 
   // Pistas
   await page.getByRole("link", { name: "Pistas" }).click();
+  await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/courts$`));
   await expect(page.getByLabel("Nombre")).toHaveValue("Pista 1");
   await page.getByLabel("Panorámica").check();
   await page.getByRole("button", { name: "Añadir pista" }).click();
@@ -98,6 +100,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
 
   // Precios: tarifa con error y luego correcta
   await page.getByRole("link", { name: "Precios" }).click();
+  await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/prices$`));
   await page.getByLabel("Nombre").fill("General");
   await page.getByLabel(/Precio por hora/).fill("20");
   await page.getByRole("button", { name: "Añadir tarifa" }).click();
@@ -110,12 +113,14 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
 
   // Ajustes de reserva
   await page.getByRole("link", { name: "Reservas" }).click();
+  await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/settings$`));
   await page.getByRole("checkbox", { name: "120 min" }).uncheck();
   await page.getByRole("button", { name: "Guardar ajustes" }).click();
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
 
   // Equipo: un email sin cuenta
   await page.getByRole("link", { name: "Equipo" }).click();
+  await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/team$`));
   await expect(page.getByText("Carla R. (tú)")).toBeVisible();
   await page.getByLabel("Email").fill(`nadie-${unique}@test.playnex`);
   await page.getByRole("button", { name: "Añadir", exact: true }).click();
@@ -123,6 +128,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
 
   // Resumen completo
   await page.getByRole("link", { name: "Resumen" }).click();
+  await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}$`));
   await expect(page.getByText("Puesta en marcha: 4 de 4")).toBeVisible();
 
   // En «Mi cuenta» el club aparece pendiente
