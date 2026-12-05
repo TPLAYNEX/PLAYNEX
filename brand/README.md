@@ -26,7 +26,7 @@ Las letras de los SVG están convertidas en trazos, así que se ven igual en cua
 |---|---|---|---|
 | Azul petróleo | `#0D4C5A` | 13, 76, 90 | Color principal: logo, botones, cabeceras |
 | Turquesa | `#2BD4C4` | 43, 212, 196 | Acento: núcleo del símbolo, botones destacados, sobre fondos oscuros |
-| Turquesa oscuro | `#0E9E92` | 14, 158, 146 | Acento sobre blanco (el turquesa claro no se lee bien sobre blanco) |
+| Turquesa oscuro | `#0E9E92` | 14, 158, 146 | Acento sobre blanco en gráficos, iconos y núcleo del logo (no para texto pequeño: para texto usa petróleo) |
 | Bruma | `#E8F3F2` | 232, 243, 242 | Fondos suaves |
 | Tinta | `#0A1F24` | 10, 31, 36 | Texto principal y versión monocroma negra |
 | Blanco | `#FFFFFF` | 255, 255, 255 | Fondos y logo en negativo |
