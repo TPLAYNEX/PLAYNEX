@@ -6,7 +6,9 @@
   "Nav": {
     "account": "Mi cuenta",
     "login": "Entrar",
-    "signup": "Crear cuenta"
+    "signup": "Crear cuenta",
+    "matches": "Partidos",
+    "clubs": "Clubes"
   },
   "Footer": {
     "privacy": "Privacidad",
@@ -85,7 +87,9 @@
     "admin": "Administración",
     "changePassword": "Cambiar contraseña",
     "logout": "Cerrar sesión",
-    "myBookings": "Mis reservas"
+    "myBookings": "Mis reservas",
+    "myMatches": "Mis partidos",
+    "myPlayerCard": "Mi ficha de jugador"
   },
   "Profile": {
     "displayName": "Nombre público",
@@ -229,7 +233,11 @@
       "lateCancelRefundPercent": "Entre 0 y 100.",
       "role": "Elige un rol.",
       "customerName": "Escribe el nombre del cliente.",
-      "time": "Hora no válida."
+      "time": "Hora no válida.",
+      "levelMin": "Elige un nivel.",
+      "levelMax": "El máximo no puede ser menor que el mínimo.",
+      "locationName": "Indica el lugar (mínimo 2 letras).",
+      "date": "Elige un día."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -249,6 +257,25 @@
       "already_cancelled": "La reserva ya estaba cancelada.",
       "already_started": "La reserva ya ha empezado.",
       "not_authenticated": "Tu sesión ha caducado. Vuelve a entrar."
+    },
+    "match": {
+      "no_level": "Primero calcula tu nivel en «Mi cuenta».",
+      "invalid_level_range": "El rango de nivel no es válido.",
+      "level_out_of_range": "Tu nivel no está dentro del rango de este partido.",
+      "location_required": "Indica dónde se juega.",
+      "invalid_team": "Equipo no válido.",
+      "match_not_open": "Este partido ya no admite jugadores.",
+      "already_joined": "Ya estás en este partido.",
+      "team_full": "Ese equipo ya está completo.",
+      "not_a_player": "No juegas en este partido.",
+      "creator_cannot_leave": "Quien abre el partido no puede salir: puede cancelarlo.",
+      "match_not_full": "El partido no está completo.",
+      "not_started": "El resultado se anota cuando empieza el partido.",
+      "invalid_score": "Revisa el marcador: sets como 6-4, 7-5 o 7-6, y un ganador claro.",
+      "result_confirmed": "El resultado ya está confirmado.",
+      "result_awaiting_you": "El otro equipo ya anotó el resultado: confírmalo o márcalo como incorrecto.",
+      "no_pending_result": "No hay ningún resultado pendiente.",
+      "other_team_must_confirm": "El resultado lo confirma el equipo contrario."
     }
   },
   "Success": {
@@ -258,7 +285,10 @@
     "profileSaved": "Perfil guardado.",
     "saved": "Cambios guardados.",
     "added": "Añadido.",
-    "memberAdded": "Persona añadida al equipo."
+    "memberAdded": "Persona añadida al equipo.",
+    "joined": "¡Estás dentro!",
+    "resultSent": "Resultado enviado. Falta que lo confirme el otro equipo.",
+    "resultConfirmed": "Resultado confirmado."
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -512,5 +542,103 @@
     "customerHint": "Obligatorio en reservas.",
     "note": "Nota (opcional)",
     "add": "Añadir"
+  },
+  "Matches": {
+    "title": "Partidos",
+    "subtitle": "Únete a un partido de tu nivel o abre el tuyo y encuentra jugadores.",
+    "create": "Crear partido",
+    "bookAndOpen": "Reservar pista y abrir partido",
+    "tabOpen": "Abiertos",
+    "tabMyLevel": "De mi nivel",
+    "tabMine": "Mis partidos",
+    "needLevel": "Para jugar partidos necesitas tu nivel.",
+    "setLevel": "Calcular mi nivel",
+    "noneOpen": "No hay partidos abiertos ahora mismo. ¡Abre el tuyo!",
+    "noneMine": "Todavía no te has apuntado a ningún partido.",
+    "spots": "{n, plural, one {# plaza libre} other {# plazas libres}}",
+    "status": {
+      "open": "Abierto",
+      "full": "Completo",
+      "played": "Jugado",
+      "cancelled": "Cancelado"
+    },
+    "levelRange": "Nivel {min}–{max}",
+    "competitive": "Competitivo",
+    "friendly": "Amistoso",
+    "perPlayer": "{price} por jugador",
+    "youPlay": "Juegas",
+    "view": "Ver partido",
+    "created": "¡Partido abierto! Comparte el enlace para que se apunten tus amigos.",
+    "team": "Equipo {n}",
+    "you": "tú",
+    "freeSpot": "Plaza libre",
+    "joinTeam": "Unirme al equipo {n}",
+    "leave": "Salir del partido",
+    "cancel": "Cancelar partido",
+    "cancelFreesCourt": "Al cancelar también se libera la pista reservada.",
+    "newTitle": "Crear partido",
+    "newSubtitle": "Para partidos en un sitio que todavía no está en PLAYNEX.",
+    "atClubHint": "¿Vas a jugar en un club de PLAYNEX? Reserva la pista y, al confirmar, elige «Abrir partido».",
+    "findClub": "Ver clubes",
+    "form": {
+      "modeLegend": "¿Qué quieres hacer?",
+      "onlyBook": "Solo reservar",
+      "onlyBookHelp": "Ya tienes con quién jugar.",
+      "openMatch": "Abrir partido",
+      "openMatchHelp": "Reserva y busca jugadores de tu nivel.",
+      "bookAndOpen": "Reservar y abrir partido",
+      "needLevel": "Para abrir un partido primero calcula tu nivel en «Mi cuenta».",
+      "levelMin": "Nivel mínimo",
+      "levelMax": "Nivel máximo",
+      "competitive": "Partido competitivo",
+      "competitiveHelp": "El resultado ajusta el nivel de los cuatro jugadores.",
+      "note": "Nota para los jugadores (opcional)",
+      "noteHint": "Por ejemplo: «Traigo bolas nuevas».",
+      "location": "Lugar",
+      "locationHint": "Nombre del club o instalación y ciudad.",
+      "date": "Día",
+      "time": "Hora",
+      "duration": "Duración",
+      "minutes": "{n} min",
+      "create": "Crear partido"
+    },
+    "result": {
+      "title": "Resultado",
+      "add": "Anotar resultado",
+      "correct": "Corregir resultado",
+      "team": "Equipo",
+      "set": "Set {n}",
+      "gamesLabel": "Set {set}, juegos del equipo {team}",
+      "help": "Juegos de cada set (6-4, 7-5, 7-6…). El tercer set es opcional. El otro equipo tendrá que confirmarlo.",
+      "submit": "Enviar resultado",
+      "pending": "Anotado por el equipo {team}. Falta que lo confirme el otro equipo.",
+      "confirm": "Confirmar resultado",
+      "dispute": "No es correcto",
+      "disputed": "Resultado en discusión: cualquier equipo puede corregirlo.",
+      "confirmed": "Resultado confirmado.",
+      "confirmedLevels": "Resultado confirmado. El nivel de los jugadores ya está actualizado.",
+      "winner": "Ganador",
+      "notFull": "El partido no llegó a completarse: no se puede anotar resultado."
+    }
+  },
+  "Player": {
+    "you": "tú",
+    "level": "Nivel",
+    "fromMatches": "Calculado con sus partidos",
+    "selfAssessed": "Autoevaluado (aún sin partidos)",
+    "noLevel": "Sin nivel todavía",
+    "played": "Partidos",
+    "wins": "Victorias",
+    "losses": "Derrotas",
+    "evolution": "Evolución del nivel",
+    "recent": "Últimos partidos",
+    "noMatches": "Todavía no hay partidos jugados."
+  },
+  "Clubs": {
+    "title": "Clubes",
+    "subtitle": "Clubes verificados en PLAYNEX. Reserva pista en segundos.",
+    "none": "Todavía no hay clubes verificados.",
+    "book": "Reservar",
+    "info": "Ver club"
   }
 }

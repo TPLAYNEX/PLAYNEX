@@ -33,7 +33,7 @@ export async function loadBookingClub(supabase: Supabase, slug: string) {
     supabase.from("venues").select("id, name, city, address_line").eq("organization_id", org.id).order("created_at").limit(1).maybeSingle(),
     supabase
       .from("courts")
-      .select("id, name, court_type, is_panoramic")
+      .select("id, name, court_type, is_panoramic, sport_id")
       .eq("organization_id", org.id)
       .eq("is_active", true)
       .order("sort_order")
@@ -74,7 +74,7 @@ export async function loadBookingClub(supabase: Supabase, slug: string) {
       free_cancel_hours: number;
       late_cancel_refund_percent: number;
     },
-    courts: (courts ?? []) as { id: string; name: string; court_type: string; is_panoramic: boolean }[],
+    courts: (courts ?? []) as { id: string; name: string; court_type: string; is_panoramic: boolean; sport_id: string }[],
     priceRules,
     openingHours: (hours ?? []).map((h) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at })),
     closures: (closures ?? []).map((c) => ({ startsOn: c.starts_on, endsOn: c.ends_on })),

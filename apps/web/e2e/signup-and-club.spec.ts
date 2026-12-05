@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Recorrido completo de la fase 2:
@@ -246,6 +246,116 @@ test("un jugador reserva pista, el club la ve en su agenda y se puede cancelar",
   await page.goto("/es/account");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/es$/);
+});
+
+/** Jugadores de apoyo para el partido, creados directamente en la base de datos. */
+async function createPlayer(admin: SupabaseClient, name: string, level: number) {
+  const playerEmail = `${name.toLowerCase()}-${unique}@test.playnex`;
+  const { data, error } = await admin.auth.admin.createUser({
+    email: playerEmail,
+    password,
+    email_confirm: true,
+    user_metadata: { display_name: name },
+  });
+  expect(error).toBeNull();
+  const { data: sport } = await admin.from("sports").select("id").eq("code", "padel").single();
+  const { error: levelError } = await admin
+    .from("player_sport_profiles")
+    .insert({ user_id: data.user!.id, sport_id: sport!.id, level });
+  expect(levelError).toBeNull();
+  return { id: data.user!.id, email: playerEmail };
+}
+
+/** Cliente con la sesión de un jugador (como si usara la app). */
+async function playerClient(playerEmail: string) {
+  const client = createClient(process.env.SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false },
+  });
+  const { error } = await client.auth.signInWithPassword({ email: playerEmail, password });
+  expect(error).toBeNull();
+  return client;
+}
+
+async function login(page: import("@playwright/test").Page, who: string) {
+  await page.goto("/es/login");
+  await page.getByLabel("Email").fill(who);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/es\/account$/);
+}
+
+async function logout(page: import("@playwright/test").Page) {
+  await page.goto("/es/account");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL(/\/es$/);
+}
+
+test("partido abierto: se completa, se anota el resultado y el nivel cambia", async ({ page }) => {
+  const admin = adminClient();
+  const date = bookingDate();
+  const ana = await createPlayer(admin, "Ana", 3);
+  const bea = await createPlayer(admin, "Bea", 3);
+  const dani = await createPlayer(admin, "Dani", 3);
+
+  // Carla reserva la Pista 2 y la abre como partido
+  await login(page, email);
+  await page.goto(`/es/clubs/${clubSlug}/book?date=${date}&d=90`);
+  await page.getByTestId("court-slots-Pista 2").getByRole("link", { name: /^10:00/ }).click();
+  await expect(page).toHaveURL(/\/book\/confirm/);
+  await page.getByRole("radio", { name: /Abrir partido/ }).check();
+  await page.getByLabel("Nivel mínimo").selectOption("0");
+  await page.getByLabel("Nivel máximo").selectOption("7");
+  await page.getByRole("button", { name: "Reservar y abrir partido" }).click();
+  await expect(page).toHaveURL(/\/es\/matches\/[0-9a-f-]{36}\?created=1$/);
+  await expect(page.getByText("¡Partido abierto!")).toBeVisible();
+  const matchId = page.url().match(/matches\/([0-9a-f-]{36})/)![1]!;
+  await expect(page.getByTestId("team-1")).toContainText("Carla R.");
+
+  // Ana (equipo 1) y Bea (equipo 2) se apuntan desde la app
+  for (const [player, team] of [[ana, 1], [bea, 2]] as const) {
+    const client = await playerClient(player.email);
+    const { error } = await client.rpc("join_match", { p_match_id: matchId, p_team: team });
+    expect(error).toBeNull();
+  }
+  await logout(page);
+
+  // Dani lo encuentra en «Partidos» y completa el equipo 2
+  await login(page, dani.email);
+  await page.getByRole("link", { name: "Partidos", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/matches$/);
+  await page.getByTestId(`match-${matchId}`).getByRole("link", { name: /Ver partido/ }).click();
+  await page.getByRole("button", { name: "Unirme al equipo 2" }).click();
+  await expect(page.getByText("Completo")).toBeVisible();
+  await expect(page.getByTestId("team-2")).toContainText("Dani");
+
+  // El partido se juega (lo pasamos al pasado) y Dani anota 3-6 4-6
+  const { error: moveError } = await admin
+    .from("matches")
+    .update({ starts_at: new Date(Date.now() - 2 * 3600000).toISOString(), ends_at: new Date(Date.now() - 1800000).toISOString() })
+    .eq("id", matchId);
+  expect(moveError).toBeNull();
+  await page.reload();
+  await page.getByLabel("Set 1, juegos del equipo 1").fill("3");
+  await page.getByLabel("Set 1, juegos del equipo 2").fill("6");
+  await page.getByLabel("Set 2, juegos del equipo 1").fill("4");
+  await page.getByLabel("Set 2, juegos del equipo 2").fill("6");
+  await page.getByRole("button", { name: "Enviar resultado" }).click();
+  await expect(page.getByTestId("match-result")).toContainText("Anotado por el equipo 2");
+
+  // Ana (equipo rival) lo confirma y los niveles se actualizan
+  const anaClient = await playerClient(ana.email);
+  const { error: confirmError } = await anaClient.rpc("confirm_match_result", { p_match_id: matchId });
+  expect(confirmError).toBeNull();
+  await page.reload();
+  await expect(page.getByTestId("match-result")).toContainText("Resultado confirmado");
+  await expect(page.getByTestId(`level-${dani.id}`)).toContainText("3,00 →");
+
+  // Su ficha: 1 partido, 1 victoria, nivel calculado por encima de 3
+  await page.goto(`/es/players/${dani.id}`);
+  await expect(page.getByTestId("player-card-played")).toHaveText("1");
+  await expect(page.getByTestId("player-card-wins")).toHaveText("1");
+  await expect(page.getByText("Calculado con sus partidos")).toBeVisible();
+  await logout(page);
 });
 
 test("las páginas privadas piden iniciar sesión y vuelven después", async ({ page }) => {

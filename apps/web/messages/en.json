@@ -6,7 +6,9 @@
   "Nav": {
     "account": "My account",
     "login": "Log in",
-    "signup": "Sign up"
+    "signup": "Sign up",
+    "matches": "Matches",
+    "clubs": "Clubs"
   },
   "Footer": {
     "privacy": "Privacy",
@@ -85,7 +87,9 @@
     "admin": "Administration",
     "changePassword": "Change password",
     "logout": "Log out",
-    "myBookings": "My bookings"
+    "myBookings": "My bookings",
+    "myMatches": "My matches",
+    "myPlayerCard": "My player card"
   },
   "Profile": {
     "displayName": "Public name",
@@ -229,7 +233,11 @@
       "lateCancelRefundPercent": "Between 0 and 100.",
       "role": "Choose a role.",
       "customerName": "Enter the customer's name.",
-      "time": "Invalid time."
+      "time": "Invalid time.",
+      "levelMin": "Choose a level.",
+      "levelMax": "The maximum can't be lower than the minimum.",
+      "locationName": "Enter the venue (at least 2 letters).",
+      "date": "Choose a day."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -249,6 +257,25 @@
       "already_cancelled": "The booking was already cancelled.",
       "already_started": "The booking has already started.",
       "not_authenticated": "Your session has expired. Please log in again."
+    },
+    "match": {
+      "no_level": "First get your level in “My account”.",
+      "invalid_level_range": "The level range isn't valid.",
+      "level_out_of_range": "Your level is outside this match's range.",
+      "location_required": "Say where it's played.",
+      "invalid_team": "Invalid team.",
+      "match_not_open": "This match is no longer taking players.",
+      "already_joined": "You're already in this match.",
+      "team_full": "That team is full.",
+      "not_a_player": "You're not playing in this match.",
+      "creator_cannot_leave": "The match creator can't leave: cancel it instead.",
+      "match_not_full": "The match isn't full.",
+      "not_started": "Results can be added once the match starts.",
+      "invalid_score": "Check the score: sets like 6-4, 7-5 or 7-6, and a clear winner.",
+      "result_confirmed": "The result is already confirmed.",
+      "result_awaiting_you": "The other team already added the result: confirm it or mark it as wrong.",
+      "no_pending_result": "There's no pending result.",
+      "other_team_must_confirm": "The opposing team confirms the result."
     }
   },
   "Success": {
@@ -258,7 +285,10 @@
     "profileSaved": "Profile saved.",
     "saved": "Changes saved.",
     "added": "Added.",
-    "memberAdded": "Added to the team."
+    "memberAdded": "Added to the team.",
+    "joined": "You're in!",
+    "resultSent": "Result sent. Waiting for the other team to confirm.",
+    "resultConfirmed": "Result confirmed."
   },
   "NotFound": {
     "title": "Page not found",
@@ -512,5 +542,103 @@
     "customerHint": "Required for bookings.",
     "note": "Note (optional)",
     "add": "Add"
+  },
+  "Matches": {
+    "title": "Matches",
+    "subtitle": "Join a match at your level or open your own and find players.",
+    "create": "Create match",
+    "bookAndOpen": "Book a court and open a match",
+    "tabOpen": "Open",
+    "tabMyLevel": "My level",
+    "tabMine": "My matches",
+    "needLevel": "You need your level to play matches.",
+    "setLevel": "Get my level",
+    "noneOpen": "No open matches right now. Open yours!",
+    "noneMine": "You haven't joined any match yet.",
+    "spots": "{n, plural, one {# spot left} other {# spots left}}",
+    "status": {
+      "open": "Open",
+      "full": "Full",
+      "played": "Played",
+      "cancelled": "Cancelled"
+    },
+    "levelRange": "Level {min}–{max}",
+    "competitive": "Competitive",
+    "friendly": "Friendly",
+    "perPlayer": "{price} per player",
+    "youPlay": "You play",
+    "view": "View match",
+    "created": "Match opened! Share the link so your friends can join.",
+    "team": "Team {n}",
+    "you": "you",
+    "freeSpot": "Free spot",
+    "joinTeam": "Join team {n}",
+    "leave": "Leave match",
+    "cancel": "Cancel match",
+    "cancelFreesCourt": "Cancelling also frees the booked court.",
+    "newTitle": "Create match",
+    "newSubtitle": "For matches at a venue that isn't on PLAYNEX yet.",
+    "atClubHint": "Playing at a PLAYNEX club? Book the court and choose “Open match” when confirming.",
+    "findClub": "See clubs",
+    "form": {
+      "modeLegend": "What do you want to do?",
+      "onlyBook": "Just book",
+      "onlyBookHelp": "You already have players.",
+      "openMatch": "Open match",
+      "openMatchHelp": "Book and find players at your level.",
+      "bookAndOpen": "Book and open match",
+      "needLevel": "To open a match, first get your level in “My account”.",
+      "levelMin": "Minimum level",
+      "levelMax": "Maximum level",
+      "competitive": "Competitive match",
+      "competitiveHelp": "The result adjusts all four players' levels.",
+      "note": "Note for players (optional)",
+      "noteHint": "For example: “I'll bring new balls”.",
+      "location": "Venue",
+      "locationHint": "Club or facility name and city.",
+      "date": "Day",
+      "time": "Time",
+      "duration": "Duration",
+      "minutes": "{n} min",
+      "create": "Create match"
+    },
+    "result": {
+      "title": "Result",
+      "add": "Add result",
+      "correct": "Correct result",
+      "team": "Team",
+      "set": "Set {n}",
+      "gamesLabel": "Set {set}, team {team} games",
+      "help": "Games per set (6-4, 7-5, 7-6…). Third set optional. The other team must confirm it.",
+      "submit": "Send result",
+      "pending": "Added by team {team}. Waiting for the other team to confirm.",
+      "confirm": "Confirm result",
+      "dispute": "That's wrong",
+      "disputed": "Result disputed: either team can correct it.",
+      "confirmed": "Result confirmed.",
+      "confirmedLevels": "Result confirmed. Players' levels are updated.",
+      "winner": "Winner",
+      "notFull": "The match never filled up: no result can be added."
+    }
+  },
+  "Player": {
+    "you": "you",
+    "level": "Level",
+    "fromMatches": "Calculated from matches",
+    "selfAssessed": "Self-assessed (no matches yet)",
+    "noLevel": "No level yet",
+    "played": "Matches",
+    "wins": "Wins",
+    "losses": "Losses",
+    "evolution": "Level history",
+    "recent": "Recent matches",
+    "noMatches": "No matches played yet."
+  },
+  "Clubs": {
+    "title": "Clubs",
+    "subtitle": "Verified clubs on PLAYNEX. Book a court in seconds.",
+    "none": "No verified clubs yet.",
+    "book": "Book",
+    "info": "View club"
   }
 }

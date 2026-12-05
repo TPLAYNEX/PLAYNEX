@@ -129,6 +129,12 @@ export default async function AccountPage({ params, searchParams }: Props) {
           <Link href="/account/bookings" className={buttonClass.primary}>
             {t("myBookings")}
           </Link>
+          <Link href={{ pathname: "/matches", query: { tab: "mine" } }} className={buttonClass.secondary}>
+            {t("myMatches")}
+          </Link>
+          <Link href={`/players/${user.id}`} className={buttonClass.secondary}>
+            {t("myPlayerCard")}
+          </Link>
           <Link href="/account/password" className={buttonClass.secondary}>
             {t("changePassword")}
           </Link>

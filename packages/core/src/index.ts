@@ -6,3 +6,4 @@ export * from "./clubs/time";
 export * from "./clubs/slots";
 export * from "./clubs/pricing";
 export * from "./clubs/availability";
+export * from "./matches/level";

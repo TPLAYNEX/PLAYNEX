@@ -1,11 +1,11 @@
-import { cancellationTerms, computePriceCents, formatMoney, utcToLocal, minutesToTime } from "@playnex/core";
+import { cancellationTerms, computePriceCents, defaultLevelRange, formatMoney, minutesToTime, utcToLocal } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
 import { loadBookingClub } from "@/lib/booking";
-import { ConfirmBookingForm } from "./confirm-form";
+import { ConfirmBookingChoice } from "@/components/match-forms";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -17,7 +17,7 @@ export default async function ConfirmPage({ params, searchParams }: Props) {
   setRequestLocale(locale);
   const q = await searchParams;
   const path = `/clubs/${slug}/book/confirm?court=${q.court ?? ""}&start=${encodeURIComponent(q.start ?? "")}&d=${q.d ?? ""}`;
-  const { supabase } = await requireUser(locale, path);
+  const { supabase, user } = await requireUser(locale, path);
   const club = await loadBookingClub(supabase, slug);
   if (!club) notFound();
 
@@ -27,6 +27,13 @@ export default async function ConfirmPage({ params, searchParams }: Props) {
   if (!court || !startsAt || Number.isNaN(startsAt.getTime()) || !club.settings.durations.includes(minutes)) notFound();
 
   const t = await getTranslations("Booking");
+  const { data: myLevel } = await supabase
+    .from("player_sport_profiles")
+    .select("level")
+    .eq("user_id", user.id)
+    .eq("sport_id", court.sport_id)
+    .maybeSingle();
+  const range = defaultLevelRange(Number(myLevel?.level ?? 3));
   const local = utcToLocal(startsAt, club.org.time_zone);
   const price = computePriceCents(club.priceRules, {
     courtId: court.id,
@@ -85,7 +92,14 @@ export default async function ConfirmPage({ params, searchParams }: Props) {
         {terms.late ? ` ${t("alreadyLate")}` : ""}
       </p>
       <div className="mt-6">
-        <ConfirmBookingForm courtId={court.id} startsAt={startsAt.toISOString()} minutes={minutes} />
+        <ConfirmBookingChoice
+          courtId={court.id}
+          startsAt={startsAt.toISOString()}
+          minutes={minutes}
+          hasLevel={Boolean(myLevel)}
+          defaultMin={range.min}
+          defaultMax={range.max}
+        />
       </div>
       <Link
         href={{ pathname: `/clubs/${slug}/book`, query: { date: local.date, d: String(minutes) } }}

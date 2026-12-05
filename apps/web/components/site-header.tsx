@@ -17,6 +17,14 @@ export async function SiteHeader() {
           <img src="/brand/playnex-logo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
         </Link>
         <nav className="flex items-center gap-3 text-sm">
+          <Link href="/clubs" className="hidden font-semibold hover:text-petrol sm:inline">
+            {t("clubs")}
+          </Link>
+          {user ? (
+            <Link href="/matches" className="font-semibold hover:text-petrol">
+              {t("matches")}
+            </Link>
+          ) : null}
           <Link href="/" locale={otherLocale} className="font-medium text-muted hover:text-ink">
             {otherLocale.toUpperCase()}
           </Link>
