@@ -25,7 +25,7 @@ export default function HomePage({ params }: PageProps) {
         <span className="mb-6 inline-block rounded-full bg-brand px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-ink">
           {t("badge")}
         </span>
-        <h1 className="max-w-3xl text-5xl font-black leading-[1.05] tracking-tight sm:text-7xl">
+        <h1 className="max-w-3xl text-5xl font-black leading-[1.05] tracking-tight text-petrol sm:text-7xl">
           {t("title")}
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-muted">{t("subtitle")}</p>

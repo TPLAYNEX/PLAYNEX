@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0b1220"/>
-  <path d="M176 384V128h104c56 0 92 34 92 82s-36 82-92 82h-48v92z" fill="#c6f432"/>
-  <path d="M232 240h44c22 0 36-12 36-30s-14-30-36-30h-44z" fill="#0b1220"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><title>PLAYNEX</title><rect width="120" height="120" rx="26" fill="#0D4C5A"/><g transform="translate(60 60) scale(0.82) translate(-60 -60)"><rect x="20" y="20" width="54" height="54" rx="12" fill="none" stroke="#FFFFFF" stroke-width="13"/><rect x="46" y="46" width="54" height="54" rx="12" fill="none" stroke="#FFFFFF" stroke-width="13"/><rect x="51" y="51" width="18" height="18" rx="4" fill="#2BD4C4"/></g></svg>

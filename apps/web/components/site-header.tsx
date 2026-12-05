@@ -12,8 +12,9 @@ export async function SiteHeader() {
   return (
     <header className="border-b border-ink/10 bg-paper">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-        <Link href="/" className="text-xl font-black tracking-tight">
-          PLAYNEX
+        <Link href="/" className="shrink-0" aria-label="PLAYNEX">
+          {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático del logo */}
+          <img src="/brand/playnex-logo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
         </Link>
         <nav className="flex items-center gap-3 text-sm">
           <Link href="/" locale={otherLocale} className="font-medium text-muted hover:text-ink">

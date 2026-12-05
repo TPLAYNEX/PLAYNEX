@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
-/* Identidad visual inicial de PLAYNEX (se ajustará al tener el logo). */
+/* Identidad visual de PLAYNEX — propuesta «Teselas» (ver docs/marca.md). */
 @theme {
-  --color-ink: #0b1220;
-  --color-paper: #f7f8f5;
-  --color-brand: #c6f432;
-  --color-brand-ink: #1b2400;
-  --color-muted: #5b6474;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-ink: #0a1f24; /* texto principal: petróleo casi negro */
+  --color-petrol: #0d4c5a; /* azul petróleo de la marca */
+  --color-paper: #f5faf9; /* fondo general */
+  --color-mist: #e8f3f2; /* bruma: fondos suaves */
+  --color-brand: #2bd4c4; /* turquesa: acentos y botones destacados */
+  --color-brand-dark: #0e9e92; /* turquesa oscuro: texto/acentos sobre blanco */
+  --color-brand-ink: #0a1f24; /* texto sobre turquesa */
+  --color-muted: #4f6670;
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html {

@@ -52,7 +52,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                 data-testid={`day-${d}`}
                 className={cn(
                   "inline-block rounded-xl border px-3 py-2 text-sm font-semibold capitalize",
-                  d === date ? "border-ink bg-ink text-white" : "border-ink/15 bg-white hover:border-ink",
+                  d === date ? "border-petrol bg-petrol text-white" : "border-ink/15 bg-white hover:border-ink",
                 )}
               >
                 {dayFormat.format(new Date(`${d}T00:00:00Z`))}

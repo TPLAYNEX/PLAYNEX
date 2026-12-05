@@ -6,7 +6,16 @@ import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import localFont from "next/font/local";
 import "../globals.css";
+
+// Outfit (licencia SIL OFL), servida desde la propia web: sin llamadas a Google.
+const outfit = localFont({
+  src: "../fonts/Outfit-Variable.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-outfit",
+});
 
 type LayoutProps = {
   children: ReactNode;
@@ -23,12 +32,12 @@ export async function generateMetadata({ params }: Omit<LayoutProps, "children">
   return {
     title: t("title"),
     description: t("description"),
-    icons: { icon: "/icon.svg" },
+    icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   };
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0b1220",
+  themeColor: "#0d4c5a",
 };
 
 export default async function LocaleLayout({ children, params }: LayoutProps) {
@@ -40,7 +49,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   const t = await getTranslations("Footer");
 
   return (
-    <html lang={locale}>
+    <html lang={locale} className={outfit.variable}>
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider>
           <SiteHeader />

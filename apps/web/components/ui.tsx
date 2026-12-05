@@ -56,7 +56,7 @@ export function Alert({ tone = "info", children }: { tone?: "info" | "error" | "
   const tones = {
     info: "border-ink/10 bg-white",
     error: "border-red-200 bg-red-50 text-red-800",
-    success: "border-lime-300 bg-lime-50 text-lime-900",
+    success: "border-brand/40 bg-mist text-petrol",
   };
   return (
     <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-xl border p-4 text-sm", tones[tone])}>
@@ -69,7 +69,7 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "warn
   const tones = {
     neutral: "bg-ink/5 text-ink",
     warning: "bg-amber-100 text-amber-900",
-    success: "bg-lime-100 text-lime-900",
+    success: "bg-brand/20 text-petrol",
     danger: "bg-red-100 text-red-800",
   };
   return <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", tones[tone])}>{children}</span>;
@@ -77,7 +77,7 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "warn
 
 export const buttonClass = {
   primary:
-    "inline-flex items-center justify-center rounded-xl bg-ink px-4 py-2.5 text-sm font-bold text-white transition hover:bg-ink/85 disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl bg-petrol px-4 py-2.5 text-sm font-bold text-white transition hover:bg-petrol/90 disabled:opacity-50",
   secondary:
     "inline-flex items-center justify-center rounded-xl border border-ink/15 bg-white px-4 py-2.5 text-sm font-bold transition hover:border-ink disabled:opacity-50",
   brand:
