@@ -68,12 +68,15 @@ export function parsePriceRule(form: Record<string, string>) {
       }),
       courtId: z.string().transform((v) => (v === "" || v === "all" ? null : v)),
       customerType: z.enum(["general", "member"]),
-    })
-    .refine((r) => r.endsAt > r.startsAt, { path: ["endsAt"], message: "order" });
+    });
   const parsed = schema.safeParse(form);
-  if (!parsed.success || weekdays.length === 0) {
-    const fields = parsed.success ? [] : [...new Set(parsed.error.issues.map((i) => String(i.path[0])))];
-    if (weekdays.length === 0) fields.push("weekdays");
+  const fields = parsed.success ? [] : [...new Set(parsed.error.issues.map((i) => String(i.path[0])))];
+  // Se comprueba aparte para avisar de todos los errores a la vez.
+  const startsAt = form.startsAt ?? "";
+  const endsAt = form.endsAt ?? "";
+  if (!fields.includes("endsAt") && !fields.includes("startsAt") && endsAt <= startsAt) fields.push("endsAt");
+  if (weekdays.length === 0) fields.push("weekdays");
+  if (!parsed.success || fields.length > 0) {
     return { ok: false as const, fields };
   }
   return { ok: true as const, rule: { ...parsed.data, weekdays } };
