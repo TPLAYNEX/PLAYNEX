@@ -186,6 +186,8 @@ select lives_ok($$ select public.confirm_match_result((select v from ids where k
 
 -- Nivel: igualados (3,00 vs 3,00) → esperado 0,5; margen 1 + 5/16; K 0,30
 -- cambio = 0,30 × 1,3125 × 0,5 = 0,196875 → 3,20 los ganadores y 2,80 los perdedores
+-- (los niveles de otros jugadores solo los ve su dueño: se comprueban como administrador)
+reset role;
 -- 22
 select is(
   (select level from public.player_sport_profiles where user_id = 'a6000000-0000-0000-0000-000000000001'),
@@ -198,6 +200,7 @@ select is(
   2.80::numeric(3, 2),
   'Los perdedores bajan de nivel'
 );
+set local role authenticated;
 -- 24
 select is(
   (select matches_played || '/' || level_source from public.player_sport_profiles where user_id = 'a6000000-0000-0000-0000-000000000003'),
