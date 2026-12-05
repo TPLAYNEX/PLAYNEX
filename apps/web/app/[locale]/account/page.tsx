@@ -91,7 +91,9 @@ export default async function AccountPage({ params, searchParams }: Props) {
                 {clubs.map((m) => (
                   <li key={m.organizations!.id} className="flex items-center justify-between gap-3 py-3">
                     <div>
-                      <p className="font-semibold">{m.organizations!.name}</p>
+                      <Link href={`/club/${m.organizations!.slug}`} className="font-semibold underline-offset-4 hover:underline">
+                        {m.organizations!.name}
+                      </Link>
                       <p className="text-xs text-muted">{tRole(m.role)}</p>
                     </div>
                     <Badge tone={statusTone[m.organizations!.status]}>{tStatus(m.organizations!.status)}</Badge>

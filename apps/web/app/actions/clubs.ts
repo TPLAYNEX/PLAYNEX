@@ -21,7 +21,7 @@ export async function registerClub(_prev: FormState, formData: FormData): Promis
   const country = getCountry(club.countryCode)!;
   const locale = await getLocale();
 
-  const { error } = await supabase.from("organizations").insert({
+  const { data: org, error } = await supabase.from("organizations").insert({
     type: "club",
     name: club.name,
     slug: club.slug,
@@ -33,13 +33,21 @@ export async function registerClub(_prev: FormState, formData: FormData): Promis
     phone: club.phone ?? null,
     legal_name: club.legalName ?? null,
     tax_id: club.taxId ?? null,
-  });
+  }).select("id").single();
 
   if (error) {
     if (error.code === "23505") return { fields: ["slug"], error: "slugTaken", values };
     return { error: "generic", values };
   }
 
+  // Primera sede del club con la ciudad indicada (se completa en el panel).
+  await supabase.from("venues").insert({
+    organization_id: org!.id,
+    name: club.name,
+    city: club.city,
+    phone: club.phone ?? null,
+  });
+
   revalidatePath("/[locale]/account", "page");
-  return redirect({ href: { pathname: "/account", query: { club: "created" } }, locale });
+  return redirect({ href: { pathname: `/club/${club.slug}`, query: { created: "1" } }, locale });
 }

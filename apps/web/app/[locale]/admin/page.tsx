@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { setOrganizationStatus } from "@/app/actions/admin";
 import { Badge, buttonClass, Card, PageShell } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
 import { getPlatformRole, requireUser } from "@/lib/auth";
 
 type Organization = {
@@ -60,7 +61,9 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
             {organizations.map((org) => (
               <tr key={org.id} data-testid={`org-${org.slug}`}>
                 <td className="px-4 py-3">
-                  <p className="font-semibold">{org.name}</p>
+                  <Link href={`/club/${org.slug}`} className="font-semibold underline-offset-4 hover:underline">
+                    {org.name}
+                  </Link>
                   <p className="text-xs text-muted">{org.email}</p>
                 </td>
                 <td className="px-4 py-3">{org.country_code}</td>

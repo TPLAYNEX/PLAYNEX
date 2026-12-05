@@ -16,7 +16,7 @@ https://claude.ai/artifact/PCEErHLKujmQv53yMjb1Yr
 
 1. Base técnica ✓
 2. Registro de jugadores y clubes ✓
-3. Gestión de clubes, pistas, horarios y disponibilidad
+3. Gestión de clubes, pistas, horarios y disponibilidad ✓
 4. Reservas (piloto con un club real)
 5. Pagos
 6. Partidos abiertos y comunidad

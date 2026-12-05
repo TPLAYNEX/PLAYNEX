@@ -2,11 +2,15 @@ import { COUNTRY_CODES, ORGANIZATION_TYPES } from "@playnex/core";
 import { z } from "zod";
 
 /** Mismas reglas que las restricciones CHECK de la tabla organizations. */
+/** Direcciones reservadas por rutas de la propia web. */
+export const RESERVED_SLUGS = ["new", "admin", "account", "login", "signup", "api", "auth", "legal", "club", "clubs"];
+
 export const slugSchema = z
   .string()
   .min(3)
   .max(60)
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Solo minúsculas, números y guiones");
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Solo minúsculas, números y guiones")
+  .refine((s) => !RESERVED_SLUGS.includes(s), "Dirección reservada");
 
 export const countryCodeSchema = z.string().regex(/^[A-Z]{2}$/, "Código de país ISO de 2 letras");
 export const currencySchema = z.string().regex(/^[A-Z]{3}$/, "Código de moneda ISO de 3 letras");

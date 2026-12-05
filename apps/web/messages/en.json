@@ -211,18 +211,223 @@
       "legalName": "Legal name too long.",
       "taxId": "Tax ID too long.",
       "dominantHand": "Choose an option.",
-      "preferredSide": "Choose an option."
-    }
+      "preferredSide": "Choose an option.",
+      "addressLine": "Address too long.",
+      "postalCode": "Invalid postal code.",
+      "courtType": "Choose a type.",
+      "startsAt": "Invalid time.",
+      "endsAt": "End must be after start.",
+      "price": "Enter a valid price, e.g. 20 or 19.50.",
+      "weekdays": "Choose at least one day.",
+      "startsOn": "Invalid date.",
+      "endsOn": "End date must be on or after start date.",
+      "durations": "Choose at least one duration.",
+      "maxAdvanceDays": "Between 1 and 365 days.",
+      "minAdvanceMinutes": "Between 0 and 10080 minutes.",
+      "freeCancelHours": "Between 0 and 168 hours.",
+      "lateCancelRefundPercent": "Between 0 and 100.",
+      "role": "Choose a role."
+    },
+    "forbidden": "You don't have permission to make this change.",
+    "duplicate": "Something with that name already exists.",
+    "memberNotFound": "There's no PLAYNEX account with that email. Ask them to sign up first."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
     "resetSent": "If an account exists with that email, you'll receive a link in a few minutes.",
     "passwordUpdated": "Password updated.",
-    "profileSaved": "Profile saved."
+    "profileSaved": "Profile saved.",
+    "saved": "Changes saved.",
+    "added": "Added.",
+    "memberAdded": "Added to the team."
   },
   "NotFound": {
     "title": "Page not found",
     "text": "The page you're looking for doesn't exist or you don't have access.",
     "home": "Back to home"
+  },
+  "Weekdays": {
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday",
+    "7": "Sunday"
+  },
+  "WeekdaysShort": {
+    "1": "Mo",
+    "2": "Tu",
+    "3": "We",
+    "4": "Th",
+    "5": "Fr",
+    "6": "Sa",
+    "7": "Su"
+  },
+  "ClubPanel": {
+    "eyebrow": "Club dashboard",
+    "platformAccess": "Admin access",
+    "publicPage": "View public page",
+    "readOnly": "Your role can view this section, but only the owner or manager can change it.",
+    "delete": "Delete",
+    "tabs": {
+      "label": "Club sections",
+      "summary": "Overview",
+      "venue": "Venue & hours",
+      "courts": "Courts",
+      "prices": "Prices",
+      "settings": "Bookings",
+      "team": "Team"
+    },
+    "summary": {
+      "created": "Club registered. Set it up while we verify it: once ready, players will see it.",
+      "pending": "Your club is pending verification. You can set everything up now: it will be visible as soon as we verify it.",
+      "suspended": "This club is suspended and not visible to players. Please contact PLAYNEX.",
+      "setupTitle": "Setup: {done} of {total}",
+      "edit": "Review",
+      "start": "Start",
+      "doneLabel": "Done",
+      "todoLabel": "Pending",
+      "steps": {
+        "venue": {
+          "title": "Venue address",
+          "text": "So players can find the club."
+        },
+        "hours": {
+          "title": "Opening hours",
+          "text": "When courts can be booked."
+        },
+        "courts": {
+          "title": "Courts",
+          "text": "Each court that can be booked."
+        },
+        "prices": {
+          "title": "Prices",
+          "text": "Rates by time slot, day and customer type."
+        }
+      }
+    },
+    "venue": {
+      "title": "Venue",
+      "subtitle": "Details players will see on the club page.",
+      "name": "Venue name",
+      "phone": "Phone",
+      "address": "Address",
+      "city": "City",
+      "postalCode": "Postal code",
+      "save": "Save venue",
+      "missing": "This club has no venue. Please contact PLAYNEX."
+    },
+    "hours": {
+      "title": "Opening hours",
+      "subtitle": "Club local time ({timeZone}). To stay open until midnight, choose 24:00.",
+      "suggested": "We suggest 09:00 to 23:00. Adjust and save.",
+      "opens": "{day} opening",
+      "closes": "{day} closing",
+      "closed": "Closed",
+      "invalid": "Closing must be after opening.",
+      "save": "Save hours"
+    },
+    "closures": {
+      "title": "Closed days",
+      "subtitle": "Holidays or works: no bookings on those days.",
+      "empty": "No closures scheduled.",
+      "from": "From",
+      "to": "To",
+      "reason": "Reason (optional)",
+      "reasonPlaceholder": "Christmas, maintenance…",
+      "add": "Add closure"
+    },
+    "courts": {
+      "title": "Courts ({count})",
+      "empty": "No courts yet. Add the first one.",
+      "addTitle": "Add court",
+      "defaultName": "Court {n}",
+      "name": "Name",
+      "type": "Type",
+      "types": {
+        "indoor": "Indoor",
+        "covered": "Covered",
+        "outdoor": "Outdoor"
+      },
+      "panoramic": "Panoramic",
+      "lighting": "Floodlit",
+      "add": "Add court",
+      "active": "Active",
+      "inactive": "Disabled",
+      "activate": "Enable",
+      "deactivate": "Disable"
+    },
+    "prices": {
+      "title": "Rates",
+      "subtitle": "The rate covering the booking's start time applies. If several match, a court-specific rate beats an all-courts one.",
+      "empty": "No rates yet.",
+      "addTitle": "Add rate",
+      "addHelp": "Example: “Peak”, Monday to Friday 17:00–24:00, €24 per hour.",
+      "name": "Name",
+      "namePlaceholder": "Peak",
+      "price": "Price per hour ({currency})",
+      "priceHint": "A 90-minute booking costs 1.5 times this price.",
+      "days": "Days",
+      "from": "From",
+      "to": "To",
+      "hoursCol": "Hours",
+      "courts": "Courts",
+      "allCourts": "All courts",
+      "customer": "For",
+      "customers": {
+        "general": "All players",
+        "member": "Club members"
+      },
+      "perHour": "per hour",
+      "add": "Add rate"
+    },
+    "settings": {
+      "title": "Bookings & cancellations",
+      "subtitle": "How players will book once bookings go live.",
+      "durations": "Bookable durations",
+      "minutes": "{n} min",
+      "step": "Bookings start every",
+      "stepHint": "With 30 min: 09:00, 09:30, 10:00…",
+      "maxAdvance": "Max days in advance",
+      "minAdvance": "Min notice (minutes)",
+      "minAdvanceHint": "0 = bookable until the last minute.",
+      "freeCancel": "Free cancellation up to (hours before)",
+      "freeCancelHint": "Before that, 100% is refunded.",
+      "lateRefund": "Refund for later cancellations (%)",
+      "lateRefundHint": "0 = no refund.",
+      "save": "Save settings"
+    },
+    "team": {
+      "title": "Team ({count})",
+      "you": "you",
+      "remove": "Remove",
+      "addTitle": "Add someone to the team",
+      "addHelp": "They need an existing PLAYNEX account with that email.",
+      "email": "Email",
+      "role": "Role",
+      "add": "Add",
+      "onlyOwner": "Only the club owner can manage the team.",
+      "roles": {
+        "owner": "Full control, including payments and team.",
+        "manager": "Courts, hours, prices, bookings and reports.",
+        "staff": "Front desk: view and create bookings, serve customers.",
+        "coach": "Block courts for their lessons.",
+        "referee": "Enter competition results."
+      }
+    }
+  },
+  "PublicClub": {
+    "eyebrow": "Padel club",
+    "price": "Price",
+    "perHour": "per court per hour",
+    "courts": "Courts",
+    "padel": "padel",
+    "contact": "Contact",
+    "hours": "Opening hours",
+    "closed": "Closed",
+    "courtsTitle": "Courts",
+    "noCourts": "This club hasn't published its courts yet.",
+    "bookingSoon": "Soon you'll be able to book a court at this club directly on PLAYNEX."
   }
 }

@@ -211,18 +211,223 @@
       "legalName": "Razón social demasiado larga.",
       "taxId": "NIF/CIF demasiado largo.",
       "dominantHand": "Elige una opción.",
-      "preferredSide": "Elige una opción."
-    }
+      "preferredSide": "Elige una opción.",
+      "addressLine": "Dirección demasiado larga.",
+      "postalCode": "Código postal no válido.",
+      "courtType": "Elige un tipo.",
+      "startsAt": "Hora no válida.",
+      "endsAt": "El final debe ser posterior al inicio.",
+      "price": "Escribe un precio válido, por ejemplo 20 o 19,50.",
+      "weekdays": "Elige al menos un día.",
+      "startsOn": "Fecha no válida.",
+      "endsOn": "La fecha final debe ser igual o posterior a la inicial.",
+      "durations": "Elige al menos una duración.",
+      "maxAdvanceDays": "Entre 1 y 365 días.",
+      "minAdvanceMinutes": "Entre 0 y 10080 minutos.",
+      "freeCancelHours": "Entre 0 y 168 horas.",
+      "lateCancelRefundPercent": "Entre 0 y 100.",
+      "role": "Elige un rol."
+    },
+    "forbidden": "No tienes permiso para hacer este cambio.",
+    "duplicate": "Ya existe un elemento con ese nombre.",
+    "memberNotFound": "No hay ninguna cuenta de PLAYNEX con ese email. Pídele que se registre primero."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
     "resetSent": "Si existe una cuenta con ese email, recibirás un enlace en unos minutos.",
     "passwordUpdated": "Contraseña actualizada.",
-    "profileSaved": "Perfil guardado."
+    "profileSaved": "Perfil guardado.",
+    "saved": "Cambios guardados.",
+    "added": "Añadido.",
+    "memberAdded": "Persona añadida al equipo."
   },
   "NotFound": {
     "title": "Página no encontrada",
     "text": "La página que buscas no existe o no tienes acceso.",
     "home": "Volver al inicio"
+  },
+  "Weekdays": {
+    "1": "Lunes",
+    "2": "Martes",
+    "3": "Miércoles",
+    "4": "Jueves",
+    "5": "Viernes",
+    "6": "Sábado",
+    "7": "Domingo"
+  },
+  "WeekdaysShort": {
+    "1": "L",
+    "2": "M",
+    "3": "X",
+    "4": "J",
+    "5": "V",
+    "6": "S",
+    "7": "D"
+  },
+  "ClubPanel": {
+    "eyebrow": "Panel del club",
+    "platformAccess": "Acceso de administración",
+    "publicPage": "Ver página pública",
+    "readOnly": "Tu rol puede consultar esta sección, pero solo el propietario o el gerente pueden cambiarla.",
+    "delete": "Eliminar",
+    "tabs": {
+      "label": "Secciones del club",
+      "summary": "Resumen",
+      "venue": "Sede y horario",
+      "courts": "Pistas",
+      "prices": "Precios",
+      "settings": "Reservas",
+      "team": "Equipo"
+    },
+    "summary": {
+      "created": "Club registrado. Configúralo mientras lo verificamos: cuando esté listo, aparecerá para los jugadores.",
+      "pending": "Tu club está pendiente de verificación. Puedes dejarlo todo configurado: en cuanto lo verifiquemos será visible.",
+      "suspended": "Este club está suspendido y no es visible para los jugadores. Contacta con PLAYNEX.",
+      "setupTitle": "Puesta en marcha: {done} de {total}",
+      "edit": "Revisar",
+      "start": "Empezar",
+      "doneLabel": "Completado",
+      "todoLabel": "Pendiente",
+      "steps": {
+        "venue": {
+          "title": "Dirección de la sede",
+          "text": "Para que los jugadores encuentren el club."
+        },
+        "hours": {
+          "title": "Horario de apertura",
+          "text": "Las horas en las que se puede reservar."
+        },
+        "courts": {
+          "title": "Pistas",
+          "text": "Cada pista que se podrá reservar."
+        },
+        "prices": {
+          "title": "Precios",
+          "text": "Tarifas por franja horaria, día y tipo de cliente."
+        }
+      }
+    },
+    "venue": {
+      "title": "Sede",
+      "subtitle": "Los datos que verán los jugadores en la ficha del club.",
+      "name": "Nombre de la sede",
+      "phone": "Teléfono",
+      "address": "Dirección",
+      "city": "Ciudad",
+      "postalCode": "Código postal",
+      "save": "Guardar sede",
+      "missing": "Este club no tiene sede. Contacta con PLAYNEX."
+    },
+    "hours": {
+      "title": "Horario de apertura",
+      "subtitle": "Horas locales del club ({timeZone}). Para abrir hasta medianoche, elige 24:00.",
+      "suggested": "Te proponemos un horario de 09:00 a 23:00. Ajústalo y guarda.",
+      "opens": "Apertura del {day}",
+      "closes": "Cierre del {day}",
+      "closed": "Cerrado",
+      "invalid": "El cierre debe ser posterior a la apertura.",
+      "save": "Guardar horario"
+    },
+    "closures": {
+      "title": "Días de cierre",
+      "subtitle": "Festivos, vacaciones u obras: ese día no se podrá reservar.",
+      "empty": "No hay cierres programados.",
+      "from": "Desde",
+      "to": "Hasta",
+      "reason": "Motivo (opcional)",
+      "reasonPlaceholder": "Navidad, mantenimiento…",
+      "add": "Añadir cierre"
+    },
+    "courts": {
+      "title": "Pistas ({count})",
+      "empty": "Todavía no hay pistas. Añade la primera.",
+      "addTitle": "Añadir pista",
+      "defaultName": "Pista {n}",
+      "name": "Nombre",
+      "type": "Tipo",
+      "types": {
+        "indoor": "Interior",
+        "covered": "Cubierta",
+        "outdoor": "Exterior"
+      },
+      "panoramic": "Panorámica",
+      "lighting": "Con iluminación",
+      "add": "Añadir pista",
+      "active": "Activa",
+      "inactive": "Desactivada",
+      "activate": "Activar",
+      "deactivate": "Desactivar"
+    },
+    "prices": {
+      "title": "Tarifas",
+      "subtitle": "Se aplica la tarifa que cubre la hora de inicio de la reserva. Si varias coinciden, gana la de una pista concreta frente a la de todas.",
+      "empty": "Todavía no hay tarifas.",
+      "addTitle": "Añadir tarifa",
+      "addHelp": "Ejemplo: «Hora punta», de lunes a viernes de 17:00 a 24:00, 24 € la hora.",
+      "name": "Nombre",
+      "namePlaceholder": "Hora punta",
+      "price": "Precio por hora ({currency})",
+      "priceHint": "Una reserva de 90 minutos costará 1,5 veces este precio.",
+      "days": "Días",
+      "from": "Desde",
+      "to": "Hasta",
+      "hoursCol": "Horario",
+      "courts": "Pistas",
+      "allCourts": "Todas las pistas",
+      "customer": "Para",
+      "customers": {
+        "general": "Todos los jugadores",
+        "member": "Socios del club"
+      },
+      "perHour": "€ / hora",
+      "add": "Añadir tarifa"
+    },
+    "settings": {
+      "title": "Reservas y cancelaciones",
+      "subtitle": "Cómo podrán reservar los jugadores cuando se activen las reservas.",
+      "durations": "Duraciones que se pueden reservar",
+      "minutes": "{n} min",
+      "step": "Las reservas empiezan cada",
+      "stepHint": "Con 30 min: 09:00, 09:30, 10:00…",
+      "maxAdvance": "Antelación máxima (días)",
+      "minAdvance": "Antelación mínima (minutos)",
+      "minAdvanceHint": "0 = se puede reservar hasta el último momento.",
+      "freeCancel": "Cancelación gratuita hasta (horas antes)",
+      "freeCancelHint": "Antes de ese plazo se devuelve el 100 %.",
+      "lateRefund": "Devolución si cancela más tarde (%)",
+      "lateRefundHint": "0 = no se devuelve nada.",
+      "save": "Guardar ajustes"
+    },
+    "team": {
+      "title": "Equipo ({count})",
+      "you": "tú",
+      "remove": "Quitar",
+      "addTitle": "Añadir a alguien al equipo",
+      "addHelp": "La persona necesita tener ya una cuenta en PLAYNEX con ese email.",
+      "email": "Email",
+      "role": "Rol",
+      "add": "Añadir",
+      "onlyOwner": "Solo el propietario del club puede gestionar el equipo.",
+      "roles": {
+        "owner": "Control total, incluidos cobros y equipo.",
+        "manager": "Pistas, horarios, precios, reservas e informes.",
+        "staff": "Recepción: ver y crear reservas, atender clientes.",
+        "coach": "Bloquear pistas para sus clases.",
+        "referee": "Introducir resultados de competiciones."
+      }
+    }
+  },
+  "PublicClub": {
+    "eyebrow": "Club de pádel",
+    "price": "Precio",
+    "perHour": "por pista y hora",
+    "courts": "Pistas",
+    "padel": "de pádel",
+    "contact": "Contacto",
+    "hours": "Horario",
+    "closed": "Cerrado",
+    "courtsTitle": "Pistas",
+    "noCourts": "Este club aún no ha publicado sus pistas.",
+    "bookingSoon": "Muy pronto podrás reservar pista en este club directamente desde PLAYNEX."
   }
 }

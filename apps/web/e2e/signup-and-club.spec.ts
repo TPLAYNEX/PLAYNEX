@@ -66,10 +66,74 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await page.getByLabel("Email de contacto del club").fill(`club-${unique}@test.playnex`);
   await page.getByRole("button", { name: "Registrar club" }).click();
 
-  await expect(page).toHaveURL(/\/es\/account\?club=created$/);
+  // Panel del club recién creado
+  await expect(page).toHaveURL(new RegExp(`/es/club/${clubSlug}\\?created=1$`));
+  await expect(page.getByText("Puesta en marcha: 0 de 4")).toBeVisible();
+
+  // Sede
+  await page.getByRole("link", { name: "Sede y horario" }).click();
+  await page.getByLabel("Dirección").fill("Calle del Pádel 1");
+  await page.getByLabel("Código postal").fill("18500");
+  await page.getByRole("button", { name: "Guardar sede" }).click();
+  await expect(page.getByText("Cambios guardados.")).toBeVisible();
+
+  // Horario sugerido (09:00–23:00 todos los días) y un día de cierre
+  await page.getByRole("button", { name: "Guardar horario" }).click();
+  await expect(page.getByText("Cambios guardados.").nth(1)).toBeVisible();
+  await page.getByLabel("Desde").fill("2026-12-25");
+  await page.getByLabel("Hasta").fill("2026-12-25");
+  await page.getByLabel("Motivo (opcional)").fill("Navidad");
+  await page.getByRole("button", { name: "Añadir cierre" }).click();
+  await expect(page.getByText("· Navidad")).toBeVisible();
+
+  // Pistas
+  await page.getByRole("link", { name: "Pistas" }).click();
+  await expect(page.getByLabel("Nombre")).toHaveValue("Pista 1");
+  await page.getByLabel("Panorámica").check();
+  await page.getByRole("button", { name: "Añadir pista" }).click();
+  await expect(page.getByTestId("court-Pista 1")).toContainText("Panorámica");
+  await expect(page.getByLabel("Nombre")).toHaveValue("Pista 2");
+  await page.getByRole("button", { name: "Añadir pista" }).click();
+  await expect(page.getByTestId("court-Pista 2")).toBeVisible();
+
+  // Precios: tarifa con error y luego correcta
+  await page.getByRole("link", { name: "Precios" }).click();
+  await page.getByLabel("Nombre").fill("General");
+  await page.getByLabel(/Precio por hora/).fill("20");
+  await page.getByRole("button", { name: "Añadir tarifa" }).click();
+  await expect(page.getByText("Elige al menos un día.")).toBeVisible();
+  for (const day of ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]) {
+    await page.getByRole("checkbox", { name: day }).check();
+  }
+  await page.getByRole("button", { name: "Añadir tarifa" }).click();
+  await expect(page.getByTestId("price-General")).toContainText("20,00");
+
+  // Ajustes de reserva
+  await page.getByRole("link", { name: "Reservas" }).click();
+  await page.getByRole("checkbox", { name: "120 min" }).uncheck();
+  await page.getByRole("button", { name: "Guardar ajustes" }).click();
+  await expect(page.getByText("Cambios guardados.")).toBeVisible();
+
+  // Equipo: un email sin cuenta
+  await page.getByRole("link", { name: "Equipo" }).click();
+  await expect(page.getByText("Carla R. (tú)")).toBeVisible();
+  await page.getByLabel("Email").fill(`nadie-${unique}@test.playnex`);
+  await page.getByRole("button", { name: "Añadir", exact: true }).click();
+  await expect(page.getByText(/No hay ninguna cuenta de PLAYNEX/)).toBeVisible();
+
+  // Resumen completo
+  await page.getByRole("link", { name: "Resumen" }).click();
+  await expect(page.getByText("Puesta en marcha: 4 de 4")).toBeVisible();
+
+  // En «Mi cuenta» el club aparece pendiente
+  await page.goto("/es/account");
   const clubRow = page.getByRole("listitem").filter({ hasText: clubName });
   await expect(clubRow).toContainText("Propietario");
   await expect(clubRow).toContainText("Pendiente");
+
+  // Mientras está pendiente, su página pública no existe
+  await page.goto(`/es/clubs/${clubSlug}`);
+  await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
 
   // Un jugador normal no tiene acceso a la administración
   await expect(page.getByRole("link", { name: "Administración" })).toHaveCount(0);
@@ -97,6 +161,13 @@ test("la administración verifica el club", async ({ page }) => {
   await expect(row).toContainText("Pendiente");
   await row.getByRole("button", { name: "Verificar" }).click();
   await expect(row).toContainText("Verificado");
+
+  // La página pública del club ya es visible, con su precio y sus pistas
+  await page.goto(`/es/clubs/${clubSlug}`);
+  await expect(page.getByRole("heading", { name: clubName })).toBeVisible();
+  await expect(page.getByTestId("price-range")).toContainText("20,00");
+  await expect(page.getByText("Calle del Pádel 1, 18500 Guadix")).toBeVisible();
+  await expect(page.getByText("Pista 1")).toBeVisible();
 
   // Cerrar sesión
   await page.goto("/es/account");

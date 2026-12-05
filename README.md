@@ -11,6 +11,8 @@ Propiedad privada. Todos los derechos reservados.
 - **Fase 1 — Base técnica ✓** Estructura, base de datos inicial, seguridad por filas (RLS) con pruebas automáticas, web en español e inglés.
 - **Fase 2 — Registro ✓** Cuentas de jugador (con consentimientos RGPD y tutor para menores de 14), login y recuperación de contraseña, nivel inicial 0–7, alta de clubes con verificación y panel de administración.
 
+- **Fase 3 — Gestión del club ✓** Panel del club (sede, horario y cierres, pistas, tarifas, ajustes de reserva y cancelación, equipo con roles) y página pública de cada club verificado.
+
 Las pruebas automáticas (GitHub Actions) incluyen un recorrido completo en navegador: registro → nivel → alta de club → verificación → login.
 
 Plan completo: ver [`docs/architecture.md`](docs/architecture.md).
