@@ -1,3 +1,4 @@
+import { formatMoney } from "@playnex/core";
 import { getTranslations } from "next-intl/server";
 import { Alert, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -29,11 +30,68 @@ export default async function ClubSummaryPage({ params, searchParams }: Props) {
   ] as const;
   const doneCount = steps.filter((s) => s.done).length;
 
+  // Estadísticas de los últimos 30 días (solo el equipo del club puede verlas)
+  const { data: statsData } = await supabase.rpc("get_club_stats", { p_org: org.id, p_days: 30 });
+  const stats = statsData as {
+    bookings: number;
+    cancelled: number;
+    from_app: number;
+    hours: number;
+    revenue_cents: number;
+    players: number;
+    occupancy: number | null;
+    by_hour: Record<string, number>;
+    upcoming: number;
+    open_matches: number;
+  } | null;
+  const tStats = await getTranslations("ClubPanel.stats");
+  const hours = stats ? Object.entries(stats.by_hour).map(([h, n]) => [Number(h), n] as const) : [];
+  const maxHour = Math.max(1, ...hours.map(([, n]) => n));
+
   return (
     <div className="space-y-6">
       {created ? <Alert tone="success">{t("created")}</Alert> : null}
       {org.status === "pending" ? <Alert>{t("pending")}</Alert> : null}
       {org.status === "suspended" ? <Alert tone="error">{t("suspended")}</Alert> : null}
+
+      {stats ? (
+        <Card data-testid="club-stats">
+          <h2 className="text-lg font-bold">{tStats("title")}</h2>
+          <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {[
+              ["bookings", String(stats.bookings)],
+              ["revenue", formatMoney(stats.revenue_cents, org.currency, locale)],
+              ["occupancy", stats.occupancy === null ? "—" : `${stats.occupancy.toLocaleString(locale)} %`],
+              ["players", String(stats.players)],
+              ["hours", stats.hours.toLocaleString(locale)],
+              ["fromApp", String(stats.from_app)],
+              ["cancelled", String(stats.cancelled)],
+              ["upcoming", String(stats.upcoming)],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-xl bg-mist p-3">
+                <dt className="text-xs font-semibold text-muted">{tStats(k!)}</dt>
+                <dd className="mt-1 text-2xl font-black text-petrol">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {hours.length > 0 ? (
+            <div className="mt-6">
+              <p className="text-sm font-semibold">{tStats("byHour")}</p>
+              <div className="mt-2 flex h-24 items-end gap-1" role="img" aria-label={tStats("byHour")}>
+                {Array.from({ length: 17 }, (_, i) => i + 7).map((h) => {
+                  const n = hours.find(([x]) => x === h)?.[1] ?? 0;
+                  return (
+                    <div key={h} className="flex flex-1 flex-col items-center gap-1">
+                      <div className="w-full rounded-t bg-petrol" style={{ height: `${(n / maxHour) * 72}px` }} title={`${h}:00 · ${n}`} />
+                      <span className="text-[10px] text-muted">{h}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card>
         <h2 className="text-lg font-bold">{t("setupTitle", { done: doneCount, total: steps.length })}</h2>

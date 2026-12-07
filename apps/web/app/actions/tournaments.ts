@@ -5,6 +5,7 @@ import {
   groupStandings,
   groupsKnockoutDraw,
   knockoutDraw,
+  leagueRoundDates,
   localToUtc,
   timeToMinutes,
   type GroupResult,
@@ -154,9 +155,11 @@ export async function generateDraw(_prev: FormState, formData: FormData): Promis
   // Cabezas de serie: por nivel medio de la pareja (y antigüedad de la inscripción)
   const seeded = [...cat.teams].sort((a, b) => b.level - a.level || a.created_at.localeCompare(b.created_at)).map((x) => x.id);
   const draw =
-    cat.format === "knockout" || seeded.length < 3
-      ? knockoutDraw(seeded.map((team) => ({ team })))
-      : groupsKnockoutDraw(seeded, cat.group_size, cat.qualifiers_per_group);
+    cat.format === "league"
+      ? groupsKnockoutDraw(seeded, seeded.length, 0) // liga: un único grupo, todos contra todos
+      : cat.format === "knockout" || seeded.length < 3
+        ? knockoutDraw(seeded.map((team) => ({ team })))
+        : groupsKnockoutDraw(seeded, cat.group_size, cat.qualifiers_per_group);
 
   const { error } = await s.supabase.rpc("save_tournament_draw", { p_category_id: cat.id, p_matches: draw });
   if (error) return { error: tournamentErrorKey(error.message) };
@@ -216,10 +219,21 @@ export async function scheduleTournament(_prev: FormState, formData: FormData): 
   const start = localToUtc(raw.date!, timeToMinutes(raw.time!), t.time_zone);
   if (!start) return { fields: ["time"], values: raw };
 
-  const items = t.categories
-    .filter((c) => !raw.categoryId || c.id === raw.categoryId)
-    .flatMap((c) => c.matches.filter((m) => m.status === "pending"));
-  const plan = autoSchedule(items, courtIds, start, slot);
+  const cats = t.categories.filter((c) => !raw.categoryId || c.id === raw.categoryId);
+  // Torneo: todo seguido. Liga: cada jornada, una semana después de la anterior.
+  const plan = autoSchedule(
+    cats.filter((c) => c.format !== "league").flatMap((c) => c.matches.filter((m) => m.status === "pending")),
+    courtIds,
+    start,
+    slot,
+  );
+  for (const c of cats.filter((x) => x.format === "league")) {
+    const rounds = [...new Set(c.matches.map((m) => m.round))].sort((a, b) => a - b);
+    const dates = leagueRoundDates(rounds.length, start);
+    rounds.forEach((r, i) =>
+      plan.push(...autoSchedule(c.matches.filter((m) => m.round === r && m.status === "pending"), courtIds, dates[i]!, slot)),
+    );
+  }
   const { error } = await s.supabase.rpc("schedule_tournament_matches", { p_tournament_id: t.id, p_items: plan });
   if (error) return { error: tournamentErrorKey(error.message), values: raw };
   refresh();

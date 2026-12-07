@@ -9,7 +9,8 @@
     "signup": "Sign up",
     "matches": "Matches",
     "clubs": "Clubs",
-    "tournaments": "Tournaments"
+    "tournaments": "Tournaments",
+    "rankings": "Rankings"
   },
   "Footer": {
     "privacy": "Privacy",
@@ -244,7 +245,11 @@
       "entryFee": "Enter an amount like 20 or 20.50.",
       "partnerEmail": "Enter a valid email.",
       "courtIds": "Choose at least one court.",
-      "description": "2000 characters max."
+      "description": "2000 characters max.",
+      "guestName": "Enter a name (at least 2 letters).",
+      "maxPlayers": "Choose the number of players.",
+      "pointsPerMatch": "Between 8 and 64.",
+      "rounds": "Between 1 and 31."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -303,6 +308,13 @@
       "forbidden": "You don't have permission for this.",
       "not_enough_teams": "At least 2 teams are needed.",
       "groups_unfinished": "Some group-stage results are missing."
+    },
+    "americano": {
+      "americano_closed": "The americano has already started.",
+      "already_joined": "You're already in.",
+      "americano_full": "No spots left.",
+      "invalid_score": "Points can't exceed the match total.",
+      "players_multiple_of_4": "You need 4, 8, 12… players."
     }
   },
   "Success": {
@@ -319,7 +331,8 @@
     "registered": "Registered! See you on court.",
     "drawGenerated": "Draw generated.",
     "knockoutFilled": "Qualifiers placed in the final stage.",
-    "scheduled": "Schedule built."
+    "scheduled": "Schedule built.",
+    "roundsGenerated": "Rounds generated. Let's play!"
   },
   "NotFound": {
     "title": "Page not found",
@@ -497,6 +510,18 @@
         "coach": "Block courts for their lessons.",
         "referee": "Enter competition results."
       }
+    },
+    "stats": {
+      "title": "Last 30 days",
+      "bookings": "Bookings",
+      "revenue": "Revenue (bookings)",
+      "occupancy": "Occupancy",
+      "players": "App players",
+      "hours": "Hours booked",
+      "fromApp": "Bookings from the app",
+      "cancelled": "Cancellations",
+      "upcoming": "Upcoming bookings",
+      "byHour": "Bookings by start time"
     }
   },
   "PublicClub": {
@@ -651,7 +676,8 @@
       "confirmedLevels": "Result confirmed. Players' levels are updated.",
       "winner": "Winner",
       "notFull": "The match never filled up: no result can be added."
-    }
+    },
+    "americanos": "Americanos"
   },
   "Player": {
     "you": "you",
@@ -664,7 +690,13 @@
     "losses": "Losses",
     "evolution": "Level history",
     "recent": "Recent matches",
-    "noMatches": "No matches played yet."
+    "noMatches": "No matches played yet.",
+    "winRate": "Win rate",
+    "tournaments": "Tournaments",
+    "titles": "{n, plural, one {# title} other {# titles}}",
+    "rankingPoints": "Ranking points",
+    "partners": "Usual partners",
+    "partnerMatches": "{n, plural, one {# match} other {# matches}}"
   },
   "Clubs": {
     "title": "Clubs",
@@ -737,7 +769,8 @@
       "formatKnockout": "Straight knockout",
       "groupSize": "Teams per group",
       "qualifiers": "Qualify per group",
-      "add": "Add category"
+      "add": "Add category",
+      "formatLeague": "League (round robin, one matchday a week)"
     },
     "register": {
       "partnerEmail": "Your partner's email",
@@ -778,7 +811,75 @@
         "quarter": "Quarterfinals",
         "r16": "Round of 16",
         "early": "Round {n}"
-      }
+      },
+      "standings": "Standings",
+      "matchday": "Matchday {n}"
     }
+  },
+  "Americanos": {
+    "title": "Americanos",
+    "subtitle": "Sessions where you change partner every round and add up your points. Organise one with friends (even without an account) or join an open one.",
+    "create": "Organise an americano",
+    "mine": "My americanos",
+    "upcoming": "Upcoming americanos",
+    "none": "No open americanos right now.",
+    "playersCount": "{n}/{max} players",
+    "status": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "finished": "Finished",
+      "cancelled": "Cancelled"
+    },
+    "newTitle": "Organise an americano",
+    "newSubtitle": "You organise it and add whoever you want. Share the link so others can join.",
+    "organizedBy": "Organised by {name}",
+    "rules": "Each match is played to {points} points in total; each player adds their pair's points. Most points wins.",
+    "guest": "guest",
+    "guestName": "Add a player without an account",
+    "addGuest": "Add",
+    "remove": "Remove",
+    "leave": "Leave",
+    "join": "Join",
+    "loginToJoin": "Log in to join",
+    "generate": "Generate rounds",
+    "regenerate": "Regenerate rounds",
+    "needMultipleOf4": "Rounds need 4, 8, 12… players.",
+    "standings": "Standings",
+    "player": "Player",
+    "pts": "Pts",
+    "won": "W",
+    "round": "Round {n}",
+    "court": "Court {n}",
+    "scoreTeam": "Pair {n} points",
+    "save": "Save",
+    "finish": "Finish americano",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "Friday americano",
+      "location": "Venue",
+      "date": "Day",
+      "time": "Time",
+      "players": "Players",
+      "playersOption": "{n} players ({courts, plural, one {# court} other {# courts}})",
+      "points": "Points per match",
+      "pointsHint": "Most common: 24.",
+      "rounds": "Rounds",
+      "roundsHint": "All = everyone partners everyone.",
+      "roundsAll": "All",
+      "create": "Create americano"
+    }
+  },
+  "Rankings": {
+    "title": "Rankings",
+    "byLevel": "By level",
+    "byPoints": "By points",
+    "levelHelp": "Players with at least one confirmed competitive match, ordered by current level.",
+    "pointsHelp": "Points from last year's tournaments: champion 100, final 60, semifinal 36, quarterfinal 20, round of 16 10 and participation 5.",
+    "empty": "No players in this ranking yet.",
+    "player": "Player",
+    "level": "Level",
+    "points": "Points",
+    "matches": "Matches",
+    "tournaments": "Tournaments"
   }
 }

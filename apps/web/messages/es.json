@@ -9,7 +9,8 @@
     "signup": "Crear cuenta",
     "matches": "Partidos",
     "clubs": "Clubes",
-    "tournaments": "Torneos"
+    "tournaments": "Torneos",
+    "rankings": "Rankings"
   },
   "Footer": {
     "privacy": "Privacidad",
@@ -244,7 +245,11 @@
       "entryFee": "Escribe un importe como 20 o 20,50.",
       "partnerEmail": "Escribe un email válido.",
       "courtIds": "Elige al menos una pista.",
-      "description": "Máximo 2000 caracteres."
+      "description": "Máximo 2000 caracteres.",
+      "guestName": "Escribe un nombre (mínimo 2 letras).",
+      "maxPlayers": "Elige el número de jugadores.",
+      "pointsPerMatch": "Entre 8 y 64.",
+      "rounds": "Entre 1 y 31."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -303,6 +308,13 @@
       "forbidden": "No tienes permiso para esto.",
       "not_enough_teams": "Hacen falta al menos 2 parejas.",
       "groups_unfinished": "Faltan resultados de la fase de grupos."
+    },
+    "americano": {
+      "americano_closed": "El americano ya ha empezado.",
+      "already_joined": "Ya estás apuntado.",
+      "americano_full": "No quedan plazas.",
+      "invalid_score": "Los puntos no pueden pasar del total del partido.",
+      "players_multiple_of_4": "Hacen falta 4, 8, 12… jugadores."
     }
   },
   "Success": {
@@ -319,7 +331,8 @@
     "registered": "¡Inscritos! Os vemos en la pista.",
     "drawGenerated": "Cuadro generado.",
     "knockoutFilled": "Clasificados colocados en la fase final.",
-    "scheduled": "Horarios repartidos."
+    "scheduled": "Horarios repartidos.",
+    "roundsGenerated": "Rondas generadas. ¡A jugar!"
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -497,6 +510,18 @@
         "coach": "Bloquear pistas para sus clases.",
         "referee": "Introducir resultados de competiciones."
       }
+    },
+    "stats": {
+      "title": "Últimos 30 días",
+      "bookings": "Reservas",
+      "revenue": "Ingresos (reservas)",
+      "occupancy": "Ocupación",
+      "players": "Jugadores de la app",
+      "hours": "Horas reservadas",
+      "fromApp": "Reservas desde la app",
+      "cancelled": "Cancelaciones",
+      "upcoming": "Reservas próximas",
+      "byHour": "Reservas por hora de inicio"
     }
   },
   "PublicClub": {
@@ -651,7 +676,8 @@
       "confirmedLevels": "Resultado confirmado. El nivel de los jugadores ya está actualizado.",
       "winner": "Ganador",
       "notFull": "El partido no llegó a completarse: no se puede anotar resultado."
-    }
+    },
+    "americanos": "Americanos"
   },
   "Player": {
     "you": "tú",
@@ -664,7 +690,13 @@
     "losses": "Derrotas",
     "evolution": "Evolución del nivel",
     "recent": "Últimos partidos",
-    "noMatches": "Todavía no hay partidos jugados."
+    "noMatches": "Todavía no hay partidos jugados.",
+    "winRate": "% de victorias",
+    "tournaments": "Torneos",
+    "titles": "{n, plural, one {# título} other {# títulos}}",
+    "rankingPoints": "Puntos de ranking",
+    "partners": "Parejas habituales",
+    "partnerMatches": "{n, plural, one {# partido} other {# partidos}}"
   },
   "Clubs": {
     "title": "Clubes",
@@ -737,7 +769,8 @@
       "formatKnockout": "Eliminatoria directa",
       "groupSize": "Parejas por grupo",
       "qualifiers": "Pasan por grupo",
-      "add": "Añadir categoría"
+      "add": "Añadir categoría",
+      "formatLeague": "Liga (todos contra todos, una jornada por semana)"
     },
     "register": {
       "partnerEmail": "Email de tu pareja",
@@ -778,7 +811,75 @@
         "quarter": "Cuartos de final",
         "r16": "Octavos de final",
         "early": "Ronda {n}"
-      }
+      },
+      "standings": "Clasificación",
+      "matchday": "Jornada {n}"
     }
+  },
+  "Americanos": {
+    "title": "Americanos",
+    "subtitle": "Partidas en las que cambias de pareja en cada ronda y sumas tus puntos. Organiza uno con tus amigos (también sin cuenta) o apúntate a uno abierto.",
+    "create": "Organizar americano",
+    "mine": "Mis americanos",
+    "upcoming": "Próximos americanos",
+    "none": "No hay americanos abiertos ahora mismo.",
+    "playersCount": "{n}/{max} jugadores",
+    "status": {
+      "open": "Abierto",
+      "in_progress": "En juego",
+      "finished": "Terminado",
+      "cancelled": "Cancelado"
+    },
+    "newTitle": "Organizar americano",
+    "newSubtitle": "Tú lo organizas y apuntas a quien quieras. Comparte el enlace para que se unan.",
+    "organizedBy": "Organiza {name}",
+    "rules": "Cada partido se juega a {points} puntos en total; cada jugador suma los puntos de su pareja. Gana quien más puntos acumula.",
+    "guest": "invitado",
+    "guestName": "Añadir jugador sin cuenta",
+    "addGuest": "Añadir",
+    "remove": "Quitar",
+    "leave": "Salir",
+    "join": "Apuntarme",
+    "loginToJoin": "Entra en tu cuenta para apuntarte",
+    "generate": "Generar rondas",
+    "regenerate": "Volver a generar rondas",
+    "needMultipleOf4": "Para generar las rondas hacen falta 4, 8, 12… jugadores.",
+    "standings": "Clasificación",
+    "player": "Jugador",
+    "pts": "Pts",
+    "won": "G",
+    "round": "Ronda {n}",
+    "court": "Pista {n}",
+    "scoreTeam": "Puntos de la pareja {n}",
+    "save": "Guardar",
+    "finish": "Terminar americano",
+    "form": {
+      "name": "Nombre",
+      "namePlaceholder": "Americano del viernes",
+      "location": "Lugar",
+      "date": "Día",
+      "time": "Hora",
+      "players": "Jugadores",
+      "playersOption": "{n} jugadores ({courts, plural, one {# pista} other {# pistas}})",
+      "points": "Puntos por partido",
+      "pointsHint": "Lo más habitual: 24.",
+      "rounds": "Rondas",
+      "roundsHint": "Todas = cada jugador forma pareja con todos.",
+      "roundsAll": "Todas",
+      "create": "Crear americano"
+    }
+  },
+  "Rankings": {
+    "title": "Rankings",
+    "byLevel": "Por nivel",
+    "byPoints": "Por puntos",
+    "levelHelp": "Jugadores con al menos un partido competitivo confirmado, ordenados por su nivel actual.",
+    "pointsHelp": "Puntos de los torneos del último año: campeón 100, final 60, semifinal 36, cuartos 20, octavos 10 y participación 5.",
+    "empty": "Todavía no hay jugadores en este ranking.",
+    "player": "Jugador",
+    "level": "Nivel",
+    "points": "Puntos",
+    "matches": "Partidos",
+    "tournaments": "Torneos"
   }
 }

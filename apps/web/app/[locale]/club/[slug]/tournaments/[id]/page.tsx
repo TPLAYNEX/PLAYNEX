@@ -84,7 +84,7 @@ export default async function ManageTournamentPage({ params }: { params: Promise
                   max_teams: c.max_teams,
                   fee: c.entry_fee_cents ? formatMoney(c.entry_fee_cents, c.currency, loc) : t("free"),
                 })}{" "}
-                · {c.format === "knockout" ? t("category.formatKnockout") : t("category.formatGroups")}
+                · {c.format === "knockout" ? t("category.formatKnockout") : c.format === "league" ? t("category.formatLeague") : t("category.formatGroups")}
               </p>
             </div>
             {canManage && !c.draw_generated_at && c.teams.length === 0 ? (

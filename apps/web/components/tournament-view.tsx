@@ -61,7 +61,7 @@ export async function CategoryDraw({
   return (
     <div className="space-y-6">
       {groups.length > 0 ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className={cn("grid gap-4", category.format !== "league" && "lg:grid-cols-2")}>
           {groups.map((g) => {
             const ms = category.matches.filter((m) => m.phase === "group" && m.group_label === g);
             const teams = [...new Set(ms.flatMap((m) => [m.team1_id!, m.team2_id!]))];
@@ -71,7 +71,7 @@ export async function CategoryDraw({
             const table = groupStandings(teams, results);
             return (
               <Card key={g} data-testid={`group-${g}`}>
-                <h3 className="font-bold">{t("group", { g })}</h3>
+                <h3 className="font-bold">{category.format === "league" ? t("standings") : t("group", { g })}</h3>
                 <table className="mt-3 w-full text-sm">
                   <thead className="text-left text-xs text-muted">
                     <tr>
@@ -97,11 +97,26 @@ export async function CategoryDraw({
                     ))}
                   </tbody>
                 </table>
-                <ul className="mt-3 divide-y divide-ink/10 border-t border-ink/10">
-                  {ms.map((m) => (
-                    <MatchRow key={m.id} m={m} />
-                  ))}
-                </ul>
+                {category.format === "league" ? (
+                  [...new Set(ms.map((m) => m.round))].map((r) => (
+                    <div key={r} className="mt-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("matchday", { n: r })}</p>
+                      <ul className="divide-y divide-ink/10">
+                        {ms
+                          .filter((m) => m.round === r)
+                          .map((m) => (
+                            <MatchRow key={m.id} m={m} />
+                          ))}
+                      </ul>
+                    </div>
+                  ))
+                ) : (
+                  <ul className="mt-3 divide-y divide-ink/10 border-t border-ink/10">
+                    {ms.map((m) => (
+                      <MatchRow key={m.id} m={m} />
+                    ))}
+                  </ul>
+                )}
               </Card>
             );
           })}

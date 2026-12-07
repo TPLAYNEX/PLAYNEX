@@ -68,6 +68,39 @@ export default async function PlayerPage({ params }: { params: Promise<{ locale:
         </Card>
       </div>
 
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <Card>
+          <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("winRate")}</p>
+          <p className="mt-1 text-3xl font-black">
+            {p.wins + p.losses > 0 ? `${Math.round((p.wins / (p.wins + p.losses)) * 100)} %` : "—"}
+          </p>
+        </Card>
+        <Card>
+          <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("tournaments")}</p>
+          <p className="mt-1 text-3xl font-black">
+            {p.tournaments}
+            {p.titles > 0 ? <span className="ml-2 text-base font-bold text-petrol">{t("titles", { n: p.titles })}</span> : null}
+          </p>
+        </Card>
+        <Card>
+          <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("rankingPoints")}</p>
+          <p className="mt-1 text-3xl font-black">{Number(p.ranking_points)}</p>
+        </Card>
+      </div>
+
+      {p.partners.length > 0 ? (
+        <Card className="mt-4">
+          <h2 className="font-bold">{t("partners")}</h2>
+          <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+            {p.partners.map((x) => (
+              <li key={x.user_id} className="rounded-full bg-mist px-3 py-1">
+                {x.name} · {t("partnerMatches", { n: x.matches })}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
       {points.length > 1 ? (
         <Card className="mt-4">
           <h2 className="font-bold">{t("evolution")}</h2>

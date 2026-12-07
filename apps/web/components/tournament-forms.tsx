@@ -98,6 +98,7 @@ export function CategoryForm({ tournamentId }: { tournamentId: string }) {
         <Select id="c-format" name="format" defaultValue={v.format ?? "groups_knockout"}>
           <option value="groups_knockout">{t("formatGroups")}</option>
           <option value="knockout">{t("formatKnockout")}</option>
+          <option value="league">{t("formatLeague")}</option>
         </Select>
       </Field>
       <Field label={t("groupSize")} htmlFor="c-gsize">

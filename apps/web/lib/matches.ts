@@ -34,6 +34,10 @@ export type PlayerCard = {
   matches_played: number;
   wins: number;
   losses: number;
+  titles: number;
+  tournaments: number;
+  ranking_points: number;
+  partners: { user_id: string; name: string; matches: number }[];
   history: { at: string; before: number; after: number; match_id: string | null }[];
   recent: MatchView[];
 };

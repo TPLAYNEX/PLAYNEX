@@ -53,6 +53,9 @@ export default async function MatchesPage({ params, searchParams }: Props) {
           <p className="mt-1 text-muted">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/americanos" className={buttonClass.secondary}>
+            {t("americanos")}
+          </Link>
           <Link href="/clubs" className={buttonClass.secondary}>
             {t("bookAndOpen")}
           </Link>

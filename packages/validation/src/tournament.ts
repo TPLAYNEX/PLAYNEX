@@ -43,7 +43,7 @@ export const categorySchema = z
         }
         return cents;
       }),
-    format: z.enum(["groups_knockout", "knockout"]),
+    format: z.enum(["groups_knockout", "knockout", "league"]),
     groupSize: z.coerce.number().int().min(3).max(6).default(4),
     qualifiers: z.coerce.number().int().min(1).max(4).default(2),
   })

@@ -437,6 +437,42 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
   await logout(page);
 });
 
+test("americano con invitados, ranking y estadísticas del club", async ({ page }) => {
+  await login(page, email);
+
+  // Carla organiza un americano de 4 con tres invitados sin cuenta
+  await page.goto("/es/americanos");
+  await page.getByRole("link", { name: "Organizar americano" }).click();
+  await page.getByLabel("Nombre", { exact: true }).fill("Americano de prueba");
+  await page.getByLabel("Lugar").fill("Club e2e");
+  await page.getByLabel("Jugadores").selectOption("4");
+  await page.getByRole("button", { name: "Crear americano" }).click();
+  await expect(page).toHaveURL(/\/es\/americanos\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("americano-players")).toContainText("Carla R.");
+  for (const guest of ["Ana Inv", "Beto Inv", "Cris Inv"]) {
+    await page.getByLabel("Añadir jugador sin cuenta").fill(guest);
+    await page.getByRole("button", { name: "Añadir", exact: true }).click();
+    await expect(page.getByTestId("americano-players")).toContainText(guest);
+  }
+  await page.getByRole("button", { name: "Generar rondas" }).click();
+  const round1 = page.getByTestId("americano-round-1");
+  await expect(round1).toBeVisible();
+  await expect(page.getByTestId("americano-round-3")).toBeVisible();
+  await round1.getByLabel("Puntos de la pareja 1").fill("15");
+  await round1.getByLabel("Puntos de la pareja 2").fill("9");
+  await round1.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByTestId("americano-standings").locator("tbody tr").first()).toContainText("15");
+
+  // Ranking por nivel (Dani jugó un partido competitivo)
+  await page.goto("/es/rankings");
+  await expect(page.getByTestId("ranking-table")).toContainText("Dani");
+
+  // Estadísticas del club
+  await page.goto(`/es/club/${clubSlug}`);
+  await expect(page.getByTestId("club-stats")).toContainText("Reservas");
+  await logout(page);
+});
+
 test("las páginas privadas piden iniciar sesión y vuelven después", async ({ page }) => {
   await page.goto("/es/clubs/new");
   await expect(page).toHaveURL(/\/es\/login\?next=%2Fes%2Fclubs%2Fnew$/);

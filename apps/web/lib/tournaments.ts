@@ -35,7 +35,7 @@ export type TournamentCategory = {
   max_teams: number;
   entry_fee_cents: number;
   currency: string;
-  format: "groups_knockout" | "knockout";
+  format: "groups_knockout" | "knockout" | "league";
   group_size: number;
   qualifiers_per_group: number;
   draw_generated_at: string | null;
