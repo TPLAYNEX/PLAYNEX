@@ -1,4 +1,12 @@
 {
   "extends": "@playnex/config/tsconfig/base.json",
-  "include": ["src"]
+  "include": [
+    "src"
+  ],
+  "compilerOptions": {
+    "lib": [
+      "ES2022",
+      "DOM"
+    ]
+  }
 }
