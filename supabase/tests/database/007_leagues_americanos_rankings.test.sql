@@ -71,6 +71,7 @@ select is(jsonb_array_length(public.get_americano('a8100000-0000-0000-0000-00000
 
 -- Rankings ---------------------------------------------------------------------------------
 reset role;
+select set_config('request.jwt.claims', '', true); -- como administrador, sin sesión de usuario
 insert into public.player_sport_profiles (user_id, sport_id, level, level_source, matches_played)
 select u, s.id, l, 'computed', 3
 from public.sports s, (values ('a8000000-0000-0000-0000-000000000003'::uuid, 6.90), ('a8000000-0000-0000-0000-000000000002'::uuid, 2.10)) v(u, l)
