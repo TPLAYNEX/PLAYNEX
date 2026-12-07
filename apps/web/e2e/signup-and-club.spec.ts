@@ -531,6 +531,18 @@ test("pagos online: preparados pero apagados", async ({ page }) => {
   await logout(page);
 });
 
+test("expansión: más idiomas, selector de idioma y mapa del sitio", async ({ page }) => {
+  await page.goto("/pt");
+  await expect(page.getByRole("heading", { name: "Reserva, joga e compete." })).toBeVisible();
+  await page.goto("/es/clubs");
+  await page.getByLabel("Idioma").selectOption("fr");
+  await expect(page).toHaveURL(/\/fr\/clubs$/);
+  await expect(page.getByRole("heading", { name: "Clubs" })).toBeVisible();
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(await sitemap.text()).toContain("/es/clubs/");
+});
+
 test("las páginas privadas piden iniciar sesión y vuelven después", async ({ page }) => {
   await page.goto("/es/clubs/new");
   await expect(page).toHaveURL(/\/es\/login\?next=%2Fes%2Fclubs%2Fnew$/);

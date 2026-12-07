@@ -18,6 +18,7 @@ Propiedad privada. Todos los derechos reservados.
 - **Fase 8 — Ligas, americanos, rankings y estadísticas ✓** Ligas por jornadas (todos contra todos, una por semana), americanos con invitados sin cuenta y clasificación por puntos, rankings públicos por nivel y por puntos de torneo, ficha de jugador con % de victorias, títulos y parejas habituales, y estadísticas del club (reservas, ingresos, ocupación, horas punta).
 - **Fase 9 — Panel de administración ✓** Métricas de la plataforma, verificación de clubes, buscador de usuarios con suspensión de cuentas, nivel verificado y roles (soporte, finanzas, superadministrador), incidencias enviadas por los usuarios desde jugadores, clubes, partidos, torneos y americanos, y registro de actividad.
 - **Fase 5 — Pagos (preparados, apagados)** Estructura completa para Stripe Connect (interruptor general, cuenta de cobro por club, registro de pagos, comisión, devoluciones y avisos firmados). Se activa siguiendo [docs/PAGOS.md](docs/PAGOS.md) cuando haya cuenta de Stripe.
+- **Fase 10 — Expansión ✓** Cinco idiomas (es y en completos; pt, fr e it con las pantallas principales y respaldo en inglés), selector de idioma, app instalable desde el móvil con accesos directos, mapa del sitio y robots para buscadores, y tenis y pickleball preparados y desactivados. Detalles en [docs/EXPANSION.md](docs/EXPANSION.md).
 
 Las pruebas automáticas (GitHub Actions) incluyen un recorrido completo en navegador: registro → nivel → alta de club → verificación → login.
 

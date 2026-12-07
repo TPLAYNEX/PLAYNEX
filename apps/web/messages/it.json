@@ -1,0 +1,202 @@
+{
+  "Metadata": {
+    "title": "PLAYNEX — Prenota, gioca e competi",
+    "description": "Prenota campi da padel, trova partite del tuo livello e competi in tornei e campionati."
+  },
+  "Nav": {
+    "account": "Il mio account",
+    "login": "Accedi",
+    "signup": "Registrati",
+    "matches": "Partite",
+    "clubs": "Club",
+    "tournaments": "Tornei",
+    "rankings": "Classifiche"
+  },
+  "Footer": {
+    "privacy": "Privacy",
+    "terms": "Termini d'uso",
+    "language": "Lingua"
+  },
+  "Home": {
+    "badge": "Anteprima",
+    "title": "Prenota, gioca e competi.",
+    "subtitle": "PLAYNEX riunisce prenotazioni dei campi, partite aperte e competizioni di padel in un unico posto.",
+    "ctaPlayer": "Crea un account giocatore",
+    "ctaClub": "Registra il mio club",
+    "players": "Per i giocatori",
+    "playersText": "Trova un campo, completa la tua partita e segui il tuo livello.",
+    "clubs": "Per i club",
+    "clubsText": "Gestisci campi, prenotazioni, pagamenti e clienti da un unico pannello.",
+    "organizers": "Per gli organizzatori",
+    "organizersText": "Tornei, campionati, tabelloni e classifiche senza fogli di calcolo."
+  },
+  "Login": {
+    "title": "Accedi a PLAYNEX",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Accedi",
+    "submitting": "Accesso…",
+    "forgot": "Ho dimenticato la password",
+    "noAccount": "Non hai ancora un account?",
+    "signupLink": "Creane uno gratis",
+    "linkError": "Questo link non è valido o è scaduto. Riprova."
+  },
+  "Signup": {
+    "title": "Crea il tuo account",
+    "subtitle": "Gratis. Per prenotare, giocare e competere in qualsiasi club PLAYNEX.",
+    "firstName": "Nome",
+    "lastName": "Cognome",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "Almeno 8 caratteri, con lettere e numeri.",
+    "birthDate": "Data di nascita",
+    "acceptTerms": "Accetto i <link>termini d'uso</link>.",
+    "acceptPrivacy": "Ho letto l'<link>informativa sulla privacy</link>.",
+    "marketing": "Voglio ricevere le novità di PLAYNEX (facoltativo).",
+    "guardianConsent": "Sono il genitore o il tutore legale e autorizzo questa registrazione.",
+    "submit": "Crea account",
+    "submitting": "Creazione account…",
+    "haveAccount": "Hai già un account?",
+    "loginLink": "Accedi"
+  },
+  "Forgot": {
+    "title": "Recupera la password",
+    "subtitle": "Ti inviamo un link per crearne una nuova.",
+    "email": "Email",
+    "submit": "Invia link"
+  },
+  "Password": {
+    "title": "Nuova password",
+    "new": "Nuova password",
+    "hint": "Almeno 8 caratteri, con lettere e numeri.",
+    "confirm": "Ripeti la password",
+    "submit": "Salva password"
+  },
+  "NotFound": {
+    "title": "Pagina non trovata",
+    "text": "La pagina che cerchi non esiste o non hai accesso.",
+    "home": "Torna alla home"
+  },
+  "Weekdays": {
+    "1": "Lunedì",
+    "2": "Martedì",
+    "3": "Mercoledì",
+    "4": "Giovedì",
+    "5": "Venerdì",
+    "6": "Sabato",
+    "7": "Domenica"
+  },
+  "WeekdaysShort": {
+    "1": "Lu",
+    "2": "Ma",
+    "3": "Me",
+    "4": "Gi",
+    "5": "Ve",
+    "6": "Sa",
+    "7": "Do"
+  },
+  "Status": {
+    "pending": "In attesa",
+    "active": "Verificato",
+    "suspended": "Sospeso"
+  },
+  "Level": {
+    "title": "Il tuo livello iniziale",
+    "subtitle": "5 domande veloci. Serve a farti giocare con giocatori simili; poi le tue partite lo aggiusteranno.",
+    "submit": "Calcola il mio livello",
+    "calculating": "Calcolo…",
+    "missing": "Scegli un'opzione.",
+    "q": {
+      "experience": {
+        "title": "Da quanto tempo giochi a padel?",
+        "lt6m": "Meno di 6 mesi",
+        "6m2y": "Da 6 mesi a 2 anni",
+        "2y5y": "Da 2 a 5 anni",
+        "gt5y": "Più di 5 anni"
+      },
+      "frequency": {
+        "title": "Quanto spesso giochi?",
+        "occasional": "Meno di una volta a settimana",
+        "weekly": "1–2 volte a settimana",
+        "several": "3 o più volte a settimana"
+      },
+      "competition": {
+        "title": "Hai mai giocato competizioni?",
+        "never": "Mai",
+        "social": "Tornei sociali o campionati di club",
+        "regional": "Tornei federali o regionali",
+        "national": "Campionati nazionali o circuito professionistico"
+      },
+      "walls": {
+        "title": "Giochi le palle dopo il vetro di fondo?",
+        "no": "Non ancora",
+        "sometimes": "A volte",
+        "consistent": "Con regolarità e controllo"
+      },
+      "overhead": {
+        "title": "Come sono i tuoi colpi sopra la testa (víbora, bandeja, smash)?",
+        "no": "Non li uso",
+        "basic": "Di base",
+        "controlled": "Controllati e intenzionali",
+        "winners": "Chiudo i punti dall'alto"
+      }
+    }
+  },
+  "Clubs": {
+    "title": "Club",
+    "subtitle": "Club verificati su PLAYNEX. Prenota un campo in pochi secondi.",
+    "none": "Ancora nessun club verificato.",
+    "book": "Prenota",
+    "info": "Vedi club"
+  },
+  "Rankings": {
+    "title": "Classifiche",
+    "byLevel": "Per livello",
+    "byPoints": "Per punti",
+    "levelHelp": "Giocatori con almeno una partita competitiva confermata, ordinati per livello attuale.",
+    "pointsHelp": "Punti dei tornei dell'ultimo anno: campione 100, finale 60, semifinale 36, quarti 20, ottavi 10 e partecipazione 5.",
+    "empty": "Ancora nessun giocatore in questa classifica.",
+    "player": "Giocatore",
+    "level": "Livello",
+    "points": "Punti",
+    "matches": "Partite",
+    "tournaments": "Tornei"
+  },
+  "Booking": {
+    "title": "Prenota un campo",
+    "subtitle": "Ora locale del club ({timeZone}). Scegli giorno, durata e orario.",
+    "chooseDay": "Scegli il giorno",
+    "duration": "Durata",
+    "minutes": "{n} min",
+    "noSlots": "Nessun orario libero quel giorno per questa durata. Prova un altro giorno o un'altra durata.",
+    "courtFull": "Nessun orario libero.",
+    "panoramic": "Panoramico",
+    "confirmTitle": "Conferma prenotazione",
+    "club": "Club",
+    "court": "Campo",
+    "when": "Giorno e ora",
+    "total": "Totale",
+    "payAtClub": "Il pagamento si fa al club. Presto potrai pagare online.",
+    "cancelPolicy": "Cancellazione gratuita fino a {hours} h prima. Dopo, viene rimborsato il {percent} %.",
+    "cancelAnytime": "Cancellazione gratuita fino all'inizio.",
+    "alreadyLate": "Sei già entro questo termine.",
+    "confirm": "Conferma prenotazione",
+    "confirming": "Prenotazione…",
+    "back": "Scegli un altro orario"
+  },
+  "MyBookings": {
+    "title": "Le mie prenotazioni",
+    "created": "Prenotazione confermata! Ti aspettiamo al club.",
+    "upcoming": "Prossime",
+    "past": "Passate",
+    "none": "Non hai prenotazioni in arrivo.",
+    "cancel": "Annulla",
+    "freeCancel": "Cancellazione gratuita",
+    "lateWarning": "Fuori dal termine gratuito: verrà rimborsato il {percent} %",
+    "status": {
+      "confirmed": "Confermata",
+      "cancelled": "Annullata"
+    },
+    "backToAccount": "Torna al mio account"
+  }
+}

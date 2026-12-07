@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { SiteHeader } from "@/components/site-header";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -33,6 +34,10 @@ export async function generateMetadata({ params }: Omit<LayoutProps, "children">
     title: t("title"),
     description: t("description"),
     icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
+    alternates: {
+      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])),
+    },
+    appleWebApp: { capable: true, title: "PLAYNEX", statusBarStyle: "default" },
   };
 }
 
@@ -63,6 +68,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
               <Link href="/legal/terms" className="hover:text-ink">
                 {t("terms")}
               </Link>
+              <div className="ml-auto">
+                <LanguageSwitcher />
+              </div>
             </div>
           </footer>
         </NextIntlClientProvider>

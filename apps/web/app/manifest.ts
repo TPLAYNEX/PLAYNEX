@@ -7,13 +7,24 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "PLAYNEX",
     description: "Reserva, juega y compite.",
     start_url: "/",
+    id: "/",
+    scope: "/",
     display: "standalone",
+    orientation: "portrait",
+    categories: ["sports", "lifestyle"],
     background_color: "#f5faf9",
     theme_color: "#0d4c5a",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    // Accesos directos al mantener pulsado el icono de la app
+    shortcuts: [
+      { name: "Reservar pista", short_name: "Reservar", url: "/es/clubs" },
+      { name: "Partidos", short_name: "Partidos", url: "/es/matches" },
+      { name: "Torneos", short_name: "Torneos", url: "/es/tournaments" },
     ],
   };
 }
