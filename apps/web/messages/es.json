@@ -8,7 +8,8 @@
     "login": "Entrar",
     "signup": "Crear cuenta",
     "matches": "Partidos",
-    "clubs": "Clubes"
+    "clubs": "Clubes",
+    "tournaments": "Torneos"
   },
   "Footer": {
     "privacy": "Privacidad",
@@ -224,8 +225,8 @@
       "endsAt": "El final debe ser posterior al inicio.",
       "price": "Escribe un precio válido, por ejemplo 20 o 19,50.",
       "weekdays": "Elige al menos un día.",
-      "startsOn": "Fecha no válida.",
-      "endsOn": "La fecha final debe ser igual o posterior a la inicial.",
+      "startsOn": "Elige el día de inicio.",
+      "endsOn": "Debe ser igual o posterior al inicio.",
       "durations": "Elige al menos una duración.",
       "maxAdvanceDays": "Entre 1 y 365 días.",
       "minAdvanceMinutes": "Entre 0 y 10080 minutos.",
@@ -237,7 +238,13 @@
       "levelMin": "Elige un nivel.",
       "levelMax": "El máximo no puede ser menor que el mínimo.",
       "locationName": "Indica el lugar (mínimo 2 letras).",
-      "date": "Elige un día."
+      "date": "Elige un día.",
+      "registrationClosesOn": "Debe ser antes de que termine el torneo.",
+      "maxTeams": "Entre 2 y 128.",
+      "entryFee": "Escribe un importe como 20 o 20,50.",
+      "partnerEmail": "Escribe un email válido.",
+      "courtIds": "Elige al menos una pista.",
+      "description": "Máximo 2000 caracteres."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -276,6 +283,26 @@
       "result_awaiting_you": "El otro equipo ya anotó el resultado: confírmalo o márcalo como incorrecto.",
       "no_pending_result": "No hay ningún resultado pendiente.",
       "other_team_must_confirm": "El resultado lo confirma el equipo contrario."
+    },
+    "tournament": {
+      "registration_closed": "La inscripción de esta categoría está cerrada.",
+      "partner_not_found": "No hay ninguna cuenta de PLAYNEX con ese email. Pídele a tu pareja que se registre.",
+      "partner_is_you": "Ese es tu propio email: escribe el de tu pareja.",
+      "already_registered": "Tú o tu pareja ya estáis inscritos en esta categoría.",
+      "partner_no_level": "Tu pareja aún no tiene nivel: tiene que hacer el cuestionario en «Mi cuenta».",
+      "category_full": "La categoría está completa.",
+      "draw_generated": "El cuadro ya está hecho: habla con el club.",
+      "results_exist": "Ya hay resultados: el cuadro no se puede rehacer.",
+      "invalid_draw": "El cuadro no es válido.",
+      "teams_not_set": "Este partido todavía no tiene las dos parejas.",
+      "next_match_played": "Ese resultado cambiaría quién jugó la ronda siguiente, que ya tiene resultado. Corrige primero esa ronda.",
+      "no_level": "Primero calcula tu nivel en «Mi cuenta».",
+      "level_out_of_range": "El nivel de la pareja no está dentro de esta categoría.",
+      "invalid_score": "Revisa el marcador.",
+      "court_unavailable": "Esa pista no es de este club.",
+      "forbidden": "No tienes permiso para esto.",
+      "not_enough_teams": "Hacen falta al menos 2 parejas.",
+      "groups_unfinished": "Faltan resultados de la fase de grupos."
     }
   },
   "Success": {
@@ -288,7 +315,11 @@
     "memberAdded": "Persona añadida al equipo.",
     "joined": "¡Estás dentro!",
     "resultSent": "Resultado enviado. Falta que lo confirme el otro equipo.",
-    "resultConfirmed": "Resultado confirmado."
+    "resultConfirmed": "Resultado confirmado.",
+    "registered": "¡Inscritos! Os vemos en la pista.",
+    "drawGenerated": "Cuadro generado.",
+    "knockoutFilled": "Clasificados colocados en la fase final.",
+    "scheduled": "Horarios repartidos."
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -327,7 +358,8 @@
       "prices": "Precios",
       "settings": "Reservas",
       "team": "Equipo",
-      "agenda": "Agenda"
+      "agenda": "Agenda",
+      "tournaments": "Torneos"
     },
     "summary": {
       "created": "Club registrado. Configúralo mientras lo verificamos: cuando esté listo, aparecerá para los jugadores.",
@@ -640,5 +672,113 @@
     "none": "Todavía no hay clubes verificados.",
     "book": "Reservar",
     "info": "Ver club"
+  },
+  "Tournaments": {
+    "title": "Torneos",
+    "subtitle": "Torneos abiertos en los clubes de PLAYNEX. Apúntate con tu pareja.",
+    "none": "No hay torneos abiertos ahora mismo.",
+    "status": {
+      "draft": "Borrador",
+      "published": "Inscripción abierta",
+      "in_progress": "En juego",
+      "finished": "Terminado",
+      "cancelled": "Cancelado"
+    },
+    "setStatus": {
+      "draft": "Volver a borrador",
+      "published": "Publicar y abrir inscripción",
+      "in_progress": "Empezar torneo",
+      "finished": "Dar por terminado",
+      "cancelled": "Cancelar torneo"
+    },
+    "registrationOpenBadge": "Inscripción abierta",
+    "summaryLine": "{categories, plural, one {# categoría} other {# categorías}} · {teams, plural, one {# pareja} other {# parejas}}",
+    "closesOn": "La inscripción cierra el {date}.",
+    "categoryLine": "Nivel {min}–{max} · {teams}/{max_teams} parejas · Inscripción: {fee}",
+    "free": "gratis",
+    "registeredAs": "Estás inscrito: {team}",
+    "withdrawMine": "Darme de baja",
+    "loginToRegister": "Entra en tu cuenta para inscribirte",
+    "payAtClub": "La inscripción se paga en el club.",
+    "teamsTitle": "Parejas inscritas ({n})",
+    "noCategories": "El club todavía no ha creado categorías.",
+    "clubTitle": "Torneos del club",
+    "noneClub": "Todavía no habéis creado ningún torneo.",
+    "newTitle": "Nuevo torneo",
+    "newHelp": "Se crea como borrador: añade las categorías y publícalo cuando esté listo.",
+    "publicPage": "Ver página pública",
+    "draftHelp": "En borrador solo lo ve el equipo del club. Añade categorías y pulsa «Publicar» para abrir la inscripción.",
+    "deleteCategory": "Eliminar categoría",
+    "withdraw": "Dar de baja",
+    "generateDraw": "Generar cuadro",
+    "redraw": "Volver a sortear",
+    "fillKnockout": "Pasar clasificados a la fase final",
+    "addCategory": "Añadir categoría",
+    "form": {
+      "name": "Nombre del torneo",
+      "namePlaceholder": "Open de Navidad 2026",
+      "startsOn": "Empieza",
+      "endsOn": "Termina",
+      "registrationClosesOn": "Cierre de inscripción (opcional)",
+      "registrationHint": "Hasta el final de ese día. Si lo dejas vacío, se cierra al generar el cuadro.",
+      "description": "Descripción, premios y normas (opcional)",
+      "create": "Crear torneo"
+    },
+    "category": {
+      "name": "Nombre",
+      "nameHint": "Por ejemplo: «Masculina 3ª» o «Mixta B».",
+      "levelMin": "Nivel mínimo",
+      "levelMax": "Nivel máximo",
+      "maxTeams": "Máximo de parejas",
+      "entryFee": "Inscripción por pareja",
+      "entryFeeHint": "Vacío = gratis.",
+      "format": "Formato",
+      "formatGroups": "Grupos + fase final",
+      "formatKnockout": "Eliminatoria directa",
+      "groupSize": "Parejas por grupo",
+      "qualifiers": "Pasan por grupo",
+      "add": "Añadir categoría"
+    },
+    "register": {
+      "partnerEmail": "Email de tu pareja",
+      "partnerHint": "Tu pareja necesita una cuenta en PLAYNEX con su nivel calculado.",
+      "submit": "Inscribirnos"
+    },
+    "result": {
+      "games": "Set {set}, juegos de la pareja {team}",
+      "save": "Guardar"
+    },
+    "schedule": {
+      "title": "Horario automático",
+      "date": "Primer día",
+      "time": "Primera hora",
+      "slot": "Duración de cada partido",
+      "minutes": "{n} min",
+      "courts": "Pistas",
+      "pickCourt": "Elige al menos una pista.",
+      "help": "Reparte los partidos pendientes por las pistas elegidas: primero los grupos y luego cada ronda, sin que una pareja juegue dos partidos a la vez. Puedes volver a lanzarlo cuando quieras.",
+      "submit": "Repartir horarios"
+    },
+    "draw": {
+      "group": "Grupo {g}",
+      "team": "Pareja",
+      "played": "PJ",
+      "won": "G",
+      "sets": "Sets",
+      "games": "Juegos",
+      "knockout": "Fase final",
+      "tbd": "Por decidir",
+      "groupPlace": "{pos}º del grupo {group}",
+      "winnerOf": "Ganador del partido {n}",
+      "bye": "Pasa directo",
+      "noDraw": "El cuadro aún no está hecho.",
+      "round": {
+        "final": "Final",
+        "semi": "Semifinales",
+        "quarter": "Cuartos de final",
+        "r16": "Octavos de final",
+        "early": "Ronda {n}"
+      }
+    }
   }
 }

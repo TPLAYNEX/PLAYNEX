@@ -20,7 +20,7 @@ https://claude.ai/artifact/PCEErHLKujmQv53yMjb1Yr
 4. Reservas (piloto con un club real) ✓
 5. Pagos
 6. Partidos abiertos y comunidad ✓
-7. Torneos y competiciones
+7. Torneos y competiciones ✓
 8. Ligas, rankings y estadísticas
 9. Panel de administración general
 10. Funcionalidades avanzadas y expansión internacional

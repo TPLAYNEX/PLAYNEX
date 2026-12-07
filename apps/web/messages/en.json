@@ -8,7 +8,8 @@
     "login": "Log in",
     "signup": "Sign up",
     "matches": "Matches",
-    "clubs": "Clubs"
+    "clubs": "Clubs",
+    "tournaments": "Tournaments"
   },
   "Footer": {
     "privacy": "Privacy",
@@ -224,8 +225,8 @@
       "endsAt": "End must be after start.",
       "price": "Enter a valid price, e.g. 20 or 19.50.",
       "weekdays": "Choose at least one day.",
-      "startsOn": "Invalid date.",
-      "endsOn": "End date must be on or after start date.",
+      "startsOn": "Choose the start day.",
+      "endsOn": "Must be on or after the start.",
       "durations": "Choose at least one duration.",
       "maxAdvanceDays": "Between 1 and 365 days.",
       "minAdvanceMinutes": "Between 0 and 10080 minutes.",
@@ -237,7 +238,13 @@
       "levelMin": "Choose a level.",
       "levelMax": "The maximum can't be lower than the minimum.",
       "locationName": "Enter the venue (at least 2 letters).",
-      "date": "Choose a day."
+      "date": "Choose a day.",
+      "registrationClosesOn": "Must be before the tournament ends.",
+      "maxTeams": "Between 2 and 128.",
+      "entryFee": "Enter an amount like 20 or 20.50.",
+      "partnerEmail": "Enter a valid email.",
+      "courtIds": "Choose at least one court.",
+      "description": "2000 characters max."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -276,6 +283,26 @@
       "result_awaiting_you": "The other team already added the result: confirm it or mark it as wrong.",
       "no_pending_result": "There's no pending result.",
       "other_team_must_confirm": "The opposing team confirms the result."
+    },
+    "tournament": {
+      "registration_closed": "Registration for this category is closed.",
+      "partner_not_found": "No PLAYNEX account with that email. Ask your partner to sign up.",
+      "partner_is_you": "That's your own email: enter your partner's.",
+      "already_registered": "You or your partner are already registered in this category.",
+      "partner_no_level": "Your partner has no level yet: they must take the questionnaire in “My account”.",
+      "category_full": "The category is full.",
+      "draw_generated": "The draw is already done: talk to the club.",
+      "results_exist": "There are results already: the draw can't be redone.",
+      "invalid_draw": "The draw isn't valid.",
+      "teams_not_set": "This match doesn't have both teams yet.",
+      "next_match_played": "That result would change who played the next round, which already has a result. Fix that round first.",
+      "no_level": "First get your level in “My account”.",
+      "level_out_of_range": "The team's level is outside this category.",
+      "invalid_score": "Check the score.",
+      "court_unavailable": "That court doesn't belong to this club.",
+      "forbidden": "You don't have permission for this.",
+      "not_enough_teams": "At least 2 teams are needed.",
+      "groups_unfinished": "Some group-stage results are missing."
     }
   },
   "Success": {
@@ -288,7 +315,11 @@
     "memberAdded": "Added to the team.",
     "joined": "You're in!",
     "resultSent": "Result sent. Waiting for the other team to confirm.",
-    "resultConfirmed": "Result confirmed."
+    "resultConfirmed": "Result confirmed.",
+    "registered": "Registered! See you on court.",
+    "drawGenerated": "Draw generated.",
+    "knockoutFilled": "Qualifiers placed in the final stage.",
+    "scheduled": "Schedule built."
   },
   "NotFound": {
     "title": "Page not found",
@@ -327,7 +358,8 @@
       "prices": "Prices",
       "settings": "Bookings",
       "team": "Team",
-      "agenda": "Schedule"
+      "agenda": "Schedule",
+      "tournaments": "Tournaments"
     },
     "summary": {
       "created": "Club registered. Set it up while we verify it: once ready, players will see it.",
@@ -640,5 +672,113 @@
     "none": "No verified clubs yet.",
     "book": "Book",
     "info": "View club"
+  },
+  "Tournaments": {
+    "title": "Tournaments",
+    "subtitle": "Open tournaments at PLAYNEX clubs. Sign up with your partner.",
+    "none": "No open tournaments right now.",
+    "status": {
+      "draft": "Draft",
+      "published": "Registration open",
+      "in_progress": "In progress",
+      "finished": "Finished",
+      "cancelled": "Cancelled"
+    },
+    "setStatus": {
+      "draft": "Back to draft",
+      "published": "Publish and open registration",
+      "in_progress": "Start tournament",
+      "finished": "Mark as finished",
+      "cancelled": "Cancel tournament"
+    },
+    "registrationOpenBadge": "Registration open",
+    "summaryLine": "{categories, plural, one {# category} other {# categories}} · {teams, plural, one {# team} other {# teams}}",
+    "closesOn": "Registration closes on {date}.",
+    "categoryLine": "Level {min}–{max} · {teams}/{max_teams} teams · Entry: {fee}",
+    "free": "free",
+    "registeredAs": "You're registered: {team}",
+    "withdrawMine": "Withdraw",
+    "loginToRegister": "Log in to register",
+    "payAtClub": "The entry fee is paid at the club.",
+    "teamsTitle": "Registered teams ({n})",
+    "noCategories": "The club hasn't created categories yet.",
+    "clubTitle": "Club tournaments",
+    "noneClub": "You haven't created any tournament yet.",
+    "newTitle": "New tournament",
+    "newHelp": "It's created as a draft: add categories and publish it when ready.",
+    "publicPage": "View public page",
+    "draftHelp": "Drafts are only visible to the club team. Add categories and press “Publish” to open registration.",
+    "deleteCategory": "Delete category",
+    "withdraw": "Withdraw",
+    "generateDraw": "Generate draw",
+    "redraw": "Redraw",
+    "fillKnockout": "Move qualifiers to the final stage",
+    "addCategory": "Add category",
+    "form": {
+      "name": "Tournament name",
+      "namePlaceholder": "Christmas Open 2026",
+      "startsOn": "Starts",
+      "endsOn": "Ends",
+      "registrationClosesOn": "Registration deadline (optional)",
+      "registrationHint": "Until the end of that day. If empty, it closes when the draw is generated.",
+      "description": "Description, prizes and rules (optional)",
+      "create": "Create tournament"
+    },
+    "category": {
+      "name": "Name",
+      "nameHint": "For example: “Men's 3rd” or “Mixed B”.",
+      "levelMin": "Minimum level",
+      "levelMax": "Maximum level",
+      "maxTeams": "Maximum teams",
+      "entryFee": "Entry fee per team",
+      "entryFeeHint": "Empty = free.",
+      "format": "Format",
+      "formatGroups": "Groups + final stage",
+      "formatKnockout": "Straight knockout",
+      "groupSize": "Teams per group",
+      "qualifiers": "Qualify per group",
+      "add": "Add category"
+    },
+    "register": {
+      "partnerEmail": "Your partner's email",
+      "partnerHint": "Your partner needs a PLAYNEX account with their level.",
+      "submit": "Register us"
+    },
+    "result": {
+      "games": "Set {set}, team {team} games",
+      "save": "Save"
+    },
+    "schedule": {
+      "title": "Automatic schedule",
+      "date": "First day",
+      "time": "First time",
+      "slot": "Match length",
+      "minutes": "{n} min",
+      "courts": "Courts",
+      "pickCourt": "Choose at least one court.",
+      "help": "Spreads pending matches across the chosen courts: groups first, then each round, never two matches at once for the same team. You can run it again anytime.",
+      "submit": "Build schedule"
+    },
+    "draw": {
+      "group": "Group {g}",
+      "team": "Team",
+      "played": "P",
+      "won": "W",
+      "sets": "Sets",
+      "games": "Games",
+      "knockout": "Final stage",
+      "tbd": "To be decided",
+      "groupPlace": "{pos} in group {group}",
+      "winnerOf": "Winner of match {n}",
+      "bye": "Bye",
+      "noDraw": "The draw isn't ready yet.",
+      "round": {
+        "final": "Final",
+        "semi": "Semifinals",
+        "quarter": "Quarterfinals",
+        "r16": "Round of 16",
+        "early": "Round {n}"
+      }
+    }
   }
 }

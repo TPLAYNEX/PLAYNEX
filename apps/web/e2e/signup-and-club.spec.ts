@@ -358,6 +358,81 @@ test("partido abierto: se completa, se anota el resultado y el nivel cambia", as
   await logout(page);
 });
 
+test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con los resultados", async ({ page }) => {
+  const admin = adminClient();
+  const date = bookingDate();
+  const [ines, jon, kai, leo, mia, noa, oto] = await Promise.all(
+    ["Ines", "Jon", "Kai", "Leo", "Mia", "Noa", "Oto"].map((n) => createPlayer(admin, n, 3)),
+  );
+
+  // El club crea el torneo, una categoría de eliminatoria directa y lo publica
+  await login(page, email);
+  await page.goto(`/es/club/${clubSlug}/tournaments`);
+  await page.getByLabel("Nombre del torneo").fill("Open PLAYNEX");
+  await page.getByLabel("Empieza").fill(date);
+  await page.getByLabel("Termina").fill(date);
+  await page.getByRole("button", { name: "Crear torneo" }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/club/${clubSlug}/tournaments/[0-9a-f-]{36}$`));
+  const tournamentId = page.url().split("/").pop()!;
+  await page.getByLabel("Nombre", { exact: true }).fill("3ª");
+  await page.getByLabel("Máximo de parejas").fill("4");
+  await page.getByLabel("Formato").selectOption("knockout");
+  await page.getByRole("button", { name: "Añadir categoría" }).click();
+  await expect(page.getByTestId("category-3ª")).toBeVisible();
+  await page.getByRole("button", { name: "Publicar y abrir inscripción" }).click();
+  await expect(page.getByText("Inscripción abierta").first()).toBeVisible();
+
+  // Carla se inscribe con Inés desde la página pública
+  await page.getByRole("banner").getByRole("link", { name: "Torneos", exact: true }).click();
+  await page.getByTestId(`tournament-${tournamentId}`).getByRole("link", { name: "Open PLAYNEX" }).click();
+  await page.getByLabel("Email de tu pareja").fill(ines.email);
+  await page.getByRole("button", { name: "Inscribirnos" }).click();
+  await expect(page.getByText("Estás inscrito: Carla R. / Ines")).toBeVisible();
+
+  // Otras tres parejas se inscriben desde la app
+  const { data: cat } = await admin.from("tournament_categories").select("id").eq("tournament_id", tournamentId).single();
+  for (const [a, b] of [[jon, kai], [leo, mia], [noa, oto]] as const) {
+    const client = await playerClient(a.email);
+    const { error } = await client.rpc("register_tournament_team", { p_category_id: cat!.id, p_partner_email: b.email });
+    expect(error).toBeNull();
+  }
+
+  // Cuadro de 4: semifinales y final, con horario automático
+  await page.goto(`/es/club/${clubSlug}/tournaments/${tournamentId}`);
+  await page.getByRole("button", { name: "Generar cuadro" }).click();
+  await expect(page.getByText("Semifinales")).toBeVisible();
+  await expect(page.getByText("Final", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Repartir horarios" }).click();
+  await expect(page.getByText("Horarios repartidos.")).toBeVisible();
+
+  const { data: ms } = await admin
+    .from("tournament_matches")
+    .select("id, round, position")
+    .eq("category_id", cat!.id)
+    .order("round")
+    .order("position");
+  const semi1 = page.getByTestId(`tmatch-${ms![0]!.id}`);
+  const semi2 = page.getByTestId(`tmatch-${ms![1]!.id}`);
+  const final = page.getByTestId(`tmatch-${ms![2]!.id}`);
+
+  const score = async (row: import("@playwright/test").Locator, sets: [number, number][]) => {
+    for (const [i, [a, b]] of sets.entries()) {
+      await row.getByLabel(`Set ${i + 1}, juegos de la pareja 1`).fill(String(a));
+      await row.getByLabel(`Set ${i + 1}, juegos de la pareja 2`).fill(String(b));
+    }
+    await row.getByRole("button", { name: "Guardar" }).click();
+  };
+  await score(semi1, [[6, 2], [6, 3]]);
+  await expect(semi1).toContainText("6-2 6-3");
+  await score(semi2, [[6, 4], [6, 4]]);
+  await expect(semi2).toContainText("6-4 6-4");
+  await expect(final).not.toContainText("Ganador del partido");
+  await score(final, [[7, 6], [6, 7], [6, 3]]);
+  await expect(final).toContainText("7-6 6-7 6-3");
+  await expect(page.getByText("En juego").first()).toBeVisible();
+  await logout(page);
+});
+
 test("las páginas privadas piden iniciar sesión y vuelven después", async ({ page }) => {
   await page.goto("/es/clubs/new");
   await expect(page).toHaveURL(/\/es\/login\?next=%2Fes%2Fclubs%2Fnew$/);

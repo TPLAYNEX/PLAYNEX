@@ -25,6 +25,10 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
   return <select className={cn(fieldClass, className)} {...props} />;
 }
 
+export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
+  return <textarea className={cn(fieldClass, className)} {...props} />;
+}
+
 export function Field({
   label,
   htmlFor,

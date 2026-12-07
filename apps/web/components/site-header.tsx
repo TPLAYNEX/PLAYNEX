@@ -20,6 +20,9 @@ export async function SiteHeader() {
           <Link href="/clubs" className="hidden font-semibold hover:text-petrol sm:inline">
             {t("clubs")}
           </Link>
+          <Link href="/tournaments" className="font-semibold hover:text-petrol">
+            {t("tournaments")}
+          </Link>
           {user ? (
             <Link href="/matches" className="font-semibold hover:text-petrol">
               {t("matches")}

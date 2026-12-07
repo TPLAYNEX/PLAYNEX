@@ -7,6 +7,7 @@ import { cn } from "./ui";
 const TABS = [
   { key: "summary", path: "" },
   { key: "agenda", path: "/agenda" },
+  { key: "tournaments", path: "/tournaments" },
   { key: "venue", path: "/venue" },
   { key: "courts", path: "/courts" },
   { key: "prices", path: "/prices" },
@@ -24,7 +25,7 @@ export function ClubNav({ slug }: { slug: string }) {
       <ul className="flex min-w-max gap-1">
         {TABS.map((tab) => {
           const href = `${base}${tab.path}`;
-          const active = pathname === href;
+          const active = tab.path === "" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={tab.key}>
               <Link

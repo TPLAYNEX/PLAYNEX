@@ -7,3 +7,4 @@ export * from "./clubs/slots";
 export * from "./clubs/pricing";
 export * from "./clubs/availability";
 export * from "./matches/level";
+export * from "./competitions/tournament";
