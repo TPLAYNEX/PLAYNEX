@@ -10,7 +10,8 @@
     "matches": "Partidos",
     "clubs": "Clubes",
     "tournaments": "Torneos",
-    "rankings": "Rankings"
+    "rankings": "Rankings",
+    "vision": "Vision"
   },
   "Footer": {
     "privacy": "Privacidad",
@@ -182,7 +183,8 @@
       "summary": "Resumen",
       "users": "Usuarios",
       "reports": "Incidencias",
-      "activity": "Actividad"
+      "activity": "Actividad",
+      "vision": "Vision"
     },
     "metrics": {
       "users": "Usuarios",
@@ -314,13 +316,19 @@
       "entryFee": "Escribe un importe como 20 o 20,50.",
       "partnerEmail": "Escribe un email válido.",
       "courtIds": "Elige al menos una pista.",
-      "description": "Máximo 2000 caracteres.",
+      "description": "Mínimo 10 caracteres.",
       "guestName": "Escribe un nombre (mínimo 2 letras).",
       "maxPlayers": "Elige el número de jugadores.",
       "pointsPerMatch": "Entre 8 y 64.",
       "rounds": "Entre 1 y 31.",
       "message": "Cuéntalo con al menos 10 caracteres.",
-      "level": "Entre 0 y 7."
+      "level": "Entre 0 y 7.",
+      "experienceYears": "Entre 0 y 80 años.",
+      "sessionsPerWeek": "Entre 1 y 7.",
+      "sessionMinutes": "Entre 15 y 240 minutos.",
+      "code": "Solo minúsculas, números y guiones bajos.",
+      "targets": "Indica al menos un indicador.",
+      "end": "El fin debe ser posterior al inicio."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -396,7 +404,13 @@
     "report": {
       "too_many": "Has enviado demasiados avisos hoy. Inténtalo mañana."
     },
-    "accountSuspended": "Tu cuenta está suspendida: no puedes hacer esta acción. Escríbenos si crees que es un error."
+    "accountSuspended": "Tu cuenta está suspendida: no puedes hacer esta acción. Escríbenos si crees que es un error.",
+    "vision": {
+      "consent_others": "Confirma que tienes permiso de las personas que aparecen.",
+      "no_methodology": "La metodología no está disponible ahora mismo.",
+      "invalid_json": "El texto no es un JSON válido.",
+      "invalid_config": "La configuración no es válida (ver el detalle)."
+    }
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -994,5 +1008,246 @@
     "super_admin": "Superadministrador",
     "support": "Soporte",
     "finance": "Finanzas"
+  },
+  "Vision": {
+    "title": "Analiza tu juego y entrena con un plan a tu medida",
+    "subtitle": "Graba un vídeo con el móvil: PLAYNEX Vision mide tu postura, equilibrio y desplazamientos, te evalúa y te prepara un plan de entrenamiento que se adapta a tu evolución.",
+    "editProfile": "Mi perfil Vision",
+    "completeProfile": "Completar mi perfil",
+    "newAnalysis": "Nuevo análisis",
+    "honesty": "Vision solo te enseña lo que de verdad puede medir en tu vídeo, e indica si cada dato está medido, estimado o no se puede evaluar. Las puntuaciones son orientativas mientras la metodología se valida con jugadores reales.",
+    "lastEvaluation": "Última evaluación",
+    "confidence": "Fiabilidad {n} %",
+    "notEvaluable": "No evaluable",
+    "viewReport": "Ver informe",
+    "noEvaluations": "Todavía no tienes análisis. Graba unos minutos de entrenamiento para empezar.",
+    "currentPlan": "Tu plan de entrenamiento",
+    "target": "Objetivo: {value}",
+    "reevaluate": "Reevaluación: {date}",
+    "viewPlan": "Ver sesiones",
+    "noPlan": "Cuando hagas tu primer análisis con un vídeo válido, aquí aparecerá tu plan.",
+    "evolution": "Tu evolución",
+    "history": "Historial de análisis",
+    "profile": {
+      "title": "Perfil Vision",
+      "subtitle": "Con estos datos el plan se adapta a ti.",
+      "hand": "Mano dominante",
+      "right": "Diestro",
+      "left": "Zurdo",
+      "experience": "Años jugando al pádel",
+      "sessions": "Sesiones por semana que puedes entrenar",
+      "minutes": "Duración de cada sesión",
+      "minutesOption": "{n} min",
+      "goals": "Tus objetivos",
+      "goalOptions": {
+        "technique": "Mejorar la técnica",
+        "fitness": "Ponerme en forma",
+        "competition": "Competir mejor",
+        "level_up": "Subir de nivel",
+        "fun": "Disfrutar más del juego",
+        "injury_prevention": "Evitar lesiones"
+      },
+      "save": "Guardar perfil"
+    },
+    "analyzer": {
+      "pageTitle": "Nuevo análisis",
+      "pageSubtitle": "El vídeo se analiza en tu móvil. Solo se guarda si tú lo decides.",
+      "record": "Grabar ahora",
+      "choose": "Elegir un vídeo",
+      "protocol": "Para el mejor resultado: móvil en horizontal y en trípode, detrás de la pista y lo más alto posible, con el jugador entero en el encuadre. Entre 30 segundos y 2 minutos de juego.",
+      "view": "Desde dónde se grabó",
+      "viewHint": "Desde detrás se mide mejor la base y el giro; de lado, la flexión.",
+      "views": {
+        "back": "Desde detrás",
+        "side": "De lado",
+        "front": "De frente",
+        "other": "Otro ángulo"
+      },
+      "kind": "Tipo",
+      "kinds": {
+        "training": "Entrenamiento",
+        "match": "Partido"
+      },
+      "title": "Título (opcional)",
+      "calibrate": "Marcar las esquinas de la pista (para medir metros)",
+      "recalibrate": "Volver a marcar las esquinas",
+      "calibrateHelp": "Toca la esquina {n} de 4 en el vídeo, en este orden: fondo izquierda, fondo derecha, red derecha, red izquierda (tu media pista).",
+      "calibrated": "Pista calibrada: se medirán desplazamientos y posición en metros.",
+      "analyze": "Analizar",
+      "analyzing": "Analizando… {p} %",
+      "qualityOk": "Vídeo válido",
+      "qualityBad": "El vídeo tiene problemas de calidad",
+      "qualityLine": "Jugador visible en el {player} % de los fotogramas · {fps} fotogramas por segundo analizados · {frames} fotogramas",
+      "problems": {
+        "no_player": "No se detecta a ningún jugador.",
+        "player_partially_visible": "El jugador sale cortado o fuera del encuadre en muchos momentos.",
+        "low_visibility": "Poca visibilidad del cuerpo (luz, distancia o ropa).",
+        "low_fps": "Se han podido analizar pocos fotogramas por segundo.",
+        "low_resolution": "La resolución es demasiado baja (mínimo 480p).",
+        "too_short": "El vídeo es demasiado corto (mínimo 5 segundos)."
+      },
+      "kindsMetric": {
+        "measured": "Medido",
+        "estimated": "Estimado",
+        "not_evaluable": "No evaluable"
+      },
+      "consentOthers": "Tengo permiso de todas las personas que aparecen en el vídeo.",
+      "keepVideo": "Guardar también el vídeo en mi cuenta (privado; si no, solo se guardan los datos).",
+      "consentTraining": "Permito usar este vídeo para entrenar los modelos de PLAYNEX Vision (puedes retirarlo cuando quieras).",
+      "save": "Guardar y ver mi evaluación",
+      "saving": "Guardando…",
+      "errors": {
+        "generic": "Algo ha fallado. Inténtalo de nuevo.",
+        "notVideo": "Ese archivo no es un vídeo.",
+        "analysisFailed": "No se pudo analizar el vídeo en este dispositivo. Prueba con otro navegador o un vídeo más corto.",
+        "consentOthers": "Confirma que tienes permiso de las personas que aparecen.",
+        "format": "Para guardarlo, el vídeo debe ser MP4, MOV o WebM.",
+        "upload": "No se pudo subir el vídeo. Puedes guardar el análisis sin el vídeo.",
+        "accountSuspended": "Tu cuenta está suspendida.",
+        "notLoggedIn": "Tu sesión ha caducado.",
+        "forbidden": "No tienes permiso para esto.",
+        "vision_consent_others": "Confirma que tienes permiso de las personas que aparecen.",
+        "vision_no_methodology": "La metodología no está disponible ahora mismo."
+      }
+    },
+    "metrics": {
+      "knee_flexion_p90": {
+        "name": "Flexión de piernas (momentos más bajos)"
+      },
+      "stance_width_ratio": {
+        "name": "Base de apoyo (tobillos / hombros)"
+      },
+      "trunk_lean_mean": {
+        "name": "Inclinación del tronco"
+      },
+      "balance_offset": {
+        "name": "Desequilibrio de la cadera sobre los apoyos"
+      },
+      "shoulder_turn_p90": {
+        "name": "Giro de hombros"
+      },
+      "movement_m_per_min": {
+        "name": "Desplazamiento"
+      },
+      "court_depth_mean": {
+        "name": "Distancia media al fondo de la pista"
+      }
+    },
+    "report": {
+      "title": "Informe de análisis",
+      "meta": "Jugador detectado en {frames} de {total} fotogramas",
+      "views": {
+        "back": "desde detrás",
+        "side": "de lado",
+        "front": "de frente",
+        "other": "otro ángulo"
+      },
+      "lowQuality": "Este vídeo no tiene calidad suficiente: la evaluación es poco fiable y no se ha usado para tu plan.",
+      "overall": "Evaluación general",
+      "methodology": "Metodología: {name} (v{v})",
+      "confidence": "Fiabilidad {n} %",
+      "indicatorsCount": "{n} de {total} indicadores evaluados",
+      "strengths": "Puntos fuertes",
+      "issues": "Lo que más conviene trabajar",
+      "none": "Nada destacable con este vídeo.",
+      "disclaimer": "Puntuaciones orientativas: la escala aún no está validada científicamente.",
+      "evidence": "Datos en los que se basa",
+      "metric": "Medida",
+      "value": "Valor",
+      "type": "Tipo",
+      "confidenceShort": "Fiab.",
+      "tech": "Modelo {model} {mv} · algoritmo {av}",
+      "video": "Vídeo",
+      "delete": "Borrar este análisis y su vídeo",
+      "notEvaluable": "No evaluable"
+    },
+    "plan": {
+      "title": "Tu plan de entrenamiento",
+      "none": "Todavía no tienes plan. Haz un análisis con un vídeo válido.",
+      "reevaluate": "reevaluación el {date}",
+      "progress": "{done} de {total} sesiones hechas",
+      "focus": "En qué nos centramos",
+      "target": "Objetivo: {value}",
+      "decisions": {
+        "new": "Nuevo",
+        "achieved": "Conseguido",
+        "progress": "Progresas",
+        "change_variant": "Nuevos ejercicios",
+        "easier": "Más sencillo"
+      },
+      "session": "Semana {week} · sesión {n}",
+      "minutes": "{n} min",
+      "doneBadge": "Hecha",
+      "effort": "Esfuerzo (1–10)",
+      "feeling": "¿Cómo te has sentido? (opcional)",
+      "done": "Marcar como hecha"
+    },
+    "admin": {
+      "methodologyTitle": "Metodología",
+      "methodologyHelp": "Cada cambio crea una versión nueva; las evaluaciones guardan la versión usada. Solo hay una activa.",
+      "status": {
+        "draft": "Borrador",
+        "active": "Activa",
+        "archived": "Archivada"
+      },
+      "activate": "Activar",
+      "archive": "Archivar",
+      "newVersion": "Crear una versión nueva",
+      "versionName": "Nombre de la versión",
+      "config": "Configuración (JSON)",
+      "configHint": "Áreas, indicadores (métrica, escala, peso, impacto, textos) y reglas del plan. Se valida antes de guardar.",
+      "notes": "Notas del cambio",
+      "createVersion": "Guardar versión (como borrador)",
+      "exercisesTitle": "Biblioteca de ejercicios ({n})",
+      "exLine": "nivel {min}–{max} · desde {age} años · {minutes} min · dificultad {d}",
+      "addExercise": "Añadir ejercicio",
+      "exCode": "Código",
+      "exCodeHint": "Minúsculas y guiones bajos, por ejemplo sombra_flexion.",
+      "exName": "Nombre",
+      "exDescription": "Descripción (cómo se hace)",
+      "exTargets": "Indicadores que trabaja",
+      "exTargetsHint": "Códigos separados por comas: knee_flex, balance…",
+      "exEquipment": "Material",
+      "exLevelMin": "Nivel mín.",
+      "exLevelMax": "Nivel máx.",
+      "exMinAge": "Edad mín.",
+      "exMinutes": "Minutos",
+      "exDifficulty": "Dificultad",
+      "labelingTitle": "Etiquetado de golpes",
+      "labelingHelp": "Vídeos guardados con permiso para entrenar modelos. Cada golpe etiquetado alimenta el futuro reconocimiento automático.",
+      "noVideos": "Todavía no hay vídeos con permiso para entrenar modelos.",
+      "labels": "{n, plural, one {# etiqueta} other {# etiquetas}}",
+      "label": "Etiquetar",
+      "back": "Volver",
+      "start": "Inicio (s)",
+      "end": "Fin (s)",
+      "mark": "Ahora",
+      "stroke": "Golpe",
+      "quality": "Ejecución",
+      "qualities": {
+        "correct": "Correcta",
+        "improvable": "Mejorable",
+        "error": "Error"
+      },
+      "errors": "Errores",
+      "errorsHint": "Separados por comas: preparación tardía, poca flexión…",
+      "note": "Nota",
+      "addLabel": "Guardar etiqueta",
+      "delete": "Borrar",
+      "strokes": {
+        "derecha": "Derecha",
+        "reves": "Revés",
+        "volea_derecha": "Volea de derecha",
+        "volea_reves": "Volea de revés",
+        "bandeja": "Bandeja",
+        "vibora": "Víbora",
+        "remate": "Remate",
+        "globo": "Globo",
+        "salida_pared": "Salida de pared",
+        "bajada_pared": "Bajada de pared",
+        "saque": "Saque",
+        "resto": "Resto"
+      }
+    }
   }
 }

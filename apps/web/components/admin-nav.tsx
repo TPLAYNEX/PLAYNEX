@@ -9,6 +9,7 @@ const TABS = [
   { key: "users", path: "/admin/users" },
   { key: "reports", path: "/admin/reports" },
   { key: "activity", path: "/admin/activity" },
+  { key: "vision", path: "/admin/vision" },
 ] as const;
 
 export function AdminNav() {
@@ -18,7 +19,7 @@ export function AdminNav() {
     <nav aria-label={t("label")} className="mt-6 overflow-x-auto border-b border-ink/10">
       <ul className="flex min-w-max gap-1">
         {TABS.map((tab) => {
-          const active = pathname === tab.path;
+          const active = tab.path === "/admin" ? pathname === tab.path : pathname === tab.path || pathname.startsWith(`${tab.path}/`);
           return (
             <li key={tab.key}>
               <Link

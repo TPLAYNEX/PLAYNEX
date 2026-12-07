@@ -1,0 +1,128 @@
+/**
+ * PLAYNEX Vision · motor de evaluación.
+ * La metodología es configuración con versiones (no código): áreas con peso,
+ * indicadores ligados a una métrica, valores de referencia y relación con
+ * los errores. El motor solo aplica esa configuración a métricas reales.
+ */
+import type { Metric } from "./metrics";
+
+export type Scale =
+  | { type: "higher"; poor: number; good: number; excellent: number } // más es mejor
+  | { type: "lower"; excellent: number; good: number; poor: number } // menos es mejor
+  | { type: "range"; min: number; max: number; tolerance: number }; // dentro del rango es lo ideal
+
+export type Indicator = {
+  code: string;
+  name: string;
+  area: string;
+  metric: string;
+  scale: Scale;
+  weight: number; // peso dentro del área
+  impact: number; // 1–5: cuánto influye en el rendimiento (prioriza el entrenamiento)
+  issue: string; // cómo se nombra el error
+  strength: string; // cómo se nombra el punto fuerte
+};
+
+export type MethodologyConfig = {
+  areas: { code: string; name: string; weight: number }[];
+  indicators: Indicator[];
+  rules: { focusCount: number; weeks: number; reevaluateAfterDays: number; strengthMin: number; issueMax: number };
+};
+
+export type IndicatorResult = {
+  code: string;
+  name: string;
+  area: string;
+  value: number | null;
+  unit: string;
+  kind: Metric["kind"];
+  score: number | null; // 0–10, null = no evaluable
+  confidence: number;
+};
+export type AreaResult = { code: string; name: string; score: number | null; confidence: number; evaluated: number; total: number };
+export type Finding = { indicator: string; label: string; score: number; priority: number };
+export type Evaluation = {
+  overall: number | null;
+  confidence: number;
+  areas: AreaResult[];
+  indicators: IndicatorResult[];
+  strengths: Finding[];
+  issues: Finding[];
+};
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Puntuación 0–10 de un valor según su escala: «malo» = 3, «bueno» = 7, «excelente» = 10. */
+export function scoreValue(value: number, scale: Scale): number {
+  const lerp = (v: number, a: number, b: number, sa: number, sb: number) => (a === b ? sb : sa + ((v - a) / (b - a)) * (sb - sa));
+  if (scale.type === "range") {
+    if (value >= scale.min && value <= scale.max) return 10;
+    const off = value < scale.min ? scale.min - value : value - scale.max;
+    return r2(clamp(10 - 7 * (off / scale.tolerance), 0, 10));
+  }
+  // Se pasa todo a «más es mejor» invirtiendo el signo en las escalas «menos es mejor»
+  const s = scale.type === "higher" ? 1 : -1;
+  const v = s * value;
+  const poor = s * scale.poor;
+  const good = s * scale.good;
+  const exc = s * scale.excellent;
+  let score: number;
+  if (v >= exc) score = 10;
+  else if (v >= good) score = lerp(v, good, exc, 7, 10);
+  else if (v >= poor) score = lerp(v, poor, good, 3, 7);
+  else score = lerp(v, poor - (good - poor), poor, 0, 3);
+  return r2(clamp(score, 0, 10));
+}
+
+/** Aplica la metodología a las métricas de un análisis. */
+export function evaluate(metrics: Metric[], config: MethodologyConfig): Evaluation {
+  const byCode = new Map(metrics.map((m) => [m.code, m]));
+  const indicators: IndicatorResult[] = config.indicators.map((ind) => {
+    const m = byCode.get(ind.metric);
+    const ok = m && m.kind !== "not_evaluable" && m.value !== null && Number.isFinite(m.value);
+    return {
+      code: ind.code,
+      name: ind.name,
+      area: ind.area,
+      value: m?.value ?? null,
+      unit: m?.unit ?? "",
+      kind: m?.kind ?? "not_evaluable",
+      score: ok ? scoreValue(m!.value!, ind.scale) : null,
+      confidence: ok ? m!.confidence : 0,
+    };
+  });
+
+  const areas: AreaResult[] = config.areas.map((a) => {
+    const defs = config.indicators.filter((i) => i.area === a.code);
+    const done = defs.map((d) => ({ d, r: indicators.find((x) => x.code === d.code)! })).filter((x) => x.r.score !== null);
+    const w = done.reduce((s, x) => s + x.d.weight, 0);
+    return {
+      code: a.code,
+      name: a.name,
+      score: w > 0 ? r2(done.reduce((s, x) => s + x.r.score! * x.d.weight, 0) / w) : null,
+      confidence: done.length ? r2(done.reduce((s, x) => s + x.r.confidence, 0) / done.length) : 0,
+      evaluated: done.length,
+      total: defs.length,
+    };
+  });
+
+  const scored = areas.filter((a) => a.score !== null);
+  const aw = scored.reduce((s, a) => s + (config.areas.find((x) => x.code === a.code)?.weight ?? 0), 0);
+  const overall = aw > 0 ? r2(scored.reduce((s, a) => s + a.score! * (config.areas.find((x) => x.code === a.code)?.weight ?? 0), 0) / aw) : null;
+  const confidence = scored.length ? r2(scored.reduce((s, a) => s + a.confidence, 0) / scored.length) : 0;
+
+  const def = (code: string) => config.indicators.find((i) => i.code === code)!;
+  const evaluated = indicators.filter((i) => i.score !== null);
+  const strengths = evaluated
+    .filter((i) => i.score! >= config.rules.strengthMin)
+    .sort((a, b) => b.score! - a.score!)
+    .slice(0, 3)
+    .map((i) => ({ indicator: i.code, label: def(i.code).strength, score: i.score!, priority: 0 }));
+  const issues = evaluated
+    .filter((i) => i.score! < config.rules.issueMax)
+    .map((i) => ({ indicator: i.code, label: def(i.code).issue, score: i.score!, priority: r2(def(i.code).impact * ((10 - i.score!) / 10) * i.confidence) }))
+    .sort((a, b) => b.priority - a.priority);
+
+  return { overall, confidence, areas, indicators, strengths, issues };
+}

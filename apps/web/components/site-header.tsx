@@ -31,6 +31,11 @@ export async function SiteHeader() {
               {t("matches")}
             </Link>
           ) : null}
+          {user ? (
+            <Link href="/vision" className="font-semibold text-brand-dark hover:text-petrol">
+              {t("vision")}
+            </Link>
+          ) : null}
           <Link href="/" locale={otherLocale} className="font-medium text-muted hover:text-ink">
             {otherLocale.toUpperCase()}
           </Link>

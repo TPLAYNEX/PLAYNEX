@@ -10,7 +10,8 @@
     "matches": "Matches",
     "clubs": "Clubs",
     "tournaments": "Tournaments",
-    "rankings": "Rankings"
+    "rankings": "Rankings",
+    "vision": "Vision"
   },
   "Footer": {
     "privacy": "Privacy",
@@ -182,7 +183,8 @@
       "summary": "Overview",
       "users": "Users",
       "reports": "Reports",
-      "activity": "Activity"
+      "activity": "Activity",
+      "vision": "Vision"
     },
     "metrics": {
       "users": "Users",
@@ -314,13 +316,19 @@
       "entryFee": "Enter an amount like 20 or 20.50.",
       "partnerEmail": "Enter a valid email.",
       "courtIds": "Choose at least one court.",
-      "description": "2000 characters max.",
+      "description": "At least 10 characters.",
       "guestName": "Enter a name (at least 2 letters).",
       "maxPlayers": "Choose the number of players.",
       "pointsPerMatch": "Between 8 and 64.",
       "rounds": "Between 1 and 31.",
       "message": "Write at least 10 characters.",
-      "level": "Between 0 and 7."
+      "level": "Between 0 and 7.",
+      "experienceYears": "Between 0 and 80 years.",
+      "sessionsPerWeek": "Between 1 and 7.",
+      "sessionMinutes": "Between 15 and 240 minutes.",
+      "code": "Lowercase letters, numbers and underscores only.",
+      "targets": "Add at least one indicator.",
+      "end": "End must be after start."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -396,7 +404,13 @@
     "report": {
       "too_many": "You've sent too many reports today. Try again tomorrow."
     },
-    "accountSuspended": "Your account is suspended: you can't do this. Contact us if you think it's a mistake."
+    "accountSuspended": "Your account is suspended: you can't do this. Contact us if you think it's a mistake.",
+    "vision": {
+      "consent_others": "Confirm you have permission from the people in the video.",
+      "no_methodology": "The methodology isn't available right now.",
+      "invalid_json": "That's not valid JSON.",
+      "invalid_config": "The configuration isn't valid (see the detail)."
+    }
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -994,5 +1008,246 @@
     "super_admin": "Super admin",
     "support": "Support",
     "finance": "Finance"
+  },
+  "Vision": {
+    "title": "Analyse your game and train with a plan made for you",
+    "subtitle": "Record a video with your phone: PLAYNEX Vision measures your posture, balance and movement, evaluates you and builds a training plan that adapts as you improve.",
+    "editProfile": "My Vision profile",
+    "completeProfile": "Complete my profile",
+    "newAnalysis": "New analysis",
+    "honesty": "Vision only shows what it can really measure in your video, and marks every figure as measured, estimated or not assessable. Scores are indicative while the methodology is validated with real players.",
+    "lastEvaluation": "Latest evaluation",
+    "confidence": "Reliability {n}%",
+    "notEvaluable": "Not assessable",
+    "viewReport": "View report",
+    "noEvaluations": "No analyses yet. Record a few minutes of training to start.",
+    "currentPlan": "Your training plan",
+    "target": "Target: {value}",
+    "reevaluate": "Re-evaluation: {date}",
+    "viewPlan": "View sessions",
+    "noPlan": "After your first analysis with a valid video, your plan will appear here.",
+    "evolution": "Your progress",
+    "history": "Analysis history",
+    "profile": {
+      "title": "Vision profile",
+      "subtitle": "These details tailor your plan.",
+      "hand": "Dominant hand",
+      "right": "Right-handed",
+      "left": "Left-handed",
+      "experience": "Years playing padel",
+      "sessions": "Training sessions per week",
+      "minutes": "Session length",
+      "minutesOption": "{n} min",
+      "goals": "Your goals",
+      "goalOptions": {
+        "technique": "Improve technique",
+        "fitness": "Get fit",
+        "competition": "Compete better",
+        "level_up": "Move up a level",
+        "fun": "Enjoy the game more",
+        "injury_prevention": "Avoid injuries"
+      },
+      "save": "Save profile"
+    },
+    "analyzer": {
+      "pageTitle": "New analysis",
+      "pageSubtitle": "The video is analysed on your phone. It's only saved if you choose.",
+      "record": "Record now",
+      "choose": "Choose a video",
+      "protocol": "For best results: phone in landscape on a tripod, behind the court and as high as possible, with the whole player in frame. Between 30 seconds and 2 minutes of play.",
+      "view": "Camera position",
+      "viewHint": "From behind measures base and shoulder turn best; from the side, knee bend.",
+      "views": {
+        "back": "From behind",
+        "side": "From the side",
+        "front": "From the front",
+        "other": "Other angle"
+      },
+      "kind": "Type",
+      "kinds": {
+        "training": "Training",
+        "match": "Match"
+      },
+      "title": "Title (optional)",
+      "calibrate": "Mark the court corners (to measure metres)",
+      "recalibrate": "Mark the corners again",
+      "calibrateHelp": "Tap corner {n} of 4 on the video, in this order: back left, back right, net right, net left (your half court).",
+      "calibrated": "Court calibrated: movement and position will be measured in metres.",
+      "analyze": "Analyse",
+      "analyzing": "Analysing… {p}%",
+      "qualityOk": "Valid video",
+      "qualityBad": "The video has quality problems",
+      "qualityLine": "Player visible in {player}% of frames · {fps} frames per second analysed · {frames} frames",
+      "problems": {
+        "no_player": "No player detected.",
+        "player_partially_visible": "The player is often cut off or out of frame.",
+        "low_visibility": "Low body visibility (light, distance or clothing).",
+        "low_fps": "Too few frames per second could be analysed.",
+        "low_resolution": "Resolution too low (480p minimum).",
+        "too_short": "Video too short (5 seconds minimum)."
+      },
+      "kindsMetric": {
+        "measured": "Measured",
+        "estimated": "Estimated",
+        "not_evaluable": "Not assessable"
+      },
+      "consentOthers": "I have permission from everyone who appears in the video.",
+      "keepVideo": "Also save the video in my account (private; otherwise only the data is saved).",
+      "consentTraining": "I allow this video to be used to train PLAYNEX Vision models (you can withdraw this anytime).",
+      "save": "Save and see my evaluation",
+      "saving": "Saving…",
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "notVideo": "That file isn't a video.",
+        "analysisFailed": "The video couldn't be analysed on this device. Try another browser or a shorter video.",
+        "consentOthers": "Confirm you have permission from the people in the video.",
+        "format": "To save it, the video must be MP4, MOV or WebM.",
+        "upload": "The video couldn't be uploaded. You can save the analysis without it.",
+        "accountSuspended": "Your account is suspended.",
+        "notLoggedIn": "Your session has expired.",
+        "forbidden": "You don't have permission for this.",
+        "vision_consent_others": "Confirm you have permission from the people in the video.",
+        "vision_no_methodology": "The methodology isn't available right now."
+      }
+    },
+    "metrics": {
+      "knee_flexion_p90": {
+        "name": "Knee bend (lowest moments)"
+      },
+      "stance_width_ratio": {
+        "name": "Base width (ankles / shoulders)"
+      },
+      "trunk_lean_mean": {
+        "name": "Trunk lean"
+      },
+      "balance_offset": {
+        "name": "Hip offset over the feet"
+      },
+      "shoulder_turn_p90": {
+        "name": "Shoulder turn"
+      },
+      "movement_m_per_min": {
+        "name": "Movement"
+      },
+      "court_depth_mean": {
+        "name": "Average distance from the back wall"
+      }
+    },
+    "report": {
+      "title": "Analysis report",
+      "meta": "Player detected in {frames} of {total} frames",
+      "views": {
+        "back": "from behind",
+        "side": "from the side",
+        "front": "from the front",
+        "other": "other angle"
+      },
+      "lowQuality": "This video isn't good enough: the evaluation is unreliable and wasn't used for your plan.",
+      "overall": "Overall evaluation",
+      "methodology": "Methodology: {name} (v{v})",
+      "confidence": "Reliability {n}%",
+      "indicatorsCount": "{n} of {total} indicators assessed",
+      "strengths": "Strengths",
+      "issues": "What to work on first",
+      "none": "Nothing notable in this video.",
+      "disclaimer": "Indicative scores: the scale isn't scientifically validated yet.",
+      "evidence": "Data behind it",
+      "metric": "Measure",
+      "value": "Value",
+      "type": "Type",
+      "confidenceShort": "Rel.",
+      "tech": "Model {model} {mv} · algorithm {av}",
+      "video": "Video",
+      "delete": "Delete this analysis and its video",
+      "notEvaluable": "Not assessable"
+    },
+    "plan": {
+      "title": "Your training plan",
+      "none": "No plan yet. Analyse a valid video first.",
+      "reevaluate": "re-evaluation on {date}",
+      "progress": "{done} of {total} sessions done",
+      "focus": "What we focus on",
+      "target": "Target: {value}",
+      "decisions": {
+        "new": "New",
+        "achieved": "Achieved",
+        "progress": "Improving",
+        "change_variant": "New exercises",
+        "easier": "Easier"
+      },
+      "session": "Week {week} · session {n}",
+      "minutes": "{n} min",
+      "doneBadge": "Done",
+      "effort": "Effort (1–10)",
+      "feeling": "How did it feel? (optional)",
+      "done": "Mark as done"
+    },
+    "admin": {
+      "methodologyTitle": "Methodology",
+      "methodologyHelp": "Every change creates a new version; evaluations store the version used. Only one is active.",
+      "status": {
+        "draft": "Draft",
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "activate": "Activate",
+      "archive": "Archive",
+      "newVersion": "Create a new version",
+      "versionName": "Version name",
+      "config": "Configuration (JSON)",
+      "configHint": "Areas, indicators (metric, scale, weight, impact, texts) and plan rules. Validated before saving.",
+      "notes": "Change notes",
+      "createVersion": "Save version (as draft)",
+      "exercisesTitle": "Exercise library ({n})",
+      "exLine": "level {min}–{max} · age {age}+ · {minutes} min · difficulty {d}",
+      "addExercise": "Add exercise",
+      "exCode": "Code",
+      "exCodeHint": "Lowercase and underscores, e.g. shadow_bend.",
+      "exName": "Name",
+      "exDescription": "Description (how to do it)",
+      "exTargets": "Indicators it trains",
+      "exTargetsHint": "Comma-separated codes: knee_flex, balance…",
+      "exEquipment": "Equipment",
+      "exLevelMin": "Min level",
+      "exLevelMax": "Max level",
+      "exMinAge": "Min age",
+      "exMinutes": "Minutes",
+      "exDifficulty": "Difficulty",
+      "labelingTitle": "Stroke labelling",
+      "labelingHelp": "Videos saved with permission to train models. Every labelled stroke feeds future automatic recognition.",
+      "noVideos": "No videos with training permission yet.",
+      "labels": "{n, plural, one {# label} other {# labels}}",
+      "label": "Label",
+      "back": "Back",
+      "start": "Start (s)",
+      "end": "End (s)",
+      "mark": "Now",
+      "stroke": "Stroke",
+      "quality": "Execution",
+      "qualities": {
+        "correct": "Correct",
+        "improvable": "Improvable",
+        "error": "Error"
+      },
+      "errors": "Errors",
+      "errorsHint": "Comma-separated: late preparation, little knee bend…",
+      "note": "Note",
+      "addLabel": "Save label",
+      "delete": "Delete",
+      "strokes": {
+        "derecha": "Forehand",
+        "reves": "Backhand",
+        "volea_derecha": "Forehand volley",
+        "volea_reves": "Backhand volley",
+        "bandeja": "Bandeja",
+        "vibora": "Víbora",
+        "remate": "Smash",
+        "globo": "Lob",
+        "salida_pared": "Off the back wall",
+        "bajada_pared": "Wall smash return",
+        "saque": "Serve",
+        "resto": "Return"
+      }
+    }
   }
 }

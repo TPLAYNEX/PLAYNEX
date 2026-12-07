@@ -1,0 +1,240 @@
+"use client";
+
+import { STROKES } from "@playnex/validation";
+import { useTranslations } from "next-intl";
+import { useActionState, useRef, useState } from "react";
+import { addLabel, completeSession, createMethodologyVersion, saveExercise, saveVisionProfile } from "@/app/actions/vision";
+import { FormMessage, useFieldError } from "@/components/form-errors";
+import { SubmitButton } from "@/components/submit-button";
+import { buttonClass, Field, Input, Select, Textarea } from "@/components/ui";
+import { initialFormState } from "@/lib/forms";
+
+const GOALS = ["technique", "fitness", "competition", "level_up", "fun", "injury_prevention"] as const;
+
+export function VisionProfileForm({
+  initial,
+}: {
+  initial: { experienceYears: number | null; goals: string[]; sessionsPerWeek: number; sessionMinutes: number; dominantHand: string | null };
+}) {
+  const t = useTranslations("Vision.profile");
+  const [state, action] = useActionState(saveVisionProfile, initialFormState);
+  const err = useFieldError(state);
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      <FormMessage state={state} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("hand")} htmlFor="vp-hand">
+          <Select id="vp-hand" name="dominantHand" defaultValue={initial.dominantHand ?? ""}>
+            <option value="">—</option>
+            <option value="right">{t("right")}</option>
+            <option value="left">{t("left")}</option>
+          </Select>
+        </Field>
+        <Field label={t("experience")} htmlFor="vp-exp" error={err("experienceYears")}>
+          <Input id="vp-exp" name="experienceYears" type="number" min={0} max={80} step={0.5} defaultValue={initial.experienceYears ?? ""} />
+        </Field>
+        <Field label={t("sessions")} htmlFor="vp-ses" error={err("sessionsPerWeek")}>
+          <Select id="vp-ses" name="sessionsPerWeek" defaultValue={String(initial.sessionsPerWeek)}>
+            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("minutes")} htmlFor="vp-min" error={err("sessionMinutes")}>
+          <Select id="vp-min" name="sessionMinutes" defaultValue={String(initial.sessionMinutes)}>
+            {[20, 30, 45, 60, 90].map((n) => (
+              <option key={n} value={n}>
+                {t("minutesOption", { n })}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <fieldset>
+        <legend className="text-sm font-semibold">{t("goals")}</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {GOALS.map((g) => (
+            <label key={g} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="goals" value={g} defaultChecked={initial.goals.includes(g)} className="h-4 w-4 accent-petrol" />
+              {t(`goalOptions.${g}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <SubmitButton>{t("save")}</SubmitButton>
+    </form>
+  );
+}
+
+export function SessionDoneForm({ sessionId }: { sessionId: string }) {
+  const t = useTranslations("Vision.plan");
+  const [state, action] = useActionState(completeSession, initialFormState);
+  return (
+    <form action={action} className="mt-3 grid gap-3 sm:grid-cols-[120px_1fr_auto] sm:items-end">
+      <input type="hidden" name="id" value={sessionId} />
+      <Field label={t("effort")} htmlFor={`ef-${sessionId}`}>
+        <Select id={`ef-${sessionId}`} name="effort" defaultValue="6">
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label={t("feeling")} htmlFor={`fe-${sessionId}`}>
+        <Input id={`fe-${sessionId}`} name="feeling" maxLength={500} />
+      </Field>
+      <SubmitButton variant="brand">{t("done")}</SubmitButton>
+      {state.error ? (
+        <div className="sm:col-span-3">
+          <FormMessage state={state} />
+        </div>
+      ) : null}
+    </form>
+  );
+}
+
+export function MethodologyForm({ initialJson }: { initialJson: string }) {
+  const t = useTranslations("Vision.admin");
+  const [state, action] = useActionState(createMethodologyVersion, initialFormState);
+  const v = state.values ?? {};
+  return (
+    <form action={action} className="space-y-3">
+      <FormMessage state={state} />
+      {v.detail ? <p className="text-sm text-red-700">{v.detail}</p> : null}
+      <Field label={t("versionName")} htmlFor="m-name">
+        <Input id="m-name" name="name" defaultValue={v.name ?? ""} />
+      </Field>
+      <Field label={t("config")} htmlFor="m-config" hint={t("configHint")}>
+        <Textarea id="m-config" name="config" rows={16} className="font-mono text-xs" defaultValue={v.config ?? initialJson} spellCheck={false} />
+      </Field>
+      <Field label={t("notes")} htmlFor="m-notes">
+        <Textarea id="m-notes" name="notes" rows={3} defaultValue={v.notes ?? ""} />
+      </Field>
+      <SubmitButton>{t("createVersion")}</SubmitButton>
+    </form>
+  );
+}
+
+export function ExerciseForm() {
+  const t = useTranslations("Vision.admin");
+  const [state, action] = useActionState(saveExercise, initialFormState);
+  const err = useFieldError(state);
+  const v = state.values ?? {};
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-2" noValidate key={state.success ? Date.now() : "f"}>
+      <div className="sm:col-span-2">
+        <FormMessage state={state} />
+      </div>
+      <Field label={t("exCode")} htmlFor="e-code" error={err("code")} hint={t("exCodeHint")}>
+        <Input id="e-code" name="code" defaultValue={v.code ?? ""} />
+      </Field>
+      <Field label={t("exName")} htmlFor="e-name" error={err("name")}>
+        <Input id="e-name" name="name" defaultValue={v.name ?? ""} />
+      </Field>
+      <div className="sm:col-span-2">
+        <Field label={t("exDescription")} htmlFor="e-desc" error={err("description")}>
+          <Textarea id="e-desc" name="description" rows={3} defaultValue={v.description ?? ""} />
+        </Field>
+      </div>
+      <Field label={t("exTargets")} htmlFor="e-targets" error={err("targets")} hint={t("exTargetsHint")}>
+        <Input id="e-targets" name="targets" defaultValue={v.targets ?? ""} />
+      </Field>
+      <Field label={t("exEquipment")} htmlFor="e-eq">
+        <Input id="e-eq" name="equipment" defaultValue={v.equipment ?? ""} />
+      </Field>
+      <div className="grid grid-cols-3 gap-3 sm:col-span-2 sm:grid-cols-6">
+        <Field label={t("exLevelMin")} htmlFor="e-lmin">
+          <Input id="e-lmin" name="levelMin" type="number" step={0.25} min={0} max={7} defaultValue={v.levelMin ?? "0"} />
+        </Field>
+        <Field label={t("exLevelMax")} htmlFor="e-lmax" error={err("levelMax")}>
+          <Input id="e-lmax" name="levelMax" type="number" step={0.25} min={0} max={7} defaultValue={v.levelMax ?? "7"} />
+        </Field>
+        <Field label={t("exMinAge")} htmlFor="e-age">
+          <Input id="e-age" name="minAge" type="number" min={4} max={99} defaultValue={v.minAge ?? "6"} />
+        </Field>
+        <Field label={t("exMinutes")} htmlFor="e-min">
+          <Input id="e-min" name="minutes" type="number" min={2} max={120} defaultValue={v.minutes ?? "10"} />
+        </Field>
+        <Field label={t("exDifficulty")} htmlFor="e-dif">
+          <Select id="e-dif" name="difficulty" defaultValue={v.difficulty ?? "2"}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <div className="sm:col-span-2">
+        <SubmitButton>{t("addExercise")}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Etiquetado experto: marcar inicio y fin de cada golpe sobre el vídeo. */
+export function LabelTool({ videoId, src }: { videoId: string; src: string }) {
+  const t = useTranslations("Vision.admin");
+  const ref = useRef<HTMLVideoElement>(null);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [state, action] = useActionState(addLabel, initialFormState);
+  const now = () => (ref.current ? ref.current.currentTime.toFixed(2) : "");
+  return (
+    <div className="space-y-4">
+      <video ref={ref} src={src} controls playsInline className="w-full rounded-2xl bg-ink" />
+      <form action={action} className="grid gap-3 sm:grid-cols-3">
+        <input type="hidden" name="videoId" value={videoId} />
+        <div className="sm:col-span-3">
+          <FormMessage state={state} />
+        </div>
+        <Field label={t("start")} htmlFor="l-start">
+          <div className="flex gap-2">
+            <Input id="l-start" name="start" value={start} onChange={(e) => setStart(e.target.value)} inputMode="decimal" />
+            <button type="button" className={buttonClass.secondary} onClick={() => setStart(now())}>
+              {t("mark")}
+            </button>
+          </div>
+        </Field>
+        <Field label={t("end")} htmlFor="l-end">
+          <div className="flex gap-2">
+            <Input id="l-end" name="end" value={end} onChange={(e) => setEnd(e.target.value)} inputMode="decimal" />
+            <button type="button" className={buttonClass.secondary} onClick={() => setEnd(now())}>
+              {t("mark")}
+            </button>
+          </div>
+        </Field>
+        <Field label={t("stroke")} htmlFor="l-stroke">
+          <Select id="l-stroke" name="stroke" defaultValue="derecha">
+            {STROKES.map((s) => (
+              <option key={s} value={s}>
+                {t(`strokes.${s}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("quality")} htmlFor="l-quality">
+          <Select id="l-quality" name="quality" defaultValue="correct">
+            {(["correct", "improvable", "error"] as const).map((q) => (
+              <option key={q} value={q}>
+                {t(`qualities.${q}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("errors")} htmlFor="l-errors" hint={t("errorsHint")}>
+          <Input id="l-errors" name="errors" />
+        </Field>
+        <Field label={t("note")} htmlFor="l-note">
+          <Input id="l-note" name="note" maxLength={500} />
+        </Field>
+        <div className="sm:col-span-3">
+          <SubmitButton>{t("addLabel")}</SubmitButton>
+        </div>
+      </form>
+    </div>
+  );
+}

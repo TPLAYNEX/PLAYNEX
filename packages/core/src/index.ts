@@ -10,3 +10,7 @@ export * from "./matches/level";
 export * from "./competitions/tournament";
 export * from "./competitions/americano";
 export * from "./payments/payments";
+export * from "./vision/geometry";
+export * from "./vision/metrics";
+export * from "./vision/methodology";
+export * from "./vision/training";

@@ -543,6 +543,41 @@ test("expansión: más idiomas, selector de idioma y mapa del sitio", async ({ p
   expect(await sitemap.text()).toContain("/es/clubs/");
 });
 
+test("PLAYNEX Vision: perfil, analizador y administración de la metodología", async ({ page }) => {
+  await login(page, email);
+  await page.getByRole("banner").getByRole("link", { name: "Vision" }).click();
+  await expect(page).toHaveURL(/\/es\/vision$/);
+  await expect(page.getByTestId("vision-last")).toContainText("Todavía no tienes análisis");
+
+  // Perfil Vision
+  await page.getByRole("link", { name: "Completar mi perfil" }).click();
+  await page.getByLabel("Mano dominante").selectOption("left");
+  await page.getByLabel("Años jugando al pádel").fill("6");
+  await page.getByLabel("Sesiones por semana que puedes entrenar").selectOption("3");
+  await page.getByLabel("Mejorar la técnica").check();
+  await page.getByRole("button", { name: "Guardar perfil" }).click();
+  await expect(page.getByText("Cambios guardados")).toBeVisible();
+
+  // Analizador: listo para grabar o elegir vídeo
+  await page.goto("/es/vision/new");
+  await expect(page.getByText("Grabar ahora")).toBeVisible();
+  await expect(page.getByText("Elegir un vídeo")).toBeVisible();
+  await expect(page.getByLabel("Desde dónde se grabó")).toHaveValue("back");
+
+  // Administración: metodología de partida y biblioteca de ejercicios
+  await page.goto("/es/admin/vision");
+  await expect(page.getByTestId("vision-methodologies")).toContainText("Borrador inicial v1 (sin validar)");
+  await expect(page.getByTestId("vision-exercises")).toContainText("Split-step y salida");
+  await page.getByText("Añadir ejercicio").first().click();
+  await page.getByLabel("Código").fill(`prueba_${unique.replace(/[^a-z0-9]/gi, "").toLowerCase()}`);
+  await page.getByLabel("Nombre", { exact: true }).fill("Ejercicio de prueba");
+  await page.getByLabel("Descripción (cómo se hace)").fill("Descripción de un ejercicio de prueba.");
+  await page.getByLabel("Indicadores que trabaja").fill("balance");
+  await page.getByRole("button", { name: "Añadir ejercicio" }).last().click();
+  await expect(page.getByTestId("vision-exercises")).toContainText("Ejercicio de prueba");
+  await logout(page);
+});
+
 test("las páginas privadas piden iniciar sesión y vuelven después", async ({ page }) => {
   await page.goto("/es/clubs/new");
   await expect(page).toHaveURL(/\/es\/login\?next=%2Fes%2Fclubs%2Fnew$/);

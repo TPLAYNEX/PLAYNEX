@@ -1,0 +1,128 @@
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Badge, buttonClass, Card } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { requireUser } from "@/lib/auth";
+import type { StoredEvaluation, StoredPlan } from "@/lib/vision";
+
+export default async function VisionHome({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const { supabase, user } = await requireUser(locale, "/vision");
+  const t = await getTranslations("Vision");
+  const nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const df = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+
+  const [{ data: profile }, { data: evals }, { data: plan }] = await Promise.all([
+    supabase.from("vision_profiles").select("user_id").eq("user_id", user.id).maybeSingle(),
+    supabase
+      .from("vision_evaluations")
+      .select("id, analysis_id, overall, confidence, areas, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(12),
+    supabase.from("vision_plans").select("id, focus, reevaluate_on, status").eq("user_id", user.id).eq("status", "active").maybeSingle(),
+  ]);
+  const evaluations = (evals ?? []) as Pick<StoredEvaluation, "id" | "analysis_id" | "overall" | "confidence" | "areas" | "created_at">[];
+  const last = evaluations[0];
+  const activePlan = plan as Pick<StoredPlan, "id" | "focus" | "reevaluate_on"> | null;
+  const series = [...evaluations].reverse().filter((e) => e.overall !== null);
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-6 py-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-bold uppercase tracking-wider text-brand-dark">PLAYNEX Vision</p>
+          <h1 className="text-3xl font-black tracking-tight text-petrol">{t("title")}</h1>
+          <p className="mt-1 max-w-2xl text-muted">{t("subtitle")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/vision/profile" className={buttonClass.secondary}>
+            {profile ? t("editProfile") : t("completeProfile")}
+          </Link>
+          <Link href="/vision/new" className={buttonClass.brand}>
+            {t("newAnalysis")}
+          </Link>
+        </div>
+      </div>
+
+      <p className="mt-4 rounded-xl bg-mist p-3 text-sm">{t("honesty")}</p>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <Card data-testid="vision-last">
+          <h2 className="font-bold">{t("lastEvaluation")}</h2>
+          {last ? (
+            <>
+              <p className="mt-2 text-5xl font-black text-petrol">{last.overall !== null ? nf.format(Number(last.overall)) : "—"}<span className="text-lg text-muted"> /10</span></p>
+              <p className="text-xs text-muted">{t("confidence", { n: Math.round(Number(last.confidence) * 100) })} · {df.format(new Date(last.created_at))}</p>
+              <ul className="mt-3 space-y-1 text-sm">
+                {last.areas.map((a) => (
+                  <li key={a.code} className="flex justify-between">
+                    <span>{a.name}</span>
+                    <span className="font-bold">{a.score !== null ? nf.format(Number(a.score)) : t("notEvaluable")}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href={`/vision/analysis/${last.analysis_id}`} className="mt-3 inline-block text-sm font-bold text-petrol hover:underline">
+                {t("viewReport")} →
+              </Link>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-muted">{t("noEvaluations")}</p>
+          )}
+        </Card>
+        <Card data-testid="vision-plan">
+          <h2 className="font-bold">{t("currentPlan")}</h2>
+          {activePlan ? (
+            <>
+              <ul className="mt-2 space-y-2 text-sm">
+                {activePlan.focus.map((f) => (
+                  <li key={f.indicator}>
+                    <span className="font-semibold">{f.label}</span>
+                    <span className="block text-muted">{t("target", { value: f.targetValue })}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted">{t("reevaluate", { date: df.format(new Date(`${activePlan.reevaluate_on}T12:00:00Z`)) })}</p>
+              <Link href="/vision/plan" className="mt-3 inline-block text-sm font-bold text-petrol hover:underline">
+                {t("viewPlan")} →
+              </Link>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-muted">{t("noPlan")}</p>
+          )}
+        </Card>
+      </div>
+
+      {series.length > 1 ? (
+        <Card className="mt-4">
+          <h2 className="font-bold">{t("evolution")}</h2>
+          <div className="mt-4 flex h-32 items-end gap-2" role="img" aria-label={t("evolution")}>
+            {series.map((e) => (
+              <div key={e.id} className="flex flex-1 flex-col items-center gap-1">
+                <span className="text-xs font-bold">{nf.format(Number(e.overall))}</span>
+                <div className="w-full rounded-t bg-petrol" style={{ height: `${(Number(e.overall) / 10) * 96}px` }} />
+                <span className="text-[10px] text-muted">{df.format(new Date(e.created_at)).slice(0, 6)}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+
+      {evaluations.length > 0 ? (
+        <Card className="mt-4">
+          <h2 className="font-bold">{t("history")}</h2>
+          <ul className="mt-2 divide-y divide-ink/10 text-sm">
+            {evaluations.map((e) => (
+              <li key={e.id} className="flex items-center justify-between py-2">
+                <Link href={`/vision/analysis/${e.analysis_id}`} className="hover:underline">
+                  {df.format(new Date(e.created_at))}
+                </Link>
+                <Badge>{e.overall !== null ? `${nf.format(Number(e.overall))} /10` : t("notEvaluable")}</Badge>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+    </main>
+  );
+}

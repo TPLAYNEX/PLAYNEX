@@ -1,0 +1,156 @@
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { deleteVideo } from "@/app/actions/vision";
+import { Badge, buttonClass, Card, cn } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { requireUser } from "@/lib/auth";
+import type { StoredEvaluation, StoredMetric } from "@/lib/vision";
+
+export default async function AnalysisPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+  const { locale, id } = await params;
+  setRequestLocale(locale);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const { supabase } = await requireUser(locale, `/vision/analysis/${id}`);
+  const t = await getTranslations("Vision.report");
+  const tm = await getTranslations("Vision.metrics");
+  const tk = await getTranslations("Vision.analyzer.kindsMetric");
+  const tp = await getTranslations("Vision.analyzer.problems");
+  const nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+
+  const { data: analysis } = await supabase
+    .from("vision_analyses")
+    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, vision_videos(id, title, camera_view, kind, storage_path)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!analysis) notFound();
+  const [{ data: metricsData }, { data: evalData }] = await Promise.all([
+    supabase.from("vision_metrics").select("*").eq("analysis_id", id),
+    supabase.from("vision_evaluations").select("*, vision_methodologies(name, version)").eq("analysis_id", id).maybeSingle(),
+  ]);
+  const metrics = (metricsData ?? []) as StoredMetric[];
+  const ev = evalData as (StoredEvaluation & { vision_methodologies: { name: string; version: number } }) | null;
+  const video = analysis.vision_videos as unknown as { id: string; title: string | null; camera_view: string; kind: string; storage_path: string | null };
+  const quality = analysis.quality as { usable?: boolean; problems?: string[] };
+  let videoUrl: string | null = null;
+  if (video.storage_path) {
+    const { data } = await supabase.storage.from("vision-videos").createSignedUrl(video.storage_path, 3600);
+    videoUrl = data?.signedUrl ?? null;
+  }
+  const kindTone = (k: string) => (k === "measured" ? "success" : k === "estimated" ? "warning" : "neutral");
+
+  return (
+    <main className="mx-auto w-full max-w-4xl px-6 py-10">
+      <Link href="/vision" className="text-sm font-semibold text-muted hover:text-ink">
+        ← PLAYNEX Vision
+      </Link>
+      <h1 className="mt-2 text-3xl font-black tracking-tight text-petrol">{video.title || t("title")}</h1>
+      <p className="mt-1 text-sm text-muted">
+        {t("meta", { frames: analysis.frames_with_player, total: analysis.frames_analyzed })} · {t(`views.${video.camera_view}` as "views.back")}
+      </p>
+
+      {!quality.usable ? (
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <p className="font-semibold">{t("lowQuality")}</p>
+          <ul className="mt-1 list-disc pl-5">
+            {(quality.problems ?? []).map((p) => (
+              <li key={p}>{tp(p as "no_player")}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {ev ? (
+        <Card className="mt-6" data-testid="vision-evaluation">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("overall")}</p>
+              <p className="text-5xl font-black text-petrol">
+                {ev.overall !== null ? nf.format(Number(ev.overall)) : "—"}
+                <span className="text-lg text-muted"> /10</span>
+              </p>
+            </div>
+            <p className="max-w-xs text-right text-xs text-muted">
+              {t("methodology", { name: ev.vision_methodologies.name, v: ev.vision_methodologies.version })}
+              <br />
+              {t("confidence", { n: Math.round(Number(ev.confidence) * 100) })}
+            </p>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {ev.areas.map((a) => (
+              <div key={a.code} className="rounded-xl bg-mist p-3">
+                <p className="text-sm font-semibold">{a.name}</p>
+                <p className="text-2xl font-black">{a.score !== null ? nf.format(Number(a.score)) : <span className="text-base text-muted">{t("notEvaluable")}</span>}</p>
+                <p className="text-xs text-muted">{t("indicatorsCount", { n: a.evaluated, total: a.total })}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <h2 className="font-bold">{t("strengths")}</h2>
+              {ev.strengths.length ? (
+                <ul className="mt-1 list-disc pl-5 text-sm">{ev.strengths.map((s) => <li key={s.indicator}>{s.label}</li>)}</ul>
+              ) : (
+                <p className="text-sm text-muted">{t("none")}</p>
+              )}
+            </div>
+            <div>
+              <h2 className="font-bold">{t("issues")}</h2>
+              {ev.issues.length ? (
+                <ol className="mt-1 list-decimal pl-5 text-sm">{ev.issues.map((s) => <li key={s.indicator}>{s.label}</li>)}</ol>
+              ) : (
+                <p className="text-sm text-muted">{t("none")}</p>
+              )}
+            </div>
+          </div>
+          <p className="mt-4 text-xs text-muted">{t("disclaimer")}</p>
+        </Card>
+      ) : null}
+
+      <Card className="mt-4">
+        <h2 className="font-bold">{t("evidence")}</h2>
+        <table className="mt-2 w-full text-sm" data-testid="vision-metrics">
+          <thead className="text-left text-xs text-muted">
+            <tr>
+              <th className="py-1">{t("metric")}</th>
+              <th className="text-right">{t("value")}</th>
+              <th className="text-right">{t("type")}</th>
+              <th className="text-right">{t("confidenceShort")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {metrics.map((m) => (
+              <tr key={m.code} className="border-t border-ink/10 align-top">
+                <td className="py-2 pr-2">
+                  {tm(`${m.code}.name` as "knee_flexion_p90.name")}
+                  {m.note ? <span className="block text-xs text-muted">{m.note}</span> : null}
+                </td>
+                <td className="py-2 text-right font-bold">{m.value === null ? "—" : `${nf.format(Number(m.value))} ${m.unit}`}</td>
+                <td className="py-2 text-right">
+                  <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
+                </td>
+                <td className={cn("py-2 text-right", Number(m.confidence) < 0.4 && "text-muted")}>{Math.round(Number(m.confidence) * 100)} %</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-muted">
+          {t("tech", { model: analysis.model, mv: analysis.model_version, av: analysis.algorithm_version })}
+        </p>
+      </Card>
+
+      {videoUrl ? (
+        <Card className="mt-4">
+          <h2 className="font-bold">{t("video")}</h2>
+          <video src={videoUrl} controls playsInline className="mt-2 w-full rounded-xl bg-ink" />
+        </Card>
+      ) : null}
+
+      <form action={deleteVideo} className="mt-6">
+        <input type="hidden" name="id" value={video.id} />
+        <button type="submit" className={`${buttonClass.secondary} text-red-700`}>
+          {t("delete")}
+        </button>
+      </form>
+    </main>
+  );
+}
