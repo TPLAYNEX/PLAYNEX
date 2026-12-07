@@ -8,15 +8,20 @@ export function SubmitButton({
   pendingText,
   variant = "primary",
   className,
+  name,
+  value,
 }: {
   children: React.ReactNode;
   pendingText?: string;
   variant?: keyof typeof buttonClass;
   className?: string;
+  /** Para formularios con varios botones (p. ej. «Resolver» / «Descartar»). */
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={cn(buttonClass[variant], className)}>
+    <button type="submit" name={name} value={value} disabled={pending} className={cn(buttonClass[variant], className)}>
       {pending && pendingText ? pendingText : children}
     </button>
   );

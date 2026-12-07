@@ -134,6 +134,7 @@ export async function dayAvailability(
 
 /** Errores de las funciones de reserva → claves de traducción (Errors.booking.*). */
 export function bookingErrorKey(message: string | undefined): string {
+  if (message?.includes("account_suspended")) return "accountSuspended";
   const known = [
     "slot_taken",
     "outside_hours",

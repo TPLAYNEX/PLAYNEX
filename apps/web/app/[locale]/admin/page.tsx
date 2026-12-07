@@ -1,10 +1,10 @@
 import type { OrganizationStatus } from "@playnex/core";
-import { notFound } from "next/navigation";
+import { formatMoney } from "@playnex/core";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { setOrganizationStatus } from "@/app/actions/admin";
-import { Badge, buttonClass, Card, PageShell } from "@/components/ui";
+import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { getPlatformRole, requireUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/admin";
 
 type Organization = {
   id: string;
@@ -21,8 +21,7 @@ const statusTone = { pending: "warning", active: "success", suspended: "danger" 
 export default async function AdminPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { supabase, user } = await requireUser(locale, "/admin");
-  if (!(await getPlatformRole(supabase, user.id))) notFound();
+  const { supabase } = await requireAdmin(locale);
 
   const t = await getTranslations("Admin");
   const tStatus = await getTranslations("Status");
@@ -37,8 +36,46 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
   const pending = organizations.filter((o) => o.status === "pending").length;
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
+  const { data: m } = await supabase.rpc("admin_metrics");
+  const metrics = (m ?? {}) as Record<string, number> & { signups_by_day?: Record<string, number> };
+  const tm = await getTranslations("Admin.metrics");
+  const cards: [string, string][] = [
+    ["users", String(metrics.users ?? 0)],
+    ["users_30d", String(metrics.users_30d ?? 0)],
+    ["active_30d", String(metrics.active_30d ?? 0)],
+    ["clubs_active", String(metrics.clubs_active ?? 0)],
+    ["bookings_30d", String(metrics.bookings_30d ?? 0)],
+    ["booking_value_30d", formatMoney(Number(metrics.booking_value_30d ?? 0), "EUR", locale)],
+    ["matches_open", String(metrics.matches_open ?? 0)],
+    ["matches_played_30d", String(metrics.matches_played_30d ?? 0)],
+    ["tournaments_active", String(metrics.tournaments_active ?? 0)],
+    ["americanos_30d", String(metrics.americanos_30d ?? 0)],
+    ["reports_open", String(metrics.reports_open ?? 0)],
+    ["suspended", String(metrics.suspended ?? 0)],
+  ];
+  const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10));
+  const signups = days.map((d) => metrics.signups_by_day?.[d] ?? 0);
+  const maxSignups = Math.max(1, ...signups);
+
   return (
-    <PageShell title={t("title")} subtitle={t("subtitle", { pending })} wide>
+    <div className="space-y-6">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" data-testid="admin-metrics">
+        {cards.map(([k, v]) => (
+          <div key={k} className="rounded-2xl bg-white p-4 shadow-sm">
+            <dt className="text-xs font-semibold text-muted">{tm(k)}</dt>
+            <dd className="mt-1 text-2xl font-black text-petrol">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <Card>
+        <h2 className="font-bold">{tm("signups")}</h2>
+        <div className="mt-3 flex h-20 items-end gap-0.5" role="img" aria-label={tm("signups")}>
+          {signups.map((n, i) => (
+            <div key={days[i]} className="flex-1 rounded-t bg-brand" style={{ height: `${Math.max(2, (n / maxSignups) * 80)}px` }} title={`${days[i]} · ${n}`} />
+          ))}
+        </div>
+      </Card>
+      <h2 className="text-lg font-bold">{t("subtitle", { pending })}</h2>
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink/10 text-xs uppercase text-muted">
@@ -91,6 +128,6 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
           </tbody>
         </table>
       </Card>
-    </PageShell>
+    </div>
   );
 }

@@ -5,3 +5,4 @@ export * from "./club";
 export * from "./match";
 export * from "./tournament";
 export * from "./americano";
+export * from "./report";

@@ -473,6 +473,54 @@ test("americano con invitados, ranking y estadísticas del club", async ({ page 
   await logout(page);
 });
 
+test("administración: métricas, incidencias y suspensión de cuentas", async ({ page }) => {
+  const daniEmail = `dani-${unique}@test.playnex`;
+  await login(page, email);
+
+  // Carla avisa de un problema con Dani desde su ficha
+  await page.goto("/es/rankings");
+  await page.getByTestId("ranking-table").getByRole("link", { name: "Dani" }).click();
+  await page.getByRole("link", { name: "Avisar de un problema" }).click();
+  await page.getByLabel("¿Qué ha pasado?").fill("No se presentó al partido del sábado.");
+  await page.getByRole("button", { name: "Enviar aviso" }).click();
+  await expect(page.getByText("Aviso enviado.")).toBeVisible();
+
+  // Panel: métricas e incidencia abierta, que se resuelve
+  await page.goto("/es/admin");
+  await expect(page.getByTestId("admin-metrics")).toContainText("Incidencias abiertas");
+  await page.getByRole("link", { name: "Incidencias" }).click();
+  const report = page.locator('[data-testid^="report-"]').filter({ hasText: "No se presentó al partido del sábado." });
+  await expect(report).toBeVisible();
+  await report.getByLabel("Nota de resolución (opcional)").fill("Avisado por email");
+  await report.getByRole("button", { name: "Marcar como resuelta" }).click();
+  await expect(page.getByText("No hay incidencias aquí.")).toBeVisible();
+
+  // Suspender a Dani: ya no puede apuntarse a nada
+  await page.getByRole("link", { name: "Usuarios" }).click();
+  await page.getByRole("textbox", { name: "Buscar" }).fill("dani-");
+  await page.getByRole("button", { name: "Buscar" }).click();
+  const card = page.getByTestId(`user-${daniEmail}`);
+  await card.locator("details").evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await card.getByLabel("Motivo (lo verá el usuario)").fill("No se presenta a los partidos");
+  await card.getByRole("button", { name: "Suspender cuenta" }).click();
+  await expect(card).toContainText("Suspendida");
+
+  const dani = await playerClient(daniEmail);
+  const { data: sport } = await adminClient().from("sports").select("id").eq("code", "padel").single();
+  const { error: blocked } = await dani.from("americanos").insert({
+    sport_id: sport!.id,
+    name: "Americano bloqueado",
+    starts_at: new Date(Date.now() + 86400000).toISOString(),
+    location_name: "Club",
+  });
+  expect(blocked?.message).toContain("account_suspended");
+
+  await card.locator("details").evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await card.getByRole("button", { name: "Quitar suspensión" }).click();
+  await expect(card).not.toContainText("Suspendida");
+  await logout(page);
+});
+
 test("las páginas privadas piden iniciar sesión y vuelven después", async ({ page }) => {
   await page.goto("/es/clubs/new");
   await expect(page).toHaveURL(/\/es\/login\?next=%2Fes%2Fclubs%2Fnew$/);

@@ -28,6 +28,7 @@ export type AmericanoListItem = {
 
 const KNOWN = ["americano_closed", "already_joined", "americano_full", "invalid_score", "players_multiple_of_4"];
 export const americanoErrorKey = (m?: string) => {
+  if (m?.includes("account_suspended")) return "accountSuspended";
   const hit = KNOWN.find((k) => m?.includes(k));
   return hit ? `americano.${hit}` : "generic";
 };

@@ -30,7 +30,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const [{ data: profile }, { data: memberships }, { data: level }, platformRole] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name, first_name, country_code, dominant_hand, preferred_side")
+      .select("display_name, first_name, country_code, dominant_hand, preferred_side, suspended_at, suspended_reason")
       .eq("id", user.id)
       .single(),
     supabase
@@ -52,6 +52,12 @@ export default async function AccountPage({ params, searchParams }: Props) {
   return (
     <PageShell title={t("title", { name: profile?.first_name ?? profile?.display_name ?? "" })} wide>
       <div className="space-y-6">
+        {profile?.suspended_at ? (
+          <Alert tone="error">
+            {t("suspended")}
+            {profile.suspended_reason ? ` ${profile.suspended_reason}` : ""}
+          </Alert>
+        ) : null}
         {club === "created" ? <Alert tone="success">{t("clubCreated")}</Alert> : null}
         {levelSaved === "saved" ? <Alert tone="success">{t("levelSaved")}</Alert> : null}
 

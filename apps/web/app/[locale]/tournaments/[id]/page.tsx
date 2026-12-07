@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { withdrawTeam } from "@/app/actions/tournaments";
 import { RegisterTeamForm } from "@/components/tournament-forms";
+import { ReportLink } from "@/components/report-link";
 import { CategoryDraw } from "@/components/tournament-view";
 import { Badge, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -128,6 +129,9 @@ export default async function TournamentPage({ params }: Props) {
           );
         })}
         {tour.categories.length === 0 ? <p className="text-muted">{t("noCategories")}</p> : null}
+      </div>
+      <div className="mt-8">
+        <ReportLink kind="tournament" targetId={tour.id} />
       </div>
     </main>
   );

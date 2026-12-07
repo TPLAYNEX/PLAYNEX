@@ -92,6 +92,7 @@ const KNOWN = [
 ];
 
 export function tournamentErrorKey(message: string | undefined): string {
+  if (message?.includes("account_suspended")) return "accountSuspended";
   const hit = KNOWN.find((k) => message?.includes(k));
   return hit ? `tournament.${hit}` : "generic";
 }

@@ -91,7 +91,8 @@
     "logout": "Log out",
     "myBookings": "My bookings",
     "myMatches": "My matches",
-    "myPlayerCard": "My player card"
+    "myPlayerCard": "My player card",
+    "suspended": "Your account is suspended: you can't book, play matches or enter tournaments."
   },
   "Profile": {
     "displayName": "Public name",
@@ -174,7 +175,74 @@
     "status": "Status",
     "empty": "No organizations yet.",
     "verify": "Verify",
-    "suspend": "Suspend"
+    "suspend": "Suspend",
+    "tabs": {
+      "label": "Admin sections",
+      "summary": "Overview",
+      "users": "Users",
+      "reports": "Reports",
+      "activity": "Activity"
+    },
+    "metrics": {
+      "users": "Users",
+      "users_30d": "Sign-ups (30 days)",
+      "active_30d": "Active (30 days)",
+      "clubs_active": "Verified clubs",
+      "bookings_30d": "Bookings (30 days)",
+      "booking_value_30d": "Booking value (30 days)",
+      "matches_open": "Open matches",
+      "matches_played_30d": "Matches played (30 days)",
+      "tournaments_active": "Active tournaments",
+      "americanos_30d": "Americanos (30 days)",
+      "reports_open": "Open reports",
+      "suspended": "Suspended accounts",
+      "signups": "Daily sign-ups (last 30 days)"
+    },
+    "users": {
+      "search": "Search",
+      "searchPlaceholder": "Name or email",
+      "count": "{n, plural, one {# user} other {# users}}",
+      "since": "Joined: {date}",
+      "lastSeen": "Last login: {date}",
+      "stats": "{bookings} bookings · {matches} matches · {clubs} clubs",
+      "suspended": "Suspended",
+      "level": "Level",
+      "noLevel": "No level",
+      "manage": "Manage",
+      "reason": "Reason (shown to the user)",
+      "suspend": "Suspend account",
+      "unsuspend": "Lift suspension",
+      "setLevel": "Verified level",
+      "setLevelHint": "0 to 7. Replaces the current level.",
+      "saveLevel": "Save level",
+      "role": "PLAYNEX role",
+      "noRole": "None",
+      "saveRole": "Save role"
+    },
+    "reports": {
+      "title": "Reports",
+      "status": {
+        "open": "Open",
+        "resolved": "Resolved",
+        "dismissed": "Dismissed"
+      },
+      "empty": "No reports here.",
+      "view": "View",
+      "by": "Sent by {name} ({email})",
+      "note": "Resolution note (optional)",
+      "resolve": "Mark as resolved",
+      "dismiss": "Dismiss",
+      "reopen": "Reopen"
+    },
+    "activity": {
+      "help": "Important changes logged automatically: verifications, suspensions, levels, roles and reports.",
+      "when": "When",
+      "who": "Who",
+      "what": "What",
+      "detail": "Detail",
+      "system": "System",
+      "empty": "No activity yet."
+    }
   },
   "Status": {
     "pending": "Pending",
@@ -249,7 +317,9 @@
       "guestName": "Enter a name (at least 2 letters).",
       "maxPlayers": "Choose the number of players.",
       "pointsPerMatch": "Between 8 and 64.",
-      "rounds": "Between 1 and 31."
+      "rounds": "Between 1 and 31.",
+      "message": "Write at least 10 characters.",
+      "level": "Between 0 and 7."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -315,7 +385,17 @@
       "americano_full": "No spots left.",
       "invalid_score": "Points can't exceed the match total.",
       "players_multiple_of_4": "You need 4, 8, 12… players."
-    }
+    },
+    "admin": {
+      "not_yourself": "You can't suspend your own account.",
+      "last_super_admin": "At least one super admin must remain.",
+      "invalid_level": "Level must be between 0 and 7.",
+      "forbidden": "Your role doesn't allow this."
+    },
+    "report": {
+      "too_many": "You've sent too many reports today. Try again tomorrow."
+    },
+    "accountSuspended": "Your account is suspended: you can't do this. Contact us if you think it's a mistake."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -332,7 +412,8 @@
     "drawGenerated": "Draw generated.",
     "knockoutFilled": "Qualifiers placed in the final stage.",
     "scheduled": "Schedule built.",
-    "roundsGenerated": "Rounds generated. Let's play!"
+    "roundsGenerated": "Rounds generated. Let's play!",
+    "reportSent": "Report sent. Thanks: we'll review it as soon as possible."
   },
   "NotFound": {
     "title": "Page not found",
@@ -881,5 +962,26 @@
     "points": "Points",
     "matches": "Matches",
     "tournaments": "Tournaments"
+  },
+  "Report": {
+    "title": "Report a problem",
+    "subtitle": "About: {kind}. The PLAYNEX team will review it.",
+    "link": "Report a problem",
+    "message": "What happened?",
+    "messageHint": "Give details (at least 10 characters). Don't include bank details or passwords.",
+    "send": "Send report",
+    "kinds": {
+      "player": "a player",
+      "club": "a club",
+      "match": "a match",
+      "tournament": "a tournament",
+      "americano": "an americano",
+      "other": "something else"
+    }
+  },
+  "PlatformRoles": {
+    "super_admin": "Super admin",
+    "support": "Support",
+    "finance": "Finance"
   }
 }

@@ -2,6 +2,7 @@ import { formatMoney, freeSpots, type Team } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MatchActionButton, ResultForm } from "@/components/match-forms";
+import { ReportLink } from "@/components/report-link";
 import { Alert, Badge, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
@@ -188,6 +189,9 @@ export default async function MatchPage({ params, searchParams }: Props) {
       ) : null}
 
       {me && started && m.status === "open" ? <p className="mt-6 text-sm text-muted">{tr("notFull")}</p> : null}
+      <div className="mt-8">
+        <ReportLink kind="match" targetId={m.id} />
+      </div>
     </main>
   );
 }

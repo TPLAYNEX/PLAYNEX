@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MatchCard } from "@/components/match-card";
+import { ReportLink } from "@/components/report-link";
 import { Card } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import type { PlayerCard } from "@/lib/matches";
@@ -123,6 +124,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ locale:
           ))}
         </div>
       )}
+      <div className="mt-8">
+        <ReportLink kind="player" targetId={p.user_id} />
+      </div>
     </main>
   );
 }

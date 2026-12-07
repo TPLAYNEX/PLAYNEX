@@ -91,7 +91,8 @@
     "logout": "Cerrar sesión",
     "myBookings": "Mis reservas",
     "myMatches": "Mis partidos",
-    "myPlayerCard": "Mi ficha de jugador"
+    "myPlayerCard": "Mi ficha de jugador",
+    "suspended": "Tu cuenta está suspendida y no puedes reservar, jugar partidos ni inscribirte en torneos."
   },
   "Profile": {
     "displayName": "Nombre público",
@@ -174,7 +175,74 @@
     "status": "Estado",
     "empty": "Todavía no hay organizaciones.",
     "verify": "Verificar",
-    "suspend": "Suspender"
+    "suspend": "Suspender",
+    "tabs": {
+      "label": "Secciones de administración",
+      "summary": "Resumen",
+      "users": "Usuarios",
+      "reports": "Incidencias",
+      "activity": "Actividad"
+    },
+    "metrics": {
+      "users": "Usuarios",
+      "users_30d": "Altas (30 días)",
+      "active_30d": "Activos (30 días)",
+      "clubs_active": "Clubes verificados",
+      "bookings_30d": "Reservas (30 días)",
+      "booking_value_30d": "Valor de reservas (30 días)",
+      "matches_open": "Partidos abiertos",
+      "matches_played_30d": "Partidos jugados (30 días)",
+      "tournaments_active": "Torneos activos",
+      "americanos_30d": "Americanos (30 días)",
+      "reports_open": "Incidencias abiertas",
+      "suspended": "Cuentas suspendidas",
+      "signups": "Altas diarias (últimos 30 días)"
+    },
+    "users": {
+      "search": "Buscar",
+      "searchPlaceholder": "Nombre o email",
+      "count": "{n, plural, one {# usuario} other {# usuarios}}",
+      "since": "Alta: {date}",
+      "lastSeen": "Última entrada: {date}",
+      "stats": "{bookings} reservas · {matches} partidos · {clubs} clubes",
+      "suspended": "Suspendida",
+      "level": "Nivel",
+      "noLevel": "Sin nivel",
+      "manage": "Gestionar",
+      "reason": "Motivo (lo verá el usuario)",
+      "suspend": "Suspender cuenta",
+      "unsuspend": "Quitar suspensión",
+      "setLevel": "Nivel verificado",
+      "setLevelHint": "De 0 a 7. Sustituye el nivel actual.",
+      "saveLevel": "Guardar nivel",
+      "role": "Rol en PLAYNEX",
+      "noRole": "Ninguno",
+      "saveRole": "Guardar rol"
+    },
+    "reports": {
+      "title": "Incidencias",
+      "status": {
+        "open": "Abiertas",
+        "resolved": "Resueltas",
+        "dismissed": "Descartadas"
+      },
+      "empty": "No hay incidencias aquí.",
+      "view": "Ver",
+      "by": "Enviada por {name} ({email})",
+      "note": "Nota de resolución (opcional)",
+      "resolve": "Marcar como resuelta",
+      "dismiss": "Descartar",
+      "reopen": "Reabrir"
+    },
+    "activity": {
+      "help": "Cambios importantes registrados automáticamente: verificaciones, suspensiones, niveles, roles e incidencias.",
+      "when": "Cuándo",
+      "who": "Quién",
+      "what": "Qué",
+      "detail": "Detalle",
+      "system": "Sistema",
+      "empty": "Todavía no hay actividad."
+    }
   },
   "Status": {
     "pending": "Pendiente",
@@ -249,7 +317,9 @@
       "guestName": "Escribe un nombre (mínimo 2 letras).",
       "maxPlayers": "Elige el número de jugadores.",
       "pointsPerMatch": "Entre 8 y 64.",
-      "rounds": "Entre 1 y 31."
+      "rounds": "Entre 1 y 31.",
+      "message": "Cuéntalo con al menos 10 caracteres.",
+      "level": "Entre 0 y 7."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -315,7 +385,17 @@
       "americano_full": "No quedan plazas.",
       "invalid_score": "Los puntos no pueden pasar del total del partido.",
       "players_multiple_of_4": "Hacen falta 4, 8, 12… jugadores."
-    }
+    },
+    "admin": {
+      "not_yourself": "No puedes suspender tu propia cuenta.",
+      "last_super_admin": "Debe quedar al menos un superadministrador.",
+      "invalid_level": "El nivel debe estar entre 0 y 7.",
+      "forbidden": "Tu rol no permite esta acción."
+    },
+    "report": {
+      "too_many": "Has enviado demasiados avisos hoy. Inténtalo mañana."
+    },
+    "accountSuspended": "Tu cuenta está suspendida: no puedes hacer esta acción. Escríbenos si crees que es un error."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -332,7 +412,8 @@
     "drawGenerated": "Cuadro generado.",
     "knockoutFilled": "Clasificados colocados en la fase final.",
     "scheduled": "Horarios repartidos.",
-    "roundsGenerated": "Rondas generadas. ¡A jugar!"
+    "roundsGenerated": "Rondas generadas. ¡A jugar!",
+    "reportSent": "Aviso enviado. Gracias: lo revisaremos lo antes posible."
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -881,5 +962,26 @@
     "points": "Puntos",
     "matches": "Partidos",
     "tournaments": "Torneos"
+  },
+  "Report": {
+    "title": "Avisar de un problema",
+    "subtitle": "Sobre: {kind}. La administración de PLAYNEX lo revisará.",
+    "link": "Avisar de un problema",
+    "message": "¿Qué ha pasado?",
+    "messageHint": "Cuéntalo con detalle (mínimo 10 caracteres). No incluyas datos bancarios ni contraseñas.",
+    "send": "Enviar aviso",
+    "kinds": {
+      "player": "un jugador",
+      "club": "un club",
+      "match": "un partido",
+      "tournament": "un torneo",
+      "americano": "un americano",
+      "other": "otro tema"
+    }
+  },
+  "PlatformRoles": {
+    "super_admin": "Superadministrador",
+    "support": "Soporte",
+    "finance": "Finanzas"
   }
 }

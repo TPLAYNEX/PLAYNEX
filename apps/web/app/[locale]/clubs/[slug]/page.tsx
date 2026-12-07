@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { ReportLink } from "@/components/report-link";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
@@ -134,6 +135,9 @@ export default async function PublicClubPage({ params }: Props) {
         <Link href={`/clubs/${org.slug}/book`} className={buttonClass.brand}>
           {t("bookButton")}
         </Link>
+      </div>
+      <div className="mt-8">
+        <ReportLink kind="club" targetId={org.id} />
       </div>
     </main>
   );

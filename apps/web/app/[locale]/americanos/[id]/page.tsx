@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { removeAmericanoPlayer, setAmericanoStatus } from "@/app/actions/americanos";
 import { AmericanoButton, AmericanoScoreForm, GuestForm } from "@/components/americano-forms";
+import { ReportLink } from "@/components/report-link";
 import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { AmericanoView } from "@/lib/americanos";
@@ -164,6 +165,9 @@ export default async function AmericanoPage({ params }: { params: Promise<{ loca
           </button>
         </form>
       ) : null}
+      <div className="mt-8">
+        <ReportLink kind="americano" targetId={a.id} />
+      </div>
     </main>
   );
 }
