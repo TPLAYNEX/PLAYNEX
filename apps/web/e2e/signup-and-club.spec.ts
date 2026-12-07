@@ -361,9 +361,13 @@ test("partido abierto: se completa, se anota el resultado y el nivel cambia", as
 test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con los resultados", async ({ page }) => {
   const admin = adminClient();
   const date = bookingDate();
-  const [ines, jon, kai, leo, mia, noa, oto] = await Promise.all(
-    ["Ines", "Jon", "Kai", "Leo", "Mia", "Noa", "Oto"].map((n) => createPlayer(admin, n, 3)),
-  );
+  const ines = await createPlayer(admin, "Ines", 3);
+  const jon = await createPlayer(admin, "Jon", 3);
+  const kai = await createPlayer(admin, "Kai", 3);
+  const leo = await createPlayer(admin, "Leo", 3);
+  const mia = await createPlayer(admin, "Mia", 3);
+  const noa = await createPlayer(admin, "Noa", 3);
+  const oto = await createPlayer(admin, "Oto", 3);
 
   // El club crea el torneo, una categoría de eliminatoria directa y lo publica
   await login(page, email);
