@@ -603,6 +603,16 @@
       "cancelled": "Cancelaciones",
       "upcoming": "Reservas próximas",
       "byHour": "Reservas por hora de inicio"
+    },
+    "payments": {
+      "title": "Pagos online",
+      "platformOff": "Los pagos online todavía no están activos en PLAYNEX. Mientras tanto, los jugadores pagan en el club. Te avisaremos cuando puedas cobrar las reservas por adelantado.",
+      "connectHelp": "Conecta una cuenta de Stripe para cobrar reservas e inscripciones por adelantado. El dinero llega directamente a tu cuenta.",
+      "connect": "Conectar con Stripe",
+      "on": "Cobro online activo: los jugadores pagan al reservar.",
+      "connectedOff": "Cuenta de Stripe conectada. El cobro online está desactivado.",
+      "enable": "Activar cobro online",
+      "disable": "Desactivar cobro online"
     }
   },
   "PublicClub": {

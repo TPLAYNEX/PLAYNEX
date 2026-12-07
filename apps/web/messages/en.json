@@ -603,6 +603,16 @@
       "cancelled": "Cancellations",
       "upcoming": "Upcoming bookings",
       "byHour": "Bookings by start time"
+    },
+    "payments": {
+      "title": "Online payments",
+      "platformOff": "Online payments aren't active on PLAYNEX yet. Meanwhile, players pay at the club. We'll let you know when you can charge bookings in advance.",
+      "connectHelp": "Connect a Stripe account to charge bookings and entry fees in advance. Money goes straight to your account.",
+      "connect": "Connect with Stripe",
+      "on": "Online payment on: players pay when booking.",
+      "connectedOff": "Stripe account connected. Online payment is off.",
+      "enable": "Turn on online payment",
+      "disable": "Turn off online payment"
     }
   },
   "PublicClub": {

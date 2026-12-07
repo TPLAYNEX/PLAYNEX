@@ -9,3 +9,4 @@ export * from "./clubs/availability";
 export * from "./matches/level";
 export * from "./competitions/tournament";
 export * from "./competitions/americano";
+export * from "./payments/payments";

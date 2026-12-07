@@ -522,6 +522,15 @@ test("administración: métricas, incidencias y suspensión de cuentas", async (
   await logout(page);
 });
 
+test("pagos online: preparados pero apagados", async ({ page }) => {
+  const res = await page.request.post("/api/payments/webhook", { data: "{}" });
+  expect(res.status()).toBe(503);
+  await login(page, email);
+  await page.goto(`/es/club/${clubSlug}/settings`);
+  await expect(page.getByTestId("online-payments")).toContainText("todavía no están activos");
+  await logout(page);
+});
+
 test("las páginas privadas piden iniciar sesión y vuelven después", async ({ page }) => {
   await page.goto("/es/clubs/new");
   await expect(page).toHaveURL(/\/es\/login\?next=%2Fes%2Fclubs%2Fnew$/);

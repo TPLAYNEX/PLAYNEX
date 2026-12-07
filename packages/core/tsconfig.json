@@ -1,4 +1,8 @@
 {
   "extends": "@playnex/config/tsconfig/base.json",
+  "compilerOptions": {
+    // Web Crypto (crypto.subtle) y TextEncoder: existen en Node 20+, navegadores y Cloudflare Workers
+    "lib": ["ES2022", "DOM"]
+  },
   "include": ["src"]
 }
