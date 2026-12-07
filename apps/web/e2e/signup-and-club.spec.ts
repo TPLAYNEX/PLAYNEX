@@ -478,8 +478,9 @@ test("administración: métricas, incidencias y suspensión de cuentas", async (
   await login(page, email);
 
   // Carla avisa de un problema con Dani desde su ficha
-  await page.goto("/es/rankings");
-  await page.getByTestId("ranking-table").getByRole("link", { name: "Dani" }).click();
+  const { data: list } = await adminClient().auth.admin.listUsers({ perPage: 1000 });
+  const daniId = list.users.find((u) => u.email === daniEmail)!.id;
+  await page.goto(`/es/players/${daniId}`);
   await page.getByRole("link", { name: "Avisar de un problema" }).click();
   await page.getByLabel("¿Qué ha pasado?").fill("No se presentó al partido del sábado.");
   await page.getByRole("button", { name: "Enviar aviso" }).click();
