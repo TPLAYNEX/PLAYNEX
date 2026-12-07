@@ -2,6 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
 
+// Se genera en cada petición: así incluye los clubes y torneos nuevos.
+export const dynamic = "force-dynamic";
+
 /** Mapa del sitio para buscadores: páginas públicas, clubes y torneos, en cada idioma. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "https://playnex.tplaynex.workers.dev";
