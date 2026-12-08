@@ -27,10 +27,14 @@ jobs:
           curl -s -G "https://api.supabase.com/v1/projects/$ref/analytics/endpoints/logs.all" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             --data-urlencode "sql=$sql" --data-urlencode "iso_timestamp_start=$start" \
-            | jq -r '.result[]? | "\(.timestamp)  \(.error_severity)  \(.event_message)"' | head -40
+            > /tmp/pg.json
+          jq -r '.error // empty' /tmp/pg.json
+          jq -r '.result[]? | "\(.timestamp)  \(.error_severity)  \(.event_message)"' /tmp/pg.json | head -40
           echo "--- API (PostgREST) con estado 4xx/5xx ---"
           sql2="select timestamp, event_message from edge_logs cross join unnest(metadata) as m cross join unnest(m.response) as r where r.status_code >= 400 order by timestamp desc limit 30"
           curl -s -G "https://api.supabase.com/v1/projects/$ref/analytics/endpoints/logs.all" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             --data-urlencode "sql=$sql2" --data-urlencode "iso_timestamp_start=$start" \
-            | jq -r '.result[]? | "\(.timestamp)  \(.event_message)"' | head -30
+            > /tmp/edge.json
+          jq -r '.error // empty' /tmp/edge.json
+          jq -r '.result[]? | "\(.timestamp)  \(.event_message)"' /tmp/edge.json | head -30
