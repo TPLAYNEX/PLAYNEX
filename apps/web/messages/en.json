@@ -419,7 +419,8 @@
       "invalid_config": "The configuration isn't valid (see the detail)."
     },
     "vision_not_a_coach": "That account isn't a coach or club.",
-    "vision_coach_not_found": "There's no PLAYNEX account with that email."
+    "vision_coach_not_found": "There's no PLAYNEX account with that email.",
+    "vision_player_not_found": "There's no PLAYNEX account with that email."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -437,7 +438,8 @@
     "knockoutFilled": "Qualifiers placed in the final stage.",
     "scheduled": "Schedule built.",
     "roundsGenerated": "Rounds generated. Let's play!",
-    "reportSent": "Report sent. Thanks: we'll review it as soon as possible."
+    "reportSent": "Report sent. Thanks: we'll review it as soon as possible.",
+    "vision_invited": "Invitation sent. The player will see it on their Vision page."
   },
   "NotFound": {
     "title": "Page not found",
@@ -1114,7 +1116,8 @@
         "forbidden": "You don't have permission for this.",
         "vision_consent_others": "Confirm you have permission from the people in the video.",
         "vision_no_methodology": "The methodology isn't available right now.",
-        "vision_stroke_required": "Choose which stroke it is before saving."
+        "vision_stroke_required": "Choose which stroke it is before saving.",
+        "sideRequired": "The side take is required."
       },
       "stroke": "Stroke to analyse",
       "strokeHint": "If you don't know, leave it blank: after reading the video we'll tell you what it looks like.",
@@ -1149,7 +1152,14 @@
       "saveQuestion": "What should we do with this analysis?",
       "saveGlobal": "Add to global analysis",
       "saveDraft": "Save as draft",
-      "saveHelp": "Drafts are saved but don't count in your global evaluation or change your plan. You can change it later."
+      "saveHelp": "Drafts are saved but don't count in your global evaluation or change your plan. You can change it later.",
+      "takesNotice": "The side take is required; back and front are optional. The more complete the content (more takes of the same stroke), the more reliable the analysis.",
+      "analyzeStroke": "Analyse the stroke ({n, plural, one {# take} other {# takes}})",
+      "sideFirst": "Upload the side take first to analyse.",
+      "analyzingTake": "Analysing the {view} take ({n} of {of}): {p} %",
+      "resultsTitle": "Analysis result",
+      "takeSummary": "{seconds} seconds analysed, {hits, plural, =0 {no strokes found} one {# stroke found} other {# strokes found}}.",
+      "removeVideo": "Remove video"
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1370,9 +1380,14 @@
       "viewBack": "Back",
       "rotate": "Rotate",
       "stop": "Stop",
-      "howToImprove": "How to improve it"
+      "howToImprove": "How to improve it",
+      "customByCoach": "This stroke is analysed with your coach's personal methodology.",
+      "videoGeneral": "Overall video evaluation",
+      "videoSummary": "{seconds} seconds analysed · {hits, plural, =0 {no strokes found} one {# stroke found} other {# strokes found}} · player visible {visible} % of the time. The biomechanical position is the average of all strokes.",
+      "timelineLabel": "Second by second",
+      "timelineLegend": "Each bar is one second (height = how visible the player is); the dot marks a stroke."
     },
-    "learnToday": "Want to learn today?",
+    "learnToday": "What do you want to learn today?",
     "myPlayers": "My players",
     "generalMethodology": "General methodology",
     "personalMethodology": "My personal methodology",
@@ -1396,16 +1411,12 @@
       "notAnalyzed": "Not analysed yet:"
     },
     "learn": {
-      "title": "Want to learn today?",
+      "title": "What do you want to learn today?",
       "subtitle": "Ask anything about technique, your strokes or your analysis. Answers come from the PLAYNEX methodology memory and your own data.",
       "label": "Your question",
       "placeholder": "For example: how do I improve knee bend when playing off the back wall?",
       "ask": "Ask",
       "searching": "Searching…",
-      "suggest1": "How do I hit a bandeja?",
-      "suggest2": "What does “estimated” mean?",
-      "suggest3": "How do I improve knee bend in defence?",
-      "suggest4": "How should I record the video?",
       "honesty": "For now answers are looked up in the memory (no generative AI). If something isn't there, your question is saved so the coaching team can add it.",
       "youAsked": "You asked:",
       "yourData": "Your data on this",
@@ -1430,28 +1441,26 @@
       "remove": "Remove"
     },
     "coach": {
-      "title": "My players",
-      "subtitle": "Upload a personal methodology for each linked player.",
-      "notCoach": "This section is for coach or club accounts.",
-      "items": "{n, plural, =0 {no methodology} one {# item} other {# items}}",
-      "existing": "Uploaded methodology",
-      "none": "Nothing uploaded yet.",
-      "delete": "Delete",
-      "file": "File",
-      "unlink": "Stop coaching this player",
-      "new": "Add methodology",
-      "noPlayers": "No players yet. Each player links you from “My Vision profile” with your email.",
-      "titleField": "Title",
-      "bodyField": "Explanation",
-      "fileField": "File (optional)",
-      "fileHint": "PDF, image or video (max 50 MB)",
-      "add": "Add",
-      "saving": "Saving…",
-      "saved": "Saved.",
-      "failed": "Couldn't save.",
-      "titleRequired": "Add a title.",
-      "badFile": "That file type isn't allowed.",
-      "uploadFailed": "Couldn't upload the file."
+      "title": "Coach area",
+      "subtitle": "Invite your players and personalise their methodology stroke by stroke. Strokes you don't change are analysed with the base methodology.",
+      "notCoach": "The coach area is only for coach or club accounts.",
+      "invite": "Invite player",
+      "inviteEmail": "Player's email",
+      "inviteHint": "The player has to accept the invitation from their Vision page.",
+      "players": "My players",
+      "pending": "Pending",
+      "noPlayers": "You haven't invited any players yet.",
+      "methodologyOf": "{name}'s methodology",
+      "methodologyHelp": "Open a stroke and change its key points or biomechanical position. Only the strokes you save here stop using the base methodology.",
+      "customCount": "{n, plural, =0 {all base} one {# personalised} other {# personalised}}",
+      "custom": "Personalised",
+      "base": "Base",
+      "keyPoints": "Key points (steps)",
+      "positions": "Biomechanical position",
+      "saveStroke": "Save personalisation",
+      "backToBase": "Back to base methodology",
+      "pickPlayer": "Choose a player to personalise their methodology.",
+      "noActive": "Once a player accepts your invitation, you can personalise their methodology here."
     },
     "memory": {
       "title": "Methodology memory",
@@ -1482,6 +1491,12 @@
       "body": "Text",
       "save": "Save article",
       "create": "Create article"
-    }
+    },
+    "coachArea": "Coach area",
+    "inviteFrom": "{name} wants to be your coach on PLAYNEX Vision and personalise your methodology.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "yourCoach": "Your coach: {name}",
+    "unlinkCoach": "Unlink"
   }
 }

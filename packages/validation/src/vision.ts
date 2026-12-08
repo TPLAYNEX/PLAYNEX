@@ -131,3 +131,23 @@ export const playerMethodologySchema = z.object({
   title: z.string().trim().min(2).max(160),
   body: z.string().trim().max(20000),
 });
+
+/** Metodología personalizada de un golpe para un jugador (puntos clave y posición). */
+export const playerStrokeGuideSchema = z.object({
+  playerId: z.string().uuid(),
+  stroke: z.enum(STROKES),
+  steps: z.array(z.object({ title: z.string().trim().min(2).max(80), detail: z.string().trim().max(400) })).min(1).max(15),
+  positions: z
+    .array(
+      z.object({
+        phase: z.string().trim().min(2).max(40),
+        cue: z.string().trim().min(2).max(200),
+        metric: z.string().regex(/^contact_[a-z_]{2,40}$/).optional(),
+        min: z.number().finite().optional(),
+        max: z.number().finite().optional(),
+        topic: z.string().regex(/^[a-z0-9_-]{2,80}$/).optional(),
+      }),
+    )
+    .max(20)
+    .refine((ps) => ps.every((p) => p.min === undefined || p.max === undefined || p.min <= p.max), { message: "range" }),
+});

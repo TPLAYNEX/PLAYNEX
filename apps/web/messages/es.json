@@ -419,7 +419,8 @@
       "invalid_config": "La configuración no es válida (ver el detalle)."
     },
     "vision_not_a_coach": "Esa cuenta no es de entrenador ni de club.",
-    "vision_coach_not_found": "No hay ninguna cuenta de PLAYNEX con ese email."
+    "vision_coach_not_found": "No hay ninguna cuenta de PLAYNEX con ese email.",
+    "vision_player_not_found": "No hay ninguna cuenta de PLAYNEX con ese email."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -437,7 +438,8 @@
     "knockoutFilled": "Clasificados colocados en la fase final.",
     "scheduled": "Horarios repartidos.",
     "roundsGenerated": "Rondas generadas. ¡A jugar!",
-    "reportSent": "Aviso enviado. Gracias: lo revisaremos lo antes posible."
+    "reportSent": "Aviso enviado. Gracias: lo revisaremos lo antes posible.",
+    "vision_invited": "Invitación enviada. El jugador la verá en su página de Vision."
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -1114,7 +1116,8 @@
         "forbidden": "No tienes permiso para esto.",
         "vision_consent_others": "Confirma que tienes permiso de las personas que aparecen.",
         "vision_no_methodology": "La metodología no está disponible ahora mismo.",
-        "vision_stroke_required": "Elige qué golpe es antes de guardar."
+        "vision_stroke_required": "Elige qué golpe es antes de guardar.",
+        "sideRequired": "La toma de lado es obligatoria."
       },
       "stroke": "Golpe que vas a analizar",
       "strokeHint": "Si no lo sabes, déjalo en blanco: al leer el vídeo te diremos cuál parece.",
@@ -1149,7 +1152,14 @@
       "saveQuestion": "¿Qué hago con este análisis?",
       "saveGlobal": "Añadir al análisis global",
       "saveDraft": "Guardar como borrador",
-      "saveHelp": "En borrador se guarda, pero no cuenta en tu evaluación global ni cambia tu plan. Lo puedes cambiar después."
+      "saveHelp": "En borrador se guarda, pero no cuenta en tu evaluación global ni cambia tu plan. Lo puedes cambiar después.",
+      "takesNotice": "La toma de lado es obligatoria; de espaldas y de frente son opcionales. Cuanto más completo sea el contenido (más tomas del mismo golpe), más fiables son los resultados del análisis.",
+      "analyzeStroke": "Analizar el golpe ({n, plural, one {# toma} other {# tomas}})",
+      "sideFirst": "Sube primero la toma de lado para poder analizar.",
+      "analyzingTake": "Analizando la toma {view} ({n} de {of}): {p} %",
+      "resultsTitle": "Resultado del análisis",
+      "takeSummary": "{seconds} segundos analizados, {hits, plural, =0 {ningún golpe encontrado} one {# golpe encontrado} other {# golpes encontrados}}.",
+      "removeVideo": "Quitar vídeo"
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1370,9 +1380,14 @@
       "viewBack": "De espaldas",
       "rotate": "Girar",
       "stop": "Parar",
-      "howToImprove": "Cómo mejorarlo"
+      "howToImprove": "Cómo mejorarlo",
+      "customByCoach": "Este golpe se analiza con la metodología personalizada de tu entrenador.",
+      "videoGeneral": "Evaluación general del vídeo",
+      "videoSummary": "{seconds} segundos analizados · {hits, plural, =0 {ningún golpe encontrado} one {# golpe encontrado} other {# golpes encontrados}} · jugador visible el {visible} % del tiempo. La posición biomecánica es la media de todos los golpes.",
+      "timelineLabel": "Segundo a segundo",
+      "timelineLegend": "Cada barra es un segundo (altura = cuánto se ve al jugador); el punto marca un golpe."
     },
-    "learnToday": "¿Quieres aprender hoy?",
+    "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",
     "generalMethodology": "Metodología general",
     "personalMethodology": "Mi metodología personalizada",
@@ -1396,16 +1411,12 @@
       "notAnalyzed": "Sin analizar todavía:"
     },
     "learn": {
-      "title": "¿Quieres aprender hoy?",
+      "title": "¿Qué quieres aprender hoy?",
       "subtitle": "Pregunta lo que quieras sobre técnica, tus golpes o tu análisis. Las respuestas salen de la memoria de metodología PLAYNEX y de tus propios datos.",
       "label": "Tu pregunta",
       "placeholder": "Por ejemplo: ¿cómo mejoro la flexión de piernas en la salida de pared?",
       "ask": "Preguntar",
       "searching": "Buscando…",
-      "suggest1": "¿Cómo hago una bandeja?",
-      "suggest2": "¿Qué significa «estimado»?",
-      "suggest3": "¿Cómo mejoro la flexión de piernas en defensa?",
-      "suggest4": "¿Cómo grabo bien el vídeo?",
       "honesty": "Por ahora las respuestas se buscan en la memoria (sin inteligencia artificial generativa). Si algo no está, tu pregunta queda guardada para que el equipo técnico la añada.",
       "youAsked": "Has preguntado:",
       "yourData": "Tus datos sobre esto",
@@ -1430,28 +1441,26 @@
       "remove": "Quitar"
     },
     "coach": {
-      "title": "Mis jugadores",
-      "subtitle": "Sube la metodología personalizada de cada jugador vinculado.",
-      "notCoach": "Esta sección es para cuentas de entrenador o club.",
-      "items": "{n, plural, =0 {sin metodología} one {# elemento} other {# elementos}}",
-      "existing": "Metodología subida",
-      "none": "Todavía no le has subido nada.",
-      "delete": "Borrar",
-      "file": "Archivo",
-      "unlink": "Dejar de entrenar a este jugador",
-      "new": "Añadir metodología",
-      "noPlayers": "Todavía no tienes jugadores. Cada jugador te vincula desde «Mi perfil Vision» con tu email.",
-      "titleField": "Título",
-      "bodyField": "Explicación",
-      "fileField": "Archivo (opcional)",
-      "fileHint": "PDF, imagen o vídeo (máx. 50 MB)",
-      "add": "Añadir",
-      "saving": "Guardando…",
-      "saved": "Guardado.",
-      "failed": "No se ha podido guardar.",
-      "titleRequired": "Pon un título.",
-      "badFile": "Ese tipo de archivo no se admite.",
-      "uploadFailed": "No se ha podido subir el archivo."
+      "title": "Área entrenador",
+      "subtitle": "Invita a tus jugadores y personaliza su metodología golpe a golpe. Los golpes que no cambies se analizan con la metodología base.",
+      "notCoach": "El Área entrenador es solo para cuentas de entrenador o club.",
+      "invite": "Invitar jugador",
+      "inviteEmail": "Email del jugador",
+      "inviteHint": "El jugador tiene que aceptar la invitación desde su página de Vision.",
+      "players": "Mis jugadores",
+      "pending": "Pendiente de aceptar",
+      "noPlayers": "Todavía no has invitado a ningún jugador.",
+      "methodologyOf": "Metodología de {name}",
+      "methodologyHelp": "Abre un golpe y cambia sus puntos clave o su posición biomecánica. Solo los golpes que guardes aquí dejan de usar la metodología base.",
+      "customCount": "{n, plural, =0 {todo en base} one {# personalizado} other {# personalizados}}",
+      "custom": "Personalizado",
+      "base": "Base",
+      "keyPoints": "Puntos clave (pasos)",
+      "positions": "Posición biomecánica",
+      "saveStroke": "Guardar personalización",
+      "backToBase": "Volver a la metodología base",
+      "pickPlayer": "Elige un jugador para personalizar su metodología.",
+      "noActive": "Cuando un jugador acepte tu invitación, podrás personalizar aquí su metodología."
     },
     "memory": {
       "title": "Memoria de metodología",
@@ -1482,6 +1491,12 @@
       "body": "Texto",
       "save": "Guardar artículo",
       "create": "Crear artículo"
-    }
+    },
+    "coachArea": "Área entrenador",
+    "inviteFrom": "{name} quiere ser tu entrenador en PLAYNEX Vision y personalizar tu metodología.",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "yourCoach": "Tu entrenador: {name}",
+    "unlinkCoach": "Desvincular"
   }
 }

@@ -274,3 +274,80 @@ export function frameAt(frames: PoseFrame[], t: number): PoseFrame | null {
   for (const f of frames) if (f.lm && (!best || Math.abs(f.t - t) < Math.abs(best.t - t))) best = f;
   return best;
 }
+
+/**
+ * Todos los golpes del vídeo: picos de velocidad de la muñeca que golpea (al menos la mitad del pico
+ * máximo y 2 largos de tronco por segundo), separados al menos 0,8 s.
+ */
+export function findContacts(frames: PoseFrame[], width: number, height: number): Contact[] {
+  const best = findContact(frames, width, height);
+  if (!best || best.peakSpeed < 2) return best ? [best] : [];
+  const w = best.arm === "left" ? LM.lWrist : LM.rWrist;
+  const usable = frames
+    .map((f, index) => ({ f: f as Full, index }))
+    .filter(({ f }) => f.lm && vis(f, ...BODY) >= MIN_VIS && vis(f, w) >= MIN_VIS);
+  const speeds: Contact[] = [];
+  for (let k = 1; k < usable.length; k++) {
+    const a = usable[k - 1]!;
+    const c = usable[k]!;
+    const dt = c.f.t - a.f.t;
+    if (dt <= 0 || dt > 0.3) continue;
+    const torso = dist(mid(px(c.f, LM.lShoulder, width, height), px(c.f, LM.rShoulder, width, height)), mid(px(c.f, LM.lHip, width, height), px(c.f, LM.rHip, width, height)));
+    if (!(torso > 0)) continue;
+    speeds.push({ index: c.index, t: c.f.t, arm: best.arm, peakSpeed: round(dist(px(a.f, w, width, height), px(c.f, w, width, height)) / dt / torso, 2) });
+  }
+  const threshold = Math.max(2, best.peakSpeed / 2);
+  const out: Contact[] = [];
+  for (const s of [...speeds].sort((a, b) => b.peakSpeed - a.peakSpeed)) {
+    if (s.peakSpeed < threshold) break;
+    if (out.every((o) => Math.abs(o.t - s.t) >= 0.8)) out.push(s);
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+/**
+ * Posición en el impacto de TODOS los golpes del vídeo: la media de cada medida
+ * (cada golpe cuenta igual). Si solo hay uno, es la de ese golpe.
+ */
+export function contactMetricsAll(frames: PoseFrame[], contacts: Contact[], opts: { width: number; height: number; view: CameraView }): Metric[] {
+  if (contacts.length <= 1) return contactMetrics(frames, contacts[0] ?? null, opts);
+  const per = contacts.map((c) => contactMetrics(frames, c, opts));
+  return per[0]!.map((first) => {
+    const all = per.map((ms) => ms.find((m) => m.code === first.code)).filter((m): m is Metric => Boolean(m && m.value !== null));
+    if (!all.length) return first;
+    return {
+      ...first,
+      value: round(mean(all.map((m) => m.value!)), 2),
+      kind: all.some((m) => m.kind === "measured") ? "measured" : "estimated",
+      confidence: round(mean(all.map((m) => m.confidence)), 3),
+      frames: all.length,
+      note: `Media de ${all.length} golpes${first.note ? `. ${first.note}` : ""}`,
+    };
+  });
+}
+
+/** Un segundo del vídeo: cuánto se ve al jugador, cuántos golpes hay y cuánto flexiona. */
+export type SecondSummary = { s: number; visible: number; hits: number; knee: number | null };
+
+/** Análisis segundo a segundo de todo el vídeo. */
+export function timeline(frames: PoseFrame[], contacts: Contact[], width: number, height: number): SecondSummary[] {
+  const last = frames.length ? Math.floor(frames[frames.length - 1]!.t) : -1;
+  const out: SecondSummary[] = [];
+  for (let s = 0; s <= last; s++) {
+    const fs = frames.filter((f) => f.t >= s && f.t < s + 1);
+    const seen = fs.filter((f) => f.lm && vis(f as Full, ...BODY) >= MIN_VIS) as Full[];
+    const knees = seen
+      .filter((f) => vis(f, LM.lHip, LM.lKnee, LM.lAnkle, LM.rHip, LM.rKnee, LM.rAnkle) >= MIN_VIS)
+      .map((f) => {
+        const P = (i: number) => px(f, i, width, height);
+        return Math.max(180 - angleAt(P(LM.lHip), P(LM.lKnee), P(LM.lAnkle)), 180 - angleAt(P(LM.rHip), P(LM.rKnee), P(LM.rAnkle)));
+      });
+    out.push({
+      s,
+      visible: fs.length ? round(seen.length / fs.length, 2) : 0,
+      hits: contacts.filter((c) => c.t >= s && c.t < s + 1).length,
+      knee: knees.length ? round(mean(knees), 1) : null,
+    });
+  }
+  return out;
+}

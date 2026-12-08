@@ -4,7 +4,7 @@ import { STROKES } from "@playnex/validation";
 import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState } from "react";
 import type { StrokeGuide } from "@playnex/core";
-import { addCoach, addLabel, completeSession, createMethodologyVersion, saveExercise, saveKnowledge, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
+import { addCoach, addLabel, completeSession, createMethodologyVersion, invitePlayer, saveExercise, saveKnowledge, savePlayerStrokeGuide, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
 import { FormMessage, useFieldError } from "@/components/form-errors";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, Field, Input, Select, Textarea } from "@/components/ui";
@@ -392,6 +392,54 @@ export function KnowledgeForm({
       </Field>
       <div>
         <SubmitButton>{article ? t("save") : t("create")}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** El entrenador invita a un jugador por email. */
+export function InvitePlayerForm() {
+  const t = useTranslations("Vision.coach");
+  const [state, action] = useActionState(invitePlayer, initialFormState);
+  const err = useFieldError(state);
+  return (
+    <form action={action} className="grid gap-3" noValidate>
+      <FormMessage state={state} />
+      <Field label={t("inviteEmail")} htmlFor="invite-email" error={err("email")} hint={t("inviteHint")}>
+        <Input id="invite-email" name="email" type="email" autoComplete="off" defaultValue={state.values?.email ?? ""} />
+      </Field>
+      <div>
+        <SubmitButton>{t("invite")}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Puntos clave y posición de un golpe para un jugador (parte de la base o de lo ya personalizado). */
+export function PlayerStrokeGuideForm({ playerId, guide }: { playerId: string; guide: Pick<StrokeGuide, "stroke" | "steps" | "positions"> }) {
+  const t = useTranslations("Vision.coach");
+  const ta = useTranslations("Vision.admin");
+  const [state, action] = useActionState(savePlayerStrokeGuide, initialFormState);
+  const err = useFieldError(state);
+  const v = state.values ?? {};
+  const stepsText = guide.steps.map((s) => (s.detail ? `${s.title} | ${s.detail}` : s.title)).join("\n");
+  const posText = guide.positions
+    .map((p) => [p.phase, p.cue, p.metric ?? "", p.min ?? "", p.max ?? "", p.topic ?? ""].join(" | ").replace(/( \| )+$/, ""))
+    .join("\n");
+  const id = `pg-${playerId}-${guide.stroke}`;
+  return (
+    <form action={action} className="grid gap-3" noValidate>
+      <FormMessage state={state} />
+      <input type="hidden" name="playerId" value={playerId} />
+      <input type="hidden" name="stroke" value={guide.stroke} />
+      <Field label={t("keyPoints")} htmlFor={`${id}-steps`} error={err("steps")} hint={ta("guideStepsHint")}>
+        <Textarea id={`${id}-steps`} name="steps" rows={7} defaultValue={v.steps ?? stepsText} />
+      </Field>
+      <Field label={t("positions")} htmlFor={`${id}-pos`} error={err("positions")} hint={ta("guidePositionsHint")}>
+        <Textarea id={`${id}-pos`} name="positions" rows={6} defaultValue={v.positions ?? posText} />
+      </Field>
+      <div>
+        <SubmitButton>{t("saveStroke")}</SubmitButton>
       </div>
     </form>
   );

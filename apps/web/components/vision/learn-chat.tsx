@@ -6,8 +6,6 @@ import { askVision, type LearnAnswer } from "@/app/actions/vision";
 import { buttonClass, Textarea } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 
-const SUGGESTIONS = ["suggest1", "suggest2", "suggest3", "suggest4"] as const;
-
 /** «¿Quieres aprender hoy?»: preguntas respondidas con la memoria de metodología y tus datos. */
 export function LearnChat({ recent }: { recent: string[] }) {
   const t = useTranslations("Vision.learn");
@@ -44,11 +42,6 @@ export function LearnChat({ recent }: { recent: string[] }) {
           <button type="submit" className={buttonClass.primary} disabled={pending || question.trim().length < 2}>
             {pending ? t("searching") : t("ask")}
           </button>
-          {SUGGESTIONS.map((k) => (
-            <button key={k} type="button" className="rounded-full bg-mist px-3 py-1 text-xs font-semibold hover:bg-mist/70" onClick={() => ask(t(k))} disabled={pending}>
-              {t(k)}
-            </button>
-          ))}
         </div>
         <p className="text-xs text-muted">{t("honesty")}</p>
       </form>

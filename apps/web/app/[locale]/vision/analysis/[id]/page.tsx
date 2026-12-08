@@ -25,7 +25,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, pose3d, contact_t, vision_videos(id, title, camera_view, kind, storage_path, stroke, stroke_source, stroke_confidence, take_group, in_global, width, height)")
+    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, pose3d, contact_t, timeline, hits, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, stroke_source, stroke_confidence, take_group, in_global, width, height)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
@@ -36,13 +36,18 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   const metrics = (metricsData ?? []) as StoredMetric[];
   const ev = evalData as StoredEvaluation | null;
   const video = analysis.vision_videos as unknown as {
-    id: string; title: string | null; camera_view: string; kind: string; storage_path: string | null;
+    id: string; user_id: string; title: string | null; camera_view: string; kind: string; storage_path: string | null;
     stroke: string | null; stroke_source: "user" | "detected" | "corrected" | null; stroke_confidence: number | null;
     take_group: string | null; in_global: boolean; width: number | null; height: number | null;
   };
 
   // Golpe: guía, otras tomas del mismo golpe y posición en el impacto
-  const guide = video.stroke ? (await strokeGuides(supabase)).find((g) => g.stroke === video.stroke) : undefined;
+  const baseGuide = video.stroke ? (await strokeGuides(supabase)).find((g) => g.stroke === video.stroke) : undefined;
+  // Si el entrenador ha personalizado este golpe para el jugador, se analiza con su versión
+  const { data: custom } = video.stroke
+    ? await supabase.from("vision_player_stroke_guides").select("steps, positions").eq("player_id", video.user_id).eq("stroke", video.stroke).maybeSingle()
+    : { data: null };
+  const guide = baseGuide && custom ? { ...baseGuide, steps: custom.steps as typeof baseGuide.steps, positions: custom.positions as typeof baseGuide.positions } : baseGuide;
   type TakeRow = { id: string; camera_view: string; take_primary: boolean; vision_analyses: { id: string }[] };
   let takes: TakeRow[] = [];
   if (video.take_group) {
@@ -78,6 +83,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       skeleton = { points: f.lm, aspect: w / h, arm: findContact(frames, w, h)?.arm ?? null, world };
     }
   }
+  const seconds = (Array.isArray(analysis.timeline) ? analysis.timeline : []) as { s: number; visible: number; hits: number; knee: number | null }[];
   const quality = analysis.quality as { usable?: boolean; problems?: string[] };
   // Avisos informativos (ya no hay duración ni calidad mínimas)
   const notices = (quality.problems ?? []).filter((p) => p !== "too_short");
@@ -101,6 +107,24 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       <div className="mt-4">
         <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
       </div>
+
+      {seconds.length ? (
+        <Card className="mt-6" data-testid="vision-timeline">
+          <h2 className="font-bold">{tg("videoGeneral")}</h2>
+          <p className="mt-1 text-sm text-muted">
+            {tg("videoSummary", { seconds: seconds.length, hits: analysis.hits ?? 0, visible: Math.round((seconds.reduce((a, x) => a + x.visible, 0) / seconds.length) * 100) })}
+          </p>
+          <div className="mt-4 flex h-24 items-end gap-px overflow-x-auto" role="img" aria-label={tg("timelineLabel")}>
+            {seconds.map((x) => (
+              <div key={x.s} className="flex min-w-[6px] flex-1 flex-col items-center justify-end" title={`${x.s}s · ${Math.round(x.visible * 100)} %${x.hits ? ` · ${x.hits}` : ""}`}>
+                {x.hits ? <span className="mb-0.5 h-2 w-2 rounded-full bg-brand" /> : null}
+                <div className="w-full rounded-t bg-petrol/70" style={{ height: `${Math.max(2, x.visible * 80)}px` }} />
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted">{tg("timelineLegend")}</p>
+        </Card>
+      ) : null}
 
       {video.stroke ? (
         <Card className="mt-6">
@@ -131,6 +155,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
               )}
             </p>
           ) : null}
+          {custom ? <p className="mt-2 rounded-xl bg-brand/15 p-2 text-xs font-semibold">{tg("customByCoach")}</p> : null}
           {guide ? (
             <div className="mt-4">
               <StrokeGuidePanel steps={guide.steps} checks={checks} skeleton={skeleton} draft={guide.status === "draft"} />

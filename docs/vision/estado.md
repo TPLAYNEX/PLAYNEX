@@ -75,3 +75,17 @@
   Cuando se activen los pagos, se exigirá la suscripción de entrenador/club (`platform_settings.vision_coach_plan`).
 - **Posición en 3D** en el impacto (coordenadas en metros de MediaPipe), girable. Análisis antiguos: 2D.
 - Se quitó el nombre de la metodología de la evaluación general del informe.
+
+## Área entrenador y análisis por tomas (diciembre 2026)
+
+- **Nuevo análisis**: se suben varias tomas del mismo golpe (de lado **obligatoria**; de espaldas y de
+  frente opcionales) y un único botón «Analizar el golpe» las analiza todas. Aviso: cuanto más completo,
+  más fiable. Se quitó «Desde dónde se grabó».
+- **Vídeo completo, segundo a segundo**: 10 fotogramas por segundo durante todo el vídeo (hasta 5 min).
+  Se encuentran **todos los golpes** (`findContacts`), la posición biomecánica es la **media** de todos
+  (`contactMetricsAll`) y se guarda la línea de tiempo por segundo (`timeline`) con la evaluación general.
+- **Área entrenador** (`/vision/coach`, solo entrenadores/clubes): invita al jugador por email; el jugador
+  acepta en su página de Vision. Personaliza **golpe a golpe** los puntos clave y la posición biomecánica
+  (`vision_player_stroke_guides`). Los golpes no personalizados siguen la metodología base.
+- Se quitaron los desplegables de metodología general/personalizada y el apartado de entrenador del perfil.
+- «¿Qué quieres aprender hoy?» sin preguntas sugeridas.

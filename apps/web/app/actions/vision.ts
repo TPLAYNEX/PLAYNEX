@@ -7,6 +7,7 @@ import {
   knowledgeArticleSchema,
   methodologyConfigSchema as configSchema,
   playerMethodologySchema,
+  playerStrokeGuideSchema,
   STROKES,
   strokeGuideSchema,
   visionProfileSchema,
@@ -74,6 +75,10 @@ export type AnalysisPayload = {
   };
   /** Esqueleto 3D (metros) en el momento del impacto: 33 puntos [x, y, z, visibilidad]. */
   pose3d: number[][] | null;
+  /** Análisis segundo a segundo de todo el vídeo. */
+  timeline: { s: number; visible: number; hits: number; knee: number | null }[] | null;
+  /** Golpes encontrados en el vídeo. */
+  hits: number | null;
   contactT: number | null;
   framesAnalyzed: number;
   framesWithPlayer: number;
@@ -143,6 +148,10 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
         Array.isArray(p.pose3d) && p.pose3d.length === 33 && p.pose3d.every((q) => Array.isArray(q) && q.length === 4 && q.every(Number.isFinite))
           ? p.pose3d.map((q) => q.map((n) => Math.round(n * 1000) / 1000))
           : null,
+      timeline: Array.isArray(p.timeline) && p.timeline.length <= 400
+        ? p.timeline.map((x) => ({ s: Number(x.s) || 0, visible: Number(x.visible) || 0, hits: Number(x.hits) || 0, knee: x.knee === null ? null : Number(x.knee) }))
+        : null,
+      hits: Number.isInteger(p.hits) && p.hits! >= 0 ? p.hits : null,
       contact_t: p.contactT !== null && Number.isFinite(p.contactT) && p.contactT >= 0 ? Math.round(p.contactT * 100) / 100 : null,
     })
     .select("id")
@@ -605,5 +614,72 @@ export async function deletePlayerMethodology(formData: FormData) {
   const { data } = await supabase.from("vision_player_methodology").delete().eq("id", id).select("file_path");
   const path = data?.[0]?.file_path;
   if (path) await supabase.storage.from("vision-methodology").remove([path]);
+  refresh();
+}
+
+// Área entrenador ---------------------------------------------------------------------------------
+
+/** El jugador acepta o rechaza la invitación de un entrenador (o lo desvincula). */
+export async function respondCoach(formData: FormData) {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  const coach = String(formData.get("coach") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(coach)) return;
+  await supabase.rpc("vision_respond_coach", { p_coach_id: coach, p_accept: formData.get("accept") === "1" });
+  refresh();
+}
+
+/** El entrenador invita a un jugador por email; el jugador lo acepta desde Vision. */
+export async function invitePlayer(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const email = String(formData.get("email") ?? "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { fields: ["email"], values: { email } };
+  const { error } = await supabase.rpc("vision_invite_player", { p_email: email });
+  if (error?.message?.includes("not_a_coach")) return { error: "forbidden", values: { email } };
+  if (error?.message?.includes("player_not_found")) return { error: "vision_player_not_found", values: { email } };
+  if (error) return { error: "generic", values: { email } };
+  refresh();
+  return { success: "vision_invited" };
+}
+
+/** Guarda la metodología personalizada de un golpe para un jugador (sustituye a la base). */
+export async function savePlayerStrokeGuide(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const raw = formToObject(formData);
+  const num = (x: string | undefined) => (x === undefined || x === "" ? undefined : Number(x.replace(",", ".")));
+  const parsed = playerStrokeGuideSchema.safeParse({
+    playerId: raw.playerId,
+    stroke: raw.stroke,
+    steps: parseLines(String(raw.steps ?? "")).map(([title = "", ...rest]) => ({ title, detail: rest.join(" | ") })),
+    positions: parseLines(String(raw.positions ?? "")).map(([phase = "", cue = "", metric, min, max, topic]) => ({
+      phase,
+      cue,
+      metric: metric || undefined,
+      min: num(min),
+      max: num(max),
+      topic: topic || undefined,
+    })),
+  });
+  if (!parsed.success) return { fields: fieldsWithErrors(parsed.error), values: keepValues(raw) };
+  const g = parsed.data;
+  const { error } = await supabase
+    .from("vision_player_stroke_guides")
+    .upsert({ player_id: g.playerId, coach_id: user.id, stroke: g.stroke, steps: g.steps, positions: g.positions }, { onConflict: "player_id,stroke" });
+  if (error) return { error: error.code === "42501" ? "forbidden" : "generic", values: keepValues(raw) };
+  refresh();
+  return { success: "saved" };
+}
+
+/** Vuelve a la metodología base para ese golpe y jugador. */
+export async function resetPlayerStrokeGuide(formData: FormData) {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  await supabase
+    .from("vision_player_stroke_guides")
+    .delete()
+    .eq("player_id", String(formData.get("playerId")))
+    .eq("stroke", String(formData.get("stroke")));
   refresh();
 }

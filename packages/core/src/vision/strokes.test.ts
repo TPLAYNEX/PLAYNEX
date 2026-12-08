@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
-import { checkPositions, contactMetrics, decompressPose, detectStroke, findContact, frameAt, NOT_DETECTABLE, STROKE_CODES, strokeCategory } from "./strokes";
+import { checkPositions, contactMetrics, contactMetricsAll, decompressPose, detectStroke, findContact, findContacts, frameAt, NOT_DETECTABLE, STROKE_CODES, strokeCategory, timeline } from "./strokes";
 import { compressPose } from "./metrics";
 
 /**
@@ -126,5 +126,50 @@ describe("golpes", () => {
     const back = decompressPose(compressPose(frames));
     expect(back).toHaveLength(frames.length);
     expect(frameAt(back, 0.92)!.lm![LM.rWrist]!.x).toBeCloseTo(0.8, 2);
+  });
+});
+
+describe("vídeo completo", () => {
+  /** Tres golpes de derecha a t = 1, 3 y 5 s (el jugador se ve todo el rato). */
+  function three(): PoseFrame[] {
+    const base = swing({ from: { x: 0.2, y: 0.6 }, to: { x: 0.8, y: 0.5 } })[0]!.lm!;
+    const hits = [1, 3, 5];
+    const frames: PoseFrame[] = [];
+    for (let i = 0; i <= 65; i++) {
+      const t = i / 10;
+      // Muñeca: golpe rápido en cada impacto y vuelta lenta (1 s) a la posición de partida
+      let k = 0;
+      for (const h of hits) {
+        if (t >= h && t < h + 1) k = Math.max(k, 1 - (t - h));
+      }
+      const lm = base.map((p) => ({ ...p }));
+      lm[LM.rWrist] = { x: 0.2 + 0.6 * k, y: 0.6 - 0.1 * k, v: 0.95 };
+      lm[LM.rElbow] = { x: (0.56 + lm[LM.rWrist]!.x) / 2, y: (0.35 + lm[LM.rWrist]!.y) / 2, v: 0.95 };
+      frames.push({ t, lm });
+    }
+    return frames;
+  }
+
+  it("encuentra todos los golpes", () => {
+    const cs = findContacts(three(), 1000, 1000);
+    expect(cs.length).toBe(3);
+    expect(cs.map((c) => Math.round(c.t))).toEqual([1, 3, 5]);
+  });
+
+  it("media de la posición de todos los golpes", () => {
+    const frames = three();
+    const ms = contactMetricsAll(frames, findContacts(frames, 1000, 1000), { ...size, view: "side" });
+    const h = ms.find((m) => m.code === "contact_height")!;
+    expect(h.frames).toBe(3);
+    expect(h.note!.startsWith("Media de 3 golpes")).toBe(true);
+  });
+
+  it("segundo a segundo", () => {
+    const frames = three();
+    const tl = timeline(frames, findContacts(frames, 1000, 1000), 1000, 1000);
+    expect(tl.length).toBe(7);
+    expect(tl.reduce((a, s) => a + s.hits, 0)).toBe(3);
+    expect(tl[0]!.visible).toBe(1);
+    expect(tl[0]!.knee).toBeGreaterThan(-1);
   });
 });

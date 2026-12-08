@@ -548,16 +548,12 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await page.getByRole("banner").getByRole("link", { name: "Vision" }).click();
   await expect(page).toHaveURL(/\/es\/vision$/);
   await expect(page.getByTestId("vision-last")).toContainText("Todavía no tienes análisis");
-  // Desplegables de metodología general y personalizada
-  await page.getByTestId("vision-methodology-general").getByText("Metodología general").click();
-  await expect(page.getByTestId("vision-methodology-general")).toContainText("La metodología PLAYNEX en pocas palabras");
-  await page.getByTestId("vision-methodology-personal").getByText("Mi metodología personalizada").click();
-  await expect(page.getByTestId("vision-methodology-personal")).toContainText("Todavía no tienes metodología personalizada");
-
-  // ¿Quieres aprender hoy? (responde con la memoria, sin inventar)
+  // ¿Qué quieres aprender hoy? (responde con la memoria, sin inventar)
+  await expect(page.getByTestId("vision-learn-link")).toHaveText("¿Qué quieres aprender hoy?");
   await page.getByTestId("vision-learn-link").click();
   await expect(page).toHaveURL(/\/es\/vision\/learn$/);
-  await page.getByRole("button", { name: "¿Cómo hago una bandeja?" }).click();
+  await page.getByLabel("Tu pregunta").fill("¿Cómo hago una bandeja?");
+  await page.getByRole("button", { name: "Preguntar" }).click();
   await expect(page.getByTestId("learn-answer").first()).toContainText("Bandeja");
   await page.getByLabel("Tu pregunta").fill("receta de paella valenciana");
   await page.getByRole("button", { name: "Preguntar" }).click();
@@ -578,24 +574,30 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await expect(page.getByTestId("evaluation-attack")).toContainText("Ataque");
   await page.getByTestId("evaluation-defense").getByText("Defensa").click();
   await expect(page.getByTestId("evaluation-defense")).toContainText("Doble pared cerrada de revés");
-  // Vincular entrenador: solo cuentas de entrenador o club
-  await page.getByLabel("Email de tu entrenador o club").fill("nadie-existe@playnex.test");
-  await page.getByRole("button", { name: "Vincular" }).click();
-  await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese email.")).toBeVisible();
 
   // Analizador: listo para grabar o elegir vídeo
   await page.goto("/es/vision/new");
-  await expect(page.getByText("Grabar ahora")).toBeVisible();
-  await expect(page.getByText("Elegir un vídeo")).toBeVisible();
-  await expect(page.getByLabel("Desde dónde se grabó")).toHaveValue("back");
+  await expect(page.getByText("Grabar ahora").first()).toBeVisible();
+  await expect(page.getByText("Elegir un vídeo").first()).toBeVisible();
+  await expect(page.getByLabel("Desde dónde se grabó")).toHaveCount(0);
   await expect(page.getByLabel("Tipo", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("");
-  await expect(page.getByTestId("vision-take-plan")).toContainText("te diremos qué golpe parece");
-  // Al elegir el golpe se pide su toma obligatoria
-  await page.getByLabel("Golpe que vas a analizar").selectOption("bandeja");
-  await expect(page.getByTestId("vision-take-plan")).toContainText("Para Bandeja la toma obligatoria es De lado");
+  // Toma de lado obligatoria, el resto opcionales, y aviso de fiabilidad
+  await expect(page.getByTestId("vision-take-plan")).toContainText("Cuanto más completo sea el contenido");
   await expect(page.getByTestId("take-side")).toContainText("Obligatoria");
-  await expect(page.getByLabel("Desde dónde se grabó")).toHaveCount(0);
+  await expect(page.getByTestId("take-back")).toContainText("Opcional");
+  await expect(page.getByTestId("take-front")).toContainText("Opcional");
+  await expect(page.getByTestId("vision-analyze")).toBeDisabled();
+  await page.getByLabel("Golpe que vas a analizar").selectOption("bandeja");
+  await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("bandeja");
+
+  // Área entrenador (la cuenta de pruebas es del equipo PLAYNEX)
+  await page.goto("/es/vision");
+  await page.getByTestId("vision-coach-area").click();
+  await expect(page).toHaveURL(/\/es\/vision\/coach$/);
+  await page.getByLabel("Email del jugador").fill("nadie-existe@playnex.test");
+  await page.getByRole("button", { name: "Invitar jugador" }).click();
+  await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese email.")).toBeVisible();
 
   // Administración: metodología de partida y biblioteca de ejercicios
   await page.goto("/es/admin/vision");
