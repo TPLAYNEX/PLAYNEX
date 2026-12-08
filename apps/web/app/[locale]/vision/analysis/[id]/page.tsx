@@ -69,6 +69,8 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     }
   }
   const quality = analysis.quality as { usable?: boolean; problems?: string[] };
+  // Avisos informativos (ya no hay duración ni calidad mínimas)
+  const notices = (quality.problems ?? []).filter((p) => p !== "too_short");
   let videoUrl: string | null = null;
   if (video.storage_path) {
     const { data } = await supabase.storage.from("vision-videos").createSignedUrl(video.storage_path, 3600);
@@ -123,11 +125,11 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
         </Card>
       ) : null}
 
-      {!quality.usable ? (
-        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+      {notices.length ? (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <p className="font-semibold">{t("lowQuality")}</p>
           <ul className="mt-1 list-disc pl-5">
-            {(quality.problems ?? []).map((p) => (
+            {notices.map((p) => (
               <li key={p}>{tp(p as "no_player")}</li>
             ))}
           </ul>

@@ -1054,7 +1054,7 @@
       "pageSubtitle": "The video is analysed on your phone. It's only saved if you choose.",
       "record": "Record now",
       "choose": "Choose a video",
-      "protocol": "For best results: phone in landscape on a tripod, behind the court and as high as possible, with the whole player in frame. Between 30 seconds and 2 minutes of play.",
+      "protocol": "For best results: phone in landscape on a tripod, with the whole player in frame. Any length works (up to 2 minutes are analysed).",
       "view": "Camera position",
       "viewHint": "From behind measures base and shoulder turn best; from the side, knee bend.",
       "views": {
@@ -1070,15 +1070,15 @@
       "calibrated": "Court calibrated: movement and position will be measured in metres.",
       "analyze": "Analyse",
       "analyzing": "Analysing… {p}%",
-      "qualityOk": "Valid video",
-      "qualityBad": "The video has quality problems",
+      "qualityOk": "Video analysed",
+      "qualityBad": "Video analysed with notices (they don't block the analysis)",
       "qualityLine": "Player visible in {player}% of frames · {fps} frames per second analysed · {frames} frames",
       "problems": {
         "no_player": "No player detected.",
         "player_partially_visible": "The player is often cut off or out of frame.",
         "low_visibility": "Low body visibility (light, distance or clothing).",
         "low_fps": "Too few frames per second could be analysed.",
-        "low_resolution": "Resolution too low (480p minimum).",
+        "low_resolution": "Low resolution (below 480p): some measurements may be less precise.",
         "too_short": "Video too short (5 seconds minimum)."
       },
       "kindsMetric": {
@@ -1183,7 +1183,7 @@
         "front": "from the front",
         "other": "other angle"
       },
-      "lowQuality": "This video isn't good enough: the evaluation is unreliable and wasn't used for your plan.",
+      "lowQuality": "Notes about the video: they don't block the analysis, but some measurements may be less precise.",
       "overall": "Overall evaluation",
       "methodology": "Methodology: {name} (v{v})",
       "confidence": "Reliability {n}%",

@@ -1054,7 +1054,7 @@
       "pageSubtitle": "El vídeo se analiza en tu móvil. Solo se guarda si tú lo decides.",
       "record": "Grabar ahora",
       "choose": "Elegir un vídeo",
-      "protocol": "Para el mejor resultado: móvil en horizontal y en trípode, detrás de la pista y lo más alto posible, con el jugador entero en el encuadre. Entre 30 segundos y 2 minutos de juego.",
+      "protocol": "Para el mejor resultado: móvil en horizontal y en trípode, con el jugador entero en el encuadre. Cualquier duración vale (se analizan hasta 2 minutos).",
       "view": "Desde dónde se grabó",
       "viewHint": "Desde detrás se mide mejor la base y el giro; de lado, la flexión.",
       "views": {
@@ -1070,15 +1070,15 @@
       "calibrated": "Pista calibrada: se medirán desplazamientos y posición en metros.",
       "analyze": "Analizar",
       "analyzing": "Analizando… {p} %",
-      "qualityOk": "Vídeo válido",
-      "qualityBad": "El vídeo tiene problemas de calidad",
+      "qualityOk": "Vídeo analizado",
+      "qualityBad": "Vídeo analizado con avisos (no impiden el análisis)",
       "qualityLine": "Jugador visible en el {player} % de los fotogramas · {fps} fotogramas por segundo analizados · {frames} fotogramas",
       "problems": {
         "no_player": "No se detecta a ningún jugador.",
         "player_partially_visible": "El jugador sale cortado o fuera del encuadre en muchos momentos.",
         "low_visibility": "Poca visibilidad del cuerpo (luz, distancia o ropa).",
         "low_fps": "Se han podido analizar pocos fotogramas por segundo.",
-        "low_resolution": "La resolución es demasiado baja (mínimo 480p).",
+        "low_resolution": "La resolución es baja (menos de 480p): algunas medidas pueden ser menos precisas.",
         "too_short": "El vídeo es demasiado corto (mínimo 5 segundos)."
       },
       "kindsMetric": {
@@ -1183,7 +1183,7 @@
         "front": "de frente",
         "other": "otro ángulo"
       },
-      "lowQuality": "Este vídeo no tiene calidad suficiente: la evaluación es poco fiable y no se ha usado para tu plan.",
+      "lowQuality": "Avisos sobre el vídeo: no impiden el análisis, pero algunas medidas pueden ser menos precisas.",
       "overall": "Evaluación general",
       "methodology": "Metodología: {name} (v{v})",
       "confidence": "Fiabilidad {n} %",

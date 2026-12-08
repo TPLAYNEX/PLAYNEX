@@ -63,7 +63,10 @@ export type QualityReport = {
   problems: ("no_player" | "player_partially_visible" | "low_visibility" | "low_fps" | "low_resolution" | "too_short")[];
 };
 
-/** Control de calidad: ¿sirve este vídeo para analizar? */
+/**
+ * Control de calidad. No hay duración mínima ni calidad mínima: cualquier vídeo en el que
+ * aparezca el jugador se analiza. Los «problems» son solo avisos de que la precisión puede ser menor.
+ */
 export function qualityReport(frames: PoseFrame[], width: number, height: number, durationSeconds: number): QualityReport {
   const withPlayer = frames.filter((f) => f.lm && CORE.every((i) => (f.lm![i]?.v ?? 0) >= MIN_VIS));
   const vis = frames.filter((f) => f.lm).map((f) => mean(CORE.map((i) => f.lm![i]?.v ?? 0)));
@@ -76,7 +79,6 @@ export function qualityReport(frames: PoseFrame[], width: number, height: number
   if (fps < 5) problems.push("low_fps");
   const resolutionOk = Math.min(width, height) >= 480;
   if (!resolutionOk) problems.push("low_resolution");
-  if (durationSeconds < 5) problems.push("too_short");
   return {
     frames: frames.length,
     framesWithPlayer: withPlayer.length,
@@ -84,7 +86,7 @@ export function qualityReport(frames: PoseFrame[], width: number, height: number
     meanVisibility: round(vis.length ? mean(vis) : 0, 3),
     fps: round(fps, 1),
     resolutionOk,
-    usable: withPlayer.length >= 20 && !problems.includes("no_player") && resolutionOk,
+    usable: !problems.includes("no_player"),
     problems,
   };
 }

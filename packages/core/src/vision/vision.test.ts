@@ -81,6 +81,12 @@ describe("métricas", () => {
     expect(q.usable).toBe(false);
     expect(q.problems).toContain("no_player");
   });
+  it("control de calidad: sin duración ni calidad mínimas (solo avisos)", () => {
+    const q = qualityReport([frame(0, { kneeBend: 0.02, stance: 0.1 }), frame(0.1, { kneeBend: 0.02, stance: 0.1 })], 320, 240, 0.2);
+    expect(q.usable).toBe(true);
+    expect(q.problems).toContain("low_resolution");
+    expect(q.problems.includes("too_short")).toBe(false);
+  });
 });
 
 describe("evaluación y entrenamiento", () => {

@@ -279,7 +279,7 @@ function Take({
               <p className="font-semibold">{quality.usable ? t("qualityOk") : t("qualityBad")}</p>
               <p className="text-muted">{t("qualityLine", { player: Math.round(quality.playerRatio * 100), fps: quality.fps, frames: quality.frames })}</p>
               {quality.problems.length ? (
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-red-800">
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-amber-800">
                   {quality.problems.map((p) => (
                     <li key={p}>{t(`problems.${p}`)}</li>
                   ))}
