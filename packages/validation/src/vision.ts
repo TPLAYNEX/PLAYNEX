@@ -97,7 +97,7 @@ export const strokeGuideSchema = z
         z.object({
           phase: z.string().trim().min(2).max(40),
           cue: z.string().trim().min(2).max(200),
-          metric: z.string().regex(/^contact_[a-z_]{2,40}$/).optional(),
+          metric: z.string().regex(/^(contact|swing)_[a-z_]{2,40}$/).optional(),
           topic: z.string().regex(/^[a-z0-9_-]{2,80}$/).optional(),
           min: z.number().finite().optional(),
           max: z.number().finite().optional(),
@@ -141,10 +141,12 @@ export const coachStrokeGuideSchema = z.object({
       z.object({
         phase: z.string().trim().min(2).max(40),
         cue: z.string().trim().min(2).max(200),
-        metric: z.string().regex(/^contact_[a-z_]{2,40}$/).optional(),
+        metric: z.string().regex(/^(contact|swing)_[a-z_]{2,40}$/).optional(),
         min: z.number().finite().optional(),
         max: z.number().finite().optional(),
         topic: z.string().regex(/^[a-z0-9_-]{2,80}$/).optional(),
+        /** Explicación propia del entrenador de cómo corregirlo (tiene prioridad sobre la memoria base). */
+        improve: z.string().trim().max(1500).optional(),
       }),
     )
     .max(20)

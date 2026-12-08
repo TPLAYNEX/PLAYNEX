@@ -1120,7 +1120,8 @@
         "vision_consent_others": "Confirma que tienes permiso de las personas que aparecen.",
         "vision_no_methodology": "La metodología no está disponible ahora mismo.",
         "vision_stroke_required": "Elige qué golpe es antes de guardar.",
-        "sideRequired": "La toma de lado es obligatoria."
+        "sideRequired": "La toma de lado es obligatoria.",
+        "vision_limit_reached": "Has llegado al límite de golpes del plan gratuito. Con el plan Pro analizas sin límite."
       },
       "stroke": "Golpe que vas a analizar",
       "strokeHint": "Si no lo sabes, déjalo en blanco: al leer el vídeo te diremos cuál parece.",
@@ -1165,7 +1166,11 @@
       "removeVideo": "Quitar vídeo",
       "levelTitle": "Enderezar la toma",
       "levelHelp": "Gira la cuadrícula hasta que sus líneas coincidan con una línea de la pista o el borde del cristal. El análisis se hará como si la cámara estuviera recta. Si marcas las esquinas de la pista, se endereza sola.",
-      "levelReset": "Dejar recta (0°)"
+      "levelReset": "Dejar recta (0°)",
+      "limitTitle": "Has usado tus análisis gratuitos",
+      "limitText": "El plan gratuito incluye {n} golpes analizados. Con el plan Pro analizas golpes sin límite.",
+      "proSoon": "El plan Pro todavía no se puede contratar desde la web: pídeselo al equipo PLAYNEX.",
+      "freeCounter": "Plan gratuito: te quedan {left} de {n} golpes por analizar."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1215,6 +1220,26 @@
       "contact_lateral": {
         "name": "Separación de la pelota respecto al cuerpo",
         "explain": "A qué distancia del centro de tu cuerpo golpeas la pelota, en «largos de tronco». Demasiado cerca te encoge; demasiado lejos te obliga a estirarte. Se mide grabando de espaldas o de frente."
+      },
+      "swing_preparation_s": {
+        "name": "Tiempo de preparación",
+        "explain": "Segundos desde que la pala está más atrás hasta que golpeas. Una preparación temprana (más tiempo) te deja golpear sin prisas; muy poco tiempo suele indicar que llegas tarde."
+      },
+      "swing_speed": {
+        "name": "Velocidad del brazo en el impacto",
+        "explain": "Lo rápido que va tu muñeca al golpear, en «largos de tronco» por segundo. Sirve para comparar tus golpes entre sí (más alto = gesto más rápido)."
+      },
+      "swing_amplitude": {
+        "name": "Amplitud del gesto",
+        "explain": "Cuánto recorre tu muñeca durante todo el golpe (preparación + impacto + terminación), en «largos de tronco». En la volea debe ser corto; en los golpes de fondo, más largo."
+      },
+      "swing_follow": {
+        "name": "Terminación",
+        "explain": "Cuánto acompañas la pelota después del impacto, en «largos de tronco». Una terminación corta en golpes de fondo suele frenar el golpe; en la volea es normal que sea corta."
+      },
+      "swing_transfer": {
+        "name": "Transferencia del peso",
+        "explain": "Cuánto se desplaza tu cadera hacia el lado del golpe mientras golpeas, en «largos de tronco». Positivo = pasas el peso hacia el golpe (bien); negativo = te echas hacia atrás."
       }
     },
     "report": {
@@ -1406,7 +1431,17 @@
       "videoGeneral": "Evaluación general del vídeo",
       "videoSummary": "{seconds} segundos analizados · {hits, plural, =0 {ningún golpe encontrado} one {# golpe encontrado} other {# golpes encontrados}} · jugador visible el {visible} % del tiempo. La posición biomecánica es la media de todos los golpes.",
       "timelineLabel": "Segundo a segundo",
-      "timelineLegend": "Cada barra es un segundo (altura = cuánto se ve al jugador); el punto marca un golpe."
+      "timelineLegend": "Cada barra es un segundo (altura = cuánto se ve al jugador); el punto marca un golpe.",
+      "viewVideo": "Como en el vídeo",
+      "viewOpposite": "Del otro lado",
+      "movement": "Movimiento del golpe",
+      "movementFigure": "Trayectoria de la muñeca: preparación (discontinua), impacto (punto) y terminación",
+      "noMovement": "No se ha encontrado el golpe en el vídeo para dibujar su movimiento.",
+      "coachExplain": "Cómo corregirlo, según tu entrenador",
+      "strokeScore": "Nota del golpe",
+      "strokeScoreBase": "Evaluación del vídeo con la metodología base de PLAYNEX.",
+      "strokeScoreCoach": "Evaluación del vídeo con la metodología de tu entrenador.",
+      "strokeScoreWithPosition": "Evaluación del vídeo ({base}) con la posición biomecánica ({position}) incluida: 60 % / 40 %."
     },
     "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",
@@ -1505,7 +1540,12 @@
       "min": "Mínimo",
       "max": "Máximo",
       "addPosition": "Añadir punto",
-      "impact": "Impacto"
+      "impact": "Impacto",
+      "includePosition": "Incluir la posición biomecánica en la nota del golpe",
+      "includePositionHelp": "Si lo marcas, la nota del golpe de tus alumnos (y la tuya) combina la evaluación del vídeo (60 %) con la posición biomecánica (40 %). Si no, la posición se muestra pero no cuenta.",
+      "saveSettings": "Guardar",
+      "improve": "Cómo corregirlo",
+      "improvePh": "Cómo corregirlo, con tus palabras (opcional; si lo dejas vacío se usa la memoria base)"
     },
     "memory": {
       "title": "Memoria de metodología",
@@ -1542,6 +1582,18 @@
     "accept": "Aceptar",
     "decline": "Rechazar",
     "yourCoach": "Tu entrenador: {name}",
-    "unlinkCoach": "Desvincular"
+    "unlinkCoach": "Desvincular",
+    "plans": {
+      "title": "Planes de Vision",
+      "help": "Plan gratuito: 3 golpes analizados. Plan Pro: ilimitado. Entrenadores y clubes: ilimitado. Mientras el cobro no esté activado, el plan Pro se asigna aquí.",
+      "email": "Email del jugador",
+      "plan": "Plan",
+      "free": "Gratuito (3 golpes)",
+      "pro": "Pro (ilimitado)",
+      "assign": "Asignar plan",
+      "coach": "Cuenta de entrenador o club: análisis ilimitados y posición biomecánica.",
+      "proActive": "Plan Pro: análisis ilimitados.",
+      "freeStatus": "Plan gratuito: has analizado {used} de {n} golpes. El plan Pro es ilimitado."
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { STROKE_CATEGORIES, type StrokeGuide } from "@playnex/core";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { resetCoachStrokeGuide } from "@/app/actions/vision";
+import { resetCoachStrokeGuide, saveCoachSettings } from "@/app/actions/vision";
 import { Badge, Card, PageShell } from "@/components/ui";
 import { InvitePlayerForm } from "@/components/vision/forms";
 import { CoachStrokeEditor } from "@/components/vision/stroke-editor";
@@ -32,6 +32,8 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
   const players = ((links ?? []) as { player_id: string; coach_id: string; player_name: string; status: string }[]).filter((l) => l.coach_id === user.id);
   const guides = (await strokeGuides(supabase)).filter((g) => g.active && g.category !== "other");
   const { data } = await supabase.from("vision_coach_stroke_guides").select("stroke, steps, positions").eq("coach_id", user.id);
+  const { data: settings } = await supabase.from("vision_coach_settings").select("include_position").eq("coach_id", user.id).maybeSingle();
+  const includePosition = settings?.include_position ?? true;
   const mine = new Map(((data ?? []) as { stroke: string; steps: StrokeGuide["steps"]; positions: StrokeGuide["positions"] }[]).map((o) => [o.stroke, o]));
 
   return (
@@ -40,6 +42,20 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
         <section className="space-y-4 lg:col-span-2" data-testid="coach-methodology">
           <h2 className="text-xl font-black text-petrol">{t("methodologyTitle")}</h2>
           <p className="text-sm text-muted">{t("methodologyHelp")}</p>
+          <Card data-testid="coach-settings">
+            <form action={saveCoachSettings} className="flex flex-wrap items-center justify-between gap-3">
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="include" defaultChecked={includePosition} className="mt-1 h-4 w-4 accent-petrol" />
+                <span>
+                  <span className="block font-semibold">{t("includePosition")}</span>
+                  <span className="block text-xs text-muted">{t("includePositionHelp")}</span>
+                </span>
+              </label>
+              <button type="submit" className="rounded-xl bg-petrol px-4 py-2 text-sm font-bold text-white hover:bg-ink">
+                {t("saveSettings")}
+              </button>
+            </form>
+          </Card>
           {STROKE_CATEGORIES.map((c) => (
             <details key={c} className="rounded-2xl bg-white p-5 shadow-sm">
               <summary className="flex cursor-pointer items-center justify-between">

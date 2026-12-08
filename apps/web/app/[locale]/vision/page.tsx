@@ -24,6 +24,8 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
     supabase.from("vision_plans").select("id, focus, reevaluate_on, status").eq("user_id", user.id).eq("status", "active").maybeSingle(),
   ]);
   const coach = await canCoach(supabase, user.id);
+  const { data: acc } = await supabase.rpc("vision_my_account");
+  const account = ((acc ?? []) as { plan: string; used: number; free_limit: number; unlimited: boolean }[])[0];
   const { data: links } = await supabase.rpc("vision_my_coaching");
   const mine = ((links ?? []) as { player_id: string; coach_id: string; coach_name: string; status: string }[]).filter((l) => l.player_id === user.id);
   const invites = mine.filter((l) => l.status === "pending");
@@ -60,6 +62,15 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
       </div>
 
       <p className="mt-4 rounded-xl bg-mist p-3 text-sm">{t("honesty")}</p>
+      {account ? (
+        <p className="mt-2 rounded-xl border border-brand/40 bg-brand/10 p-3 text-sm" data-testid="vision-account">
+          {coach
+            ? t("plans.coach")
+            : account.plan === "pro"
+              ? t("plans.proActive")
+              : t("plans.freeStatus", { used: Math.min(account.used, account.free_limit), n: account.free_limit })}
+        </p>
+      ) : null}
 
       {invites.length || myCoaches.length ? (
         <div className="mt-4 space-y-2" data-testid="vision-coach-links">

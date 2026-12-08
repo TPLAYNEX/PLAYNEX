@@ -593,11 +593,14 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
 
   // Área entrenador (la cuenta de pruebas es del equipo PLAYNEX)
   await page.goto("/es/vision");
+  await expect(page.getByTestId("vision-account")).toContainText("Cuenta de entrenador o club");
   await page.getByTestId("vision-coach-area").click();
   await expect(page).toHaveURL(/\/es\/vision\/coach$/);
   await page.getByLabel("Email del jugador").fill("nadie-existe@playnex.test");
   await page.getByRole("button", { name: "Invitar jugador" }).click();
   await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese email.")).toBeVisible();
+  // La posición biomecánica cuenta o no en la nota del golpe (decide el entrenador)
+  await expect(page.getByTestId("coach-settings")).toContainText("Incluir la posición biomecánica en la nota del golpe");
   // Metodología personalizada del entrenador: añadir un paso al remate
   const methodology = page.getByTestId("coach-methodology");
   await methodology.getByText("Ataque", { exact: true }).click();
@@ -613,6 +616,10 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await page.goto("/es/admin/vision");
   await expect(page.getByTestId("vision-methodologies")).toContainText("Borrador inicial v1 (sin validar)");
   await expect(page.getByTestId("vision-exercises")).toContainText("Split-step y salida");
+  // Planes de Vision (gratuito 3 golpes / Pro ilimitado)
+  await page.getByTestId("vision-plans").getByLabel("Email del jugador").fill("nadie-existe@playnex.test");
+  await page.getByTestId("vision-plans").getByRole("button", { name: "Asignar plan" }).click();
+  await expect(page.getByTestId("vision-plans")).toContainText("No hay ninguna cuenta de PLAYNEX con ese email.");
   // Memoria de metodología y preguntas sin respuesta
   await expect(page.getByTestId("vision-memory")).toContainText("Cómo mejorar la flexión de piernas (defensa)");
   await expect(page.getByTestId("vision-unanswered")).toContainText("receta de paella valenciana");

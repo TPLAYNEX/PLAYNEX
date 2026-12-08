@@ -4,7 +4,7 @@ import { STROKES } from "@playnex/validation";
 import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState } from "react";
 import type { StrokeGuide } from "@playnex/core";
-import { addCoach, addLabel, completeSession, createMethodologyVersion, invitePlayer, saveExercise, saveKnowledge, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
+import { addCoach, addLabel, completeSession, createMethodologyVersion, invitePlayer, setVisionPlan, saveExercise, saveKnowledge, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
 import { FormMessage, useFieldError } from "@/components/form-errors";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, Field, Input, Select, Textarea } from "@/components/ui";
@@ -410,6 +410,32 @@ export function InvitePlayerForm() {
       </Field>
       <div>
         <SubmitButton>{t("invite")}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** El equipo PLAYNEX asigna el plan de Vision a un jugador (mientras el cobro no esté activado). */
+export function VisionPlanForm() {
+  const t = useTranslations("Vision.plans");
+  const [state, action] = useActionState(setVisionPlan, initialFormState);
+  const err = useFieldError(state);
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end" noValidate>
+      <div className="sm:col-span-3">
+        <FormMessage state={state} />
+      </div>
+      <Field label={t("email")} htmlFor="plan-email" error={err("email")}>
+        <Input id="plan-email" name="email" type="email" defaultValue={state.values?.email ?? ""} />
+      </Field>
+      <Field label={t("plan")} htmlFor="plan-plan">
+        <Select id="plan-plan" name="plan" defaultValue="pro">
+          <option value="free">{t("free")}</option>
+          <option value="pro">{t("pro")}</option>
+        </Select>
+      </Field>
+      <div>
+        <SubmitButton>{t("assign")}</SubmitButton>
       </div>
     </form>
   );

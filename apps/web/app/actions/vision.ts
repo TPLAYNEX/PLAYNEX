@@ -131,7 +131,10 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     take_primary: p.video.primary,
     in_global: Boolean(p.video.inGlobal),
   });
-  if (vErr) return { error: vErr.message.includes("account_suspended") ? "accountSuspended" : "generic" };
+  if (vErr) {
+    if (vErr.message.includes("vision_limit_reached")) return { error: "vision.limit_reached" };
+    return { error: vErr.message.includes("account_suspended") ? "accountSuspended" : "generic" };
+  }
 
   const { data: analysis, error: aErr } = await supabase
     .from("vision_analyses")
@@ -683,4 +686,28 @@ export async function resetCoachStrokeGuide(formData: FormData) {
   if (!user) return;
   await supabase.from("vision_coach_stroke_guides").delete().eq("coach_id", user.id).eq("stroke", String(formData.get("stroke")));
   refresh();
+}
+
+// Ajustes del entrenador y planes ---------------------------------------------------------------
+
+/** El entrenador decide si la posición biomecánica cuenta en la nota del golpe de sus alumnos. */
+export async function saveCoachSettings(formData: FormData) {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  await supabase.from("vision_coach_settings").upsert({ coach_id: user.id, include_position: formData.get("include") === "on", updated_at: new Date().toISOString() });
+  refresh();
+}
+
+/** El equipo PLAYNEX asigna el plan de Vision (gratuito o Pro) mientras el cobro no esté activado. */
+export async function setVisionPlan(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const email = String(formData.get("email") ?? "").trim();
+  const plan = formData.get("plan") === "pro" ? "pro" : "free";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { fields: ["email"], values: { email } };
+  const { error } = await supabase.rpc("admin_set_vision_plan", { p_email: email, p_plan: plan });
+  if (error?.message?.includes("user_not_found")) return { error: "vision_player_not_found", values: { email } };
+  if (error) return { error: error.code === "42501" ? "forbidden" : "generic", values: { email } };
+  refresh();
+  return { success: "saved" };
 }

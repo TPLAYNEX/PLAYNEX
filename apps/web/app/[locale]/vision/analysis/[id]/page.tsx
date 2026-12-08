@@ -1,4 +1,4 @@
-import { checkPositions, dataWeight, decompressPose, findContact, frameAt, improvementArticle, strokeCategory } from "@playnex/core";
+import { checkPositions, dataWeight, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -6,7 +6,7 @@ import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
 import { GlobalToggle } from "@/components/vision/global-toggle";
-import { StrokeGuidePanel, type ExplainedCheck, type Skeleton } from "@/components/vision/stroke-guide";
+import { StrokeGuidePanel, type ExplainedCheck, type Movement, type Skeleton } from "@/components/vision/stroke-guide";
 import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
 export default async function AnalysisPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
@@ -56,7 +56,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     takes = (data ?? []) as unknown as TakeRow[];
   }
   const groupIds = takes.length ? takes.flatMap((x) => x.vision_analyses.map((a) => a.id)) : [id];
-  const { data: contactData } = await supabase.from("vision_metrics").select("code, value, kind, confidence").in("analysis_id", groupIds).like("code", "contact_%");
+  const { data: contactData } = await supabase.from("vision_metrics").select("code, value, kind, confidence").in("analysis_id", groupIds).or("code.like.contact_%,code.like.swing_%");
   // De todas las tomas, se queda con el dato más fiable de cada medida (medido antes que estimado)
   const rank = (k: string) => (k === "measured" ? 2 : k === "estimated" ? 1 : 0);
   const best = new Map<string, { code: string; value: number | null; kind: "measured" | "estimated" | "not_evaluable"; confidence: number }>();
@@ -64,16 +64,23 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     const cur = best.get(m.code);
     if (!cur || rank(m.kind) > rank(cur.kind) || (rank(m.kind) === rank(cur.kind) && Number(m.confidence) > Number(cur.confidence))) best.set(m.code, m);
   }
-  // Explicación de cómo mejorar cada punto: sale de la memoria de metodología
+  // Posición biomecánica: solo para entrenadores/clubes y sus alumnos; el entrenador decide si cuenta en la nota
+  const { data: posRows } = await supabase.rpc("vision_position_settings", { p_player_id: video.user_id });
+  const pos = ((posRows ?? []) as { enabled: boolean; include_in_score: boolean }[])[0] ?? { enabled: false, include_in_score: false };
+  // Explicación de cómo corregir cada punto: primero la del entrenador; si no hay, la memoria base
   const articles = guide ? await knowledgeArticles(supabase) : [];
   const category = video.stroke ? strokeCategory(video.stroke) : null;
   const checks: ExplainedCheck[] = guide
     ? checkPositions(guide.positions, [...best.values()]).map((c) => {
+        if (c.improve) return { ...c, explain: { title: tg("coachExplain"), body: c.improve } };
         const a = improvementArticle(articles, c, category);
         return a ? { ...c, explain: { title: a.title, body: a.body } } : c;
       })
     : [];
+  const posSummary = positionScore(checks);
   let skeleton: Skeleton = null;
+  let movementPath: { t: number; x: number; y: number }[] = [];
+  const unitOf: Record<string, string> = { swing_preparation_s: "s", swing_speed: "×/s", swing_amplitude: "×", swing_follow: "×", swing_transfer: "×" };
   if (analysis.contact_t !== null && analysis.pose) {
     const frames = decompressPose(analysis.pose as { t: number; p: number[] | null }[]);
     const f = frameAt(frames, Number(analysis.contact_t));
@@ -82,8 +89,17 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       const h = video.height ?? 9;
       const world = Array.isArray(analysis.pose3d) && analysis.pose3d.length === 33 ? (analysis.pose3d as number[][]) : null;
       skeleton = { points: f.lm, aspect: w / h, arm: findContact(frames, w, h)?.arm ?? null, world };
+      // Movimiento: trayectoria de la muñeca alrededor del golpe representativo
+      const cs = findContacts(frames, w, h);
+      const rep = cs.reduce<(typeof cs)[number] | null>((a, c) => (!a || Math.abs(c.t - Number(analysis.contact_t)) < Math.abs(a.t - Number(analysis.contact_t)) ? c : a), null);
+      if (rep) movementPath = wristPath(frames, rep);
     }
   }
+  const swing = [...best.values()].filter((m) => m.code.startsWith("swing_"));
+  const movement: Movement = swing.length || movementPath.length
+    ? { metrics: swing.map((m) => ({ code: m.code, value: m.value === null ? null : Number(m.value), unit: unitOf[m.code] ?? "", kind: m.kind })), path: movementPath }
+    : null;
+  const strokeNote = strokeScore(ev?.overall === null || ev?.overall === undefined ? null : Number(ev.overall), pos.enabled ? posSummary.score : null, pos.enabled && pos.include_in_score);
   const seconds = (Array.isArray(analysis.timeline) ? analysis.timeline : []) as { s: number; visible: number; hits: number; knee: number | null }[];
   const quality = analysis.quality as { usable?: boolean; problems?: string[] };
   // Avisos informativos (ya no hay duración ni calidad mínimas)
@@ -156,10 +172,31 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
               )}
             </p>
           ) : null}
+          <div className="mt-3 rounded-xl bg-mist p-3" data-testid="vision-stroke-score">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">{tg("strokeScore")}</p>
+            <p className="text-4xl font-black text-petrol">
+              {strokeNote === null ? "—" : nf.format(strokeNote)}
+              <span className="text-base text-muted"> /10</span>
+            </p>
+            <p className="text-xs text-muted">
+              {pos.enabled && pos.include_in_score && posSummary.score !== null
+                ? tg("strokeScoreWithPosition", { base: ev?.overall === null || ev?.overall === undefined ? "—" : nf.format(Number(ev.overall)), position: nf.format(posSummary.score) })
+                : custom
+                  ? tg("strokeScoreCoach")
+                  : tg("strokeScoreBase")}
+            </p>
+          </div>
           {custom ? <p className="mt-2 rounded-xl bg-brand/15 p-2 text-xs font-semibold">{tg("customByCoach", { name: custom.coach_name })}</p> : null}
           {guide ? (
             <div className="mt-4">
-              <StrokeGuidePanel steps={guide.steps} checks={checks} skeleton={skeleton} draft={guide.status === "draft"} />
+              <StrokeGuidePanel
+                steps={guide.steps}
+                checks={checks}
+                skeleton={skeleton}
+                draft={guide.status === "draft"}
+                positionEnabled={pos.enabled}
+                movement={movement}
+              />
             </div>
           ) : null}
         </Card>

@@ -24,8 +24,9 @@ export type ExplainedCheck = PositionCheck & { explain?: { title: string; body: 
 /** Esqueleto en 3D: se gira arrastrando con el dedo o con los botones de vista. */
 function Skeleton3D({ world, arm, label }: { world: number[][]; arm: "left" | "right" | null; label: string }) {
   const t = useTranslations("Vision.guide");
-  const [theta, setTheta] = useState(0.6);
-  const [auto, setAuto] = useState(true);
+  // Empieza enderezado y visto desde la misma posición que la cámara del vídeo
+  const [theta, setTheta] = useState(0);
+  const [auto, setAuto] = useState(false);
   const drag = useRef<{ x: number; theta: number } | null>(null);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ function Skeleton3D({ world, arm, label }: { world: number[][]; arm: "left" | "r
     return () => cancelAnimationFrame(raf);
   }, [auto]);
 
-  const phi = 0.25; // un poco desde arriba
+  const phi = theta === 0 ? 0 : 0.25; // como en el vídeo: sin inclinar; al girar, un poco desde arriba
   const visible = (i: number) => (world[i]?.[3] ?? 0) >= 0.3;
   const proj = (i: number) => {
     const [x = 0, y = 0, z = 0] = world[i] ?? [];
@@ -72,9 +73,9 @@ function Skeleton3D({ world, arm, label }: { world: number[][]; arm: "left" | "r
   const head = visible(0) ? pts[0]! : null;
 
   const views: [string, number][] = [
-    [t("viewFront"), 0],
+    [t("viewVideo"), 0],
     [t("viewSide"), Math.PI / 2],
-    [t("viewBack"), Math.PI],
+    [t("viewOpposite"), Math.PI],
   ];
 
   return (
@@ -161,10 +162,62 @@ function Skeleton2D({ s, label }: { s: NonNullable<Skeleton>; label: string }) {
   );
 }
 
-export function StrokeGuidePanel({ steps, checks, skeleton, draft }: { steps: GuideStep[]; checks: ExplainedCheck[]; skeleton: Skeleton; draft: boolean }) {
+export type Movement = {
+  metrics: { code: string; value: number | null; unit: string; kind: string }[];
+  /** Trayectoria de la muñeca que golpea (t relativo al impacto) y el esqueleto en el impacto. */
+  path: { t: number; x: number; y: number }[];
+} | null;
+
+/** Trayectoria de la muñeca sobre el esqueleto en el impacto: preparación, impacto y terminación. */
+function MovementView({ movement, skeleton, label }: { movement: NonNullable<Movement>; skeleton: Skeleton; label: string }) {
+  const aspect = skeleton?.aspect ?? 16 / 9;
+  const pts = [...movement.path.map((p) => ({ x: p.x * aspect, y: p.y })), ...(skeleton ? skeleton.points.filter((p) => p.v >= 0.5).map((p) => ({ x: p.x * aspect, y: p.y })) : [])];
+  if (!pts.length) return null;
+  const pad = 0.06;
+  const minX = Math.min(...pts.map((p) => p.x)) - pad;
+  const minY = Math.min(...pts.map((p) => p.y)) - pad;
+  const w = Math.max(...pts.map((p) => p.x)) - minX + pad;
+  const h = Math.max(...pts.map((p) => p.y)) - minY + pad;
+  const line = (ps: { x: number; y: number }[]) => ps.map((p) => `${p.x * aspect},${p.y}`).join(" ");
+  const before = movement.path.filter((p) => p.t <= 0);
+  const after = movement.path.filter((p) => p.t >= 0);
+  const hit = movement.path.find((p) => p.t === 0) ?? before.at(-1);
+  return (
+    <svg viewBox={`${minX} ${minY} ${w} ${h}`} className="mx-auto h-64 w-full max-w-sm rounded-xl bg-ink" role="img" aria-label={label}>
+      {skeleton
+        ? BONES.map(([a, b]) => {
+            const p = skeleton.points[a];
+            const q = skeleton.points[b];
+            if (!p || !q || p.v < 0.5 || q.v < 0.5) return null;
+            return <line key={`${a}-${b}`} x1={p.x * aspect} y1={p.y} x2={q.x * aspect} y2={q.y} stroke="#4f6670" strokeWidth={h / 80} strokeLinecap="round" />;
+          })
+        : null}
+      <polyline points={line(before)} fill="none" stroke="#f5faf9" strokeWidth={h / 70} strokeDasharray={`${h / 40} ${h / 60}`} strokeLinecap="round" />
+      <polyline points={line(after)} fill="none" stroke="#2bd4c4" strokeWidth={h / 60} strokeLinecap="round" />
+      {hit ? <circle cx={hit.x * aspect} cy={hit.y} r={h / 30} fill="#2bd4c4" stroke="#f5faf9" strokeWidth={h / 150} /> : null}
+    </svg>
+  );
+}
+
+export function StrokeGuidePanel({
+  steps,
+  checks,
+  skeleton,
+  draft,
+  positionEnabled,
+  movement,
+}: {
+  steps: GuideStep[];
+  checks: ExplainedCheck[];
+  skeleton: Skeleton;
+  draft: boolean;
+  positionEnabled: boolean;
+  movement: Movement;
+}) {
   const t = useTranslations("Vision.guide");
   const tm = useTranslations("Vision.metrics");
-  const [tab, setTab] = useState<"steps" | "position">("steps");
+  const [tab, setTab] = useState<"steps" | "movement" | "position">("steps");
+  const tabs = (["steps", "movement", "position"] as const).filter((k) => k !== "position" || positionEnabled);
   const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
   const range = (c: PositionCheck) => {
     const u = UNIT[c.metric ?? ""] ?? "°";
@@ -177,8 +230,8 @@ export function StrokeGuidePanel({ steps, checks, skeleton, draft }: { steps: Gu
 
   return (
     <div data-testid="vision-guide">
-      <div role="tablist" className="grid grid-cols-2 gap-2">
-        {(["steps", "position"] as const).map((k) => (
+      <div role="tablist" className={cn("grid gap-2", tabs.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+        {tabs.map((k) => (
           <button
             key={k}
             type="button"
@@ -192,7 +245,33 @@ export function StrokeGuidePanel({ steps, checks, skeleton, draft }: { steps: Gu
         ))}
       </div>
 
-      {tab === "steps" ? (
+      {tab === "movement" ? (
+        <div className="mt-4 space-y-4" role="tabpanel" data-testid="vision-movement">
+          {movement && movement.path.length ? (
+            <figure>
+              <MovementView movement={movement} skeleton={skeleton} label={t("movementFigure")} />
+              <figcaption className="mt-1 text-center text-xs text-muted">{t("movementFigure")}</figcaption>
+            </figure>
+          ) : (
+            <p className="text-sm text-muted">{t("noMovement")}</p>
+          )}
+          {movement ? (
+            <ul className="divide-y divide-ink/10 text-sm">
+              {movement.metrics.map((m) => (
+                <li key={m.code} className="py-2">
+                  <details>
+                    <summary className="flex cursor-pointer items-start justify-between gap-2">
+                      <span>{tm(`${m.code}.name` as "swing_speed.name")}</span>
+                      <b>{m.value === null ? "—" : `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(m.value)} ${m.unit}`}</b>
+                    </summary>
+                    <p className="mt-1 rounded-xl bg-mist p-3">{tm(`${m.code}.explain` as "swing_speed.explain")}</p>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : tab === "steps" ? (
         <ol className="mt-4 space-y-3" role="tabpanel">
           {steps.map((s, i) => (
             <li key={i} className="flex gap-3">
@@ -229,7 +308,7 @@ export function StrokeGuidePanel({ steps, checks, skeleton, draft }: { steps: Gu
                   </span>
                   <Badge tone={tone(c.status)}>{t(`status.${c.status}`)}</Badge>
                 </div>
-                {c.explain && (c.status === "improve" || c.status === "info") ? (
+                {c.explain && (c.status === "improve" || c.status === "info" || c.status === "not_evaluable") ? (
                   <details className="mt-2 rounded-xl bg-mist p-3" open={c.status === "improve"}>
                     <summary className="cursor-pointer font-semibold text-petrol">{t("howToImprove")}</summary>
                     <p className="mt-1 font-semibold">{c.explain.title}</p>

@@ -9,7 +9,19 @@ import { SubmitButton } from "@/components/submit-button";
 import { Input, Select } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
 
-const MEASURES = ["", "contact_knee_flexion", "contact_elbow_angle", "contact_height", "contact_trunk_lean", "contact_lateral"] as const;
+const MEASURES = [
+  "",
+  "contact_knee_flexion",
+  "contact_elbow_angle",
+  "contact_height",
+  "contact_trunk_lean",
+  "contact_lateral",
+  "swing_preparation_s",
+  "swing_speed",
+  "swing_amplitude",
+  "swing_follow",
+  "swing_transfer",
+] as const;
 
 /**
  * Editor de un golpe para la metodología del entrenador: añadir, corregir, quitar u ordenar
@@ -56,6 +68,7 @@ export function CoachStrokeEditor({ stroke, steps: initialSteps, positions: init
               phase: p.phase.trim() || t("impact"),
               cue: p.cue.trim(),
               metric: p.metric || undefined,
+              improve: p.improve?.trim() || undefined,
               min: p.metric ? num(minS) : undefined,
               max: p.metric ? num(maxS) : undefined,
             })),
@@ -107,6 +120,15 @@ export function CoachStrokeEditor({ stroke, steps: initialSteps, positions: init
               <Input aria-label={t("min")} inputMode="decimal" disabled={!p.metric} value={p.minS} onChange={(e) => setPos(i, { minS: e.target.value })} placeholder={t("min")} />
               <Input aria-label={t("max")} inputMode="decimal" disabled={!p.metric} value={p.maxS} onChange={(e) => setPos(i, { maxS: e.target.value })} placeholder={t("max")} />
             </div>
+            <textarea
+              aria-label={t("improve")}
+              value={p.improve ?? ""}
+              maxLength={1500}
+              rows={2}
+              onChange={(e) => setPos(i, { improve: e.target.value })}
+              placeholder={t("improvePh")}
+              className="block w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-brand"
+            />
             <div className="flex gap-1">
               <button type="button" className={small} onClick={() => setPositions((xs) => move(xs, i, -1))} aria-label={t("up")}>↑</button>
               <button type="button" className={small} onClick={() => setPositions((xs) => move(xs, i, 1))} aria-label={t("down")}>↓</button>

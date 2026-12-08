@@ -105,3 +105,18 @@
 - **Tomas rectas**: cuadrícula girable en cada toma; con las esquinas de la pista se endereza sola.
   El análisis se calcula con la toma enderezada (`levelFrames`).
 - Al borrar un análisis se borran todas sus tomas y se vuelve a «Nuevo análisis».
+
+## Planes, posición para entrenadores y movimiento del golpe (diciembre 2026)
+
+- **Planes** (`vision_accounts`): gratuito = 3 golpes analizados (no se recuperan al borrar); Pro =
+  ilimitado; entrenadores/clubes y equipo PLAYNEX = ilimitado. Límite en `platform_settings.vision_limits`.
+  El cobro de Pro NO está activado: el plan se asigna en Administración → Vision → Planes.
+- **Posición biomecánica** solo para cuentas de entrenador/club y sus alumnos vinculados
+  (`vision_position_settings`). El entrenador decide si cuenta en la **nota del golpe**
+  (60 % evaluación del vídeo / 40 % posición; `strokeScore`).
+- **Prioridad de la metodología del entrenador**: pasos, posición y su propio «cómo corregirlo» tienen
+  prioridad sobre la memoria base; lo que no ha personalizado sale de la memoria base.
+- **Movimiento del golpe** (`swing.ts`): tiempo de preparación, velocidad en el impacto, amplitud,
+  terminación y transferencia del peso (media de todos los golpes) + trayectoria de la muñeca.
+  Se pueden usar como medidas con rango en la metodología del entrenador.
+- **3D** empieza enderezado y visto como en el vídeo («Como en el vídeo»).

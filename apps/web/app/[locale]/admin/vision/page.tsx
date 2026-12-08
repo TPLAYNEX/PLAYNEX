@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { activateMethodology, toggleExercise } from "@/app/actions/vision";
 import { Badge, buttonClass, Card } from "@/components/ui";
 import { deleteKnowledge } from "@/app/actions/vision";
-import { ExerciseForm, KnowledgeForm, MethodologyForm, StrokeGuideForm } from "@/components/vision/forms";
+import { ExerciseForm, KnowledgeForm, MethodologyForm, StrokeGuideForm, VisionPlanForm } from "@/components/vision/forms";
 import { knowledgeArticles, strokeGuides } from "@/lib/vision";
 import { STROKE_CODES } from "@playnex/core";
 import { Link } from "@/i18n/navigation";
@@ -29,6 +29,7 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
   const guides = (await strokeGuides(supabase)).sort((a, b) => Number(!a.active) - Number(!b.active) || STROKE_CODES.indexOf(a.stroke) - STROKE_CODES.indexOf(b.stroke));
   const tv = await getTranslations("Vision.analyzer.views");
   const tk = await getTranslations("Vision.memory");
+  const tpl = await getTranslations("Vision.plans");
   const tcat = await getTranslations("Vision.categories");
   const articles = await knowledgeArticles(supabase);
   const { data: qs } = await supabase.from("vision_questions").select("question, answered, created_at").order("created_at", { ascending: false }).limit(200);
@@ -73,6 +74,14 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
             <MethodologyForm initialJson={JSON.stringify(active?.config ?? {}, null, 2)} />
           </div>
         </details>
+      </Card>
+
+      <Card data-testid="vision-plans">
+        <h2 className="text-lg font-bold">{tpl("title")}</h2>
+        <p className="mt-1 text-sm text-muted">{tpl("help")}</p>
+        <div className="mt-3">
+          <VisionPlanForm />
+        </div>
       </Card>
 
       <Card data-testid="vision-memory">

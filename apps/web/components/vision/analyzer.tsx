@@ -20,6 +20,7 @@ import {
   levelFrames,
   levelFromLine,
   qualityReport,
+  swingMetrics,
   timeline,
   type Calibration,
   type CameraView,
@@ -255,7 +256,12 @@ function Take({
         const calibration: Calibration | null = levelCorners.length === 4 ? { corners: levelCorners as unknown as Calibration["corners"] } : null;
         const contacts = findContacts(frames, width, height);
         const contact = contacts.length ? contacts.reduce((a, b) => (b.peakSpeed > a.peakSpeed ? b : a)) : null;
-        const metrics = [...computeMetrics(frames, { width, height, view, calibration }), ...contactMetricsAll(frames, contacts, { width, height, view })];
+        const metrics = [
+          ...computeMetrics(frames, { width, height, view, calibration }),
+          ...contactMetricsAll(frames, contacts, { width, height, view }),
+          // Movimiento del golpe: preparación, velocidad, amplitud, terminación y transferencia del peso
+          ...swingMetrics(frames, contacts, width, height),
+        ];
         if (contact) {
           await seek(v, contact.t);
           draw(frames[contact.index]?.lm ?? null);
@@ -367,7 +373,9 @@ function Take({
   );
 }
 
-export function VisionAnalyzer({ userId, guides }: { userId: string; guides: GuideSummary[] }) {
+export type VisionAccount = { plan: string; used: number; free_limit: number; unlimited: boolean };
+
+export function VisionAnalyzer({ userId, guides, account }: { userId: string; guides: GuideSummary[]; account: VisionAccount }) {
   const t = useTranslations("Vision.analyzer");
   const ts = useTranslations("Vision.admin.strokes");
   const tc = useTranslations("Vision.categories");
@@ -488,6 +496,17 @@ export function VisionAnalyzer({ userId, guides }: { userId: string; guides: Gui
     router.push(`/vision/analysis/${mainId}`);
   };
 
+  const left = account.unlimited ? null : Math.max(0, account.free_limit - account.used);
+  if (left === 0) {
+    return (
+      <div className="space-y-3 rounded-2xl border border-brand/40 bg-white p-6 shadow-sm" data-testid="vision-limit">
+        <h2 className="text-xl font-black text-petrol">{t("limitTitle")}</h2>
+        <p>{t("limitText", { n: account.free_limit })}</p>
+        <p className="text-sm text-muted">{t("proSoon")}</p>
+      </div>
+    );
+  }
+
   const strokeOptions = (withCandidates: boolean) =>
     CATEGORIES.map((c) => (
       <optgroup key={c} label={tc(c)}>
@@ -507,6 +526,12 @@ export function VisionAnalyzer({ userId, guides }: { userId: string; guides: Gui
       {error ? (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {t(`errors.${error}` as "errors.generic")}
+        </p>
+      ) : null}
+
+      {left !== null ? (
+        <p className="rounded-xl bg-mist p-3 text-sm" data-testid="vision-plan-counter">
+          {t("freeCounter", { left, n: account.free_limit })}
         </p>
       ) : null}
 

@@ -60,7 +60,16 @@ export type StrokeDetection = {
 };
 
 export type GuideStep = { title: string; detail: string };
-export type GuidePosition = { phase: string; cue: string; metric?: string; min?: number; max?: number; topic?: string };
+export type GuidePosition = {
+  phase: string;
+  cue: string;
+  metric?: string;
+  min?: number;
+  max?: number;
+  topic?: string;
+  /** Explicación del entrenador de cómo corregirlo (tiene prioridad sobre la memoria base). */
+  improve?: string;
+};
 export type StrokeGuide = {
   stroke: Stroke;
   name: string;

@@ -1120,7 +1120,8 @@
         "vision_consent_others": "Confirm you have permission from the people in the video.",
         "vision_no_methodology": "The methodology isn't available right now.",
         "vision_stroke_required": "Choose which stroke it is before saving.",
-        "sideRequired": "The side take is required."
+        "sideRequired": "The side take is required.",
+        "vision_limit_reached": "You've reached the free plan's stroke limit. Pro is unlimited."
       },
       "stroke": "Stroke to analyse",
       "strokeHint": "If you don't know, leave it blank: after reading the video we'll tell you what it looks like.",
@@ -1165,7 +1166,11 @@
       "removeVideo": "Remove video",
       "levelTitle": "Straighten the take",
       "levelHelp": "Rotate the grid until its lines match a court line or the edge of the glass. The analysis will be done as if the camera were straight. If you mark the court corners, it straightens itself.",
-      "levelReset": "Set straight (0°)"
+      "levelReset": "Set straight (0°)",
+      "limitTitle": "You've used your free analyses",
+      "limitText": "The free plan includes {n} analysed strokes. With Pro you analyse strokes without limit.",
+      "proSoon": "Pro can't be purchased online yet: ask the PLAYNEX team.",
+      "freeCounter": "Free plan: {left} of {n} strokes left to analyse."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1215,6 +1220,26 @@
       "contact_lateral": {
         "name": "Ball distance from the body",
         "explain": "How far from the centre of your body you hit the ball, in “trunk lengths”. Too close cramps you; too far makes you stretch. Measured from behind or in front."
+      },
+      "swing_preparation_s": {
+        "name": "Preparation time",
+        "explain": "Seconds from the moment the racket is furthest back until you hit. Early preparation (more time) lets you hit without rushing; very little time usually means you're late."
+      },
+      "swing_speed": {
+        "name": "Arm speed at impact",
+        "explain": "How fast your wrist moves when hitting, in “trunk lengths” per second. Useful to compare your strokes (higher = faster swing)."
+      },
+      "swing_amplitude": {
+        "name": "Swing amplitude",
+        "explain": "How far your wrist travels through the whole stroke (preparation + impact + follow-through), in “trunk lengths”. Short for volleys, longer for groundstrokes."
+      },
+      "swing_follow": {
+        "name": "Follow-through",
+        "explain": "How much you follow the ball after impact, in “trunk lengths”. A short follow-through on groundstrokes usually brakes the stroke; short is normal for volleys."
+      },
+      "swing_transfer": {
+        "name": "Weight transfer",
+        "explain": "How much your hips move towards the stroke while hitting, in “trunk lengths”. Positive = you shift your weight into the ball (good); negative = you lean back."
       }
     },
     "report": {
@@ -1406,7 +1431,17 @@
       "videoGeneral": "Overall video evaluation",
       "videoSummary": "{seconds} seconds analysed · {hits, plural, =0 {no strokes found} one {# stroke found} other {# strokes found}} · player visible {visible} % of the time. The biomechanical position is the average of all strokes.",
       "timelineLabel": "Second by second",
-      "timelineLegend": "Each bar is one second (height = how visible the player is); the dot marks a stroke."
+      "timelineLegend": "Each bar is one second (height = how visible the player is); the dot marks a stroke.",
+      "viewVideo": "As in the video",
+      "viewOpposite": "Opposite side",
+      "movement": "Stroke movement",
+      "movementFigure": "Wrist path: preparation (dashed), impact (dot) and follow-through",
+      "noMovement": "The stroke couldn't be found in the video to draw its movement.",
+      "coachExplain": "How to correct it, according to your coach",
+      "strokeScore": "Stroke score",
+      "strokeScoreBase": "Video evaluation with the PLAYNEX base methodology.",
+      "strokeScoreCoach": "Video evaluation with your coach's methodology.",
+      "strokeScoreWithPosition": "Video evaluation ({base}) with the biomechanical position ({position}) included: 60 % / 40 %."
     },
     "learnToday": "What do you want to learn today?",
     "myPlayers": "My players",
@@ -1505,7 +1540,12 @@
       "min": "Min",
       "max": "Max",
       "addPosition": "Add point",
-      "impact": "Impact"
+      "impact": "Impact",
+      "includePosition": "Include the biomechanical position in the stroke score",
+      "includePositionHelp": "If checked, your students' (and your) stroke score combines the video evaluation (60 %) with the biomechanical position (40 %). Otherwise the position is shown but doesn't count.",
+      "saveSettings": "Save",
+      "improve": "How to correct it",
+      "improvePh": "How to correct it, in your words (optional; empty = base memory)"
     },
     "memory": {
       "title": "Methodology memory",
@@ -1542,6 +1582,18 @@
     "accept": "Accept",
     "decline": "Decline",
     "yourCoach": "Your coach: {name}",
-    "unlinkCoach": "Unlink"
+    "unlinkCoach": "Unlink",
+    "plans": {
+      "title": "Vision plans",
+      "help": "Free plan: 3 analysed strokes. Pro: unlimited. Coaches and clubs: unlimited. While billing is off, Pro is assigned here.",
+      "email": "Player's email",
+      "plan": "Plan",
+      "free": "Free (3 strokes)",
+      "pro": "Pro (unlimited)",
+      "assign": "Assign plan",
+      "coach": "Coach or club account: unlimited analyses and biomechanical position.",
+      "proActive": "Pro plan: unlimited analyses.",
+      "freeStatus": "Free plan: you've analysed {used} of {n} strokes. Pro is unlimited."
+    }
   }
 }

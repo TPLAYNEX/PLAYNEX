@@ -11,10 +11,12 @@ export default async function NewVisionAnalysis({ params }: { params: Promise<{ 
   const { supabase, user } = await requireUser(locale, "/vision/new");
   const t = await getTranslations("Vision.analyzer");
   const guides = await strokeGuides(supabase);
+  const { data: acc } = await supabase.rpc("vision_my_account");
+  const account = ((acc ?? []) as { plan: string; used: number; free_limit: number; unlimited: boolean }[])[0] ?? { plan: "free", used: 0, free_limit: 3, unlimited: false };
   const active = guides.filter((g) => g.active && g.category !== "other").sort((a, b) => STROKE_CODES.indexOf(a.stroke) - STROKE_CODES.indexOf(b.stroke));
   return (
     <PageShell title={t("pageTitle")} subtitle={t("pageSubtitle")} wide>
-      <VisionAnalyzer userId={user.id} guides={active.map(({ stroke, category }) => ({ stroke, category }))} />
+      <VisionAnalyzer userId={user.id} account={account} guides={active.map(({ stroke, category }) => ({ stroke, category }))} />
     </PageShell>
   );
 }
