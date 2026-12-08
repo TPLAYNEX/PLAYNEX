@@ -602,11 +602,12 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   const methodology = page.getByTestId("coach-methodology");
   await methodology.getByText("Ataque", { exact: true }).click();
   await methodology.getByText("Remate", { exact: true }).click();
-  await methodology.getByRole("button", { name: "+ Añadir paso" }).click();
-  await methodology.getByPlaceholder("Título del paso").last().fill("Mirar la pelota hasta el impacto");
-  await methodology.getByRole("button", { name: "Guardar golpe" }).click();
-  await expect(methodology.getByText("Cambios guardados")).toBeVisible();
-  await expect(methodology.locator("li", { hasText: "Remate" }).first()).toContainText("Personalizado");
+  const remate = methodology.locator("li").filter({ has: page.getByText("Remate", { exact: true }) });
+  await remate.getByRole("button", { name: "+ Añadir paso" }).click();
+  await remate.getByPlaceholder("Título del paso").last().fill("Mirar la pelota hasta el impacto");
+  await remate.getByRole("button", { name: "Guardar golpe" }).click();
+  await expect(remate.getByText("Cambios guardados")).toBeVisible();
+  await expect(remate).toContainText("Personalizado");
 
   // Administración: metodología de partida y biblioteca de ejercicios
   await page.goto("/es/admin/vision");

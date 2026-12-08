@@ -238,5 +238,5 @@ export function levelFromLine(a: { x: number; y: number }, b: { x: number; y: nu
   const deg = (Math.atan2((b.y - a.y) * height, (b.x - a.x) * width) * 180) / Math.PI;
   // La línea puede ir en cualquier sentido: se usa el giro más pequeño
   const norm = ((deg + 90) % 180 + 180) % 180 - 90;
-  return Math.round(-norm * 10) / 10;
+  return Math.round(-norm * 10) / 10 || 0;
 }
