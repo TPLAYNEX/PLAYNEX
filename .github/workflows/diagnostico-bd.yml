@@ -1,0 +1,36 @@
+name: Diagnóstico de errores de la base de datos
+
+# Herramienta de soporte: muestra los errores de Postgres de las últimas horas
+# (sin datos personales: solo el mensaje de error y la hora).
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: Horas hacia atrás
+        required: false
+        default: "6"
+
+jobs:
+  errores:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      HOURS: ${{ inputs.hours }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Errores recientes
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          start=$(date -u -d "-${HOURS:-6} hours" +%Y-%m-%dT%H:%M:%SZ)
+          sql="select timestamp, parsed.error_severity, event_message from postgres_logs cross join unnest(metadata) as m cross join unnest(m.parsed) as parsed where parsed.error_severity in ('ERROR','FATAL') order by timestamp desc limit 40"
+          curl -s -G "https://api.supabase.com/v1/projects/$ref/analytics/endpoints/logs.all" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --data-urlencode "sql=$sql" --data-urlencode "iso_timestamp_start=$start" \
+            | jq -r '.result[]? | "\(.timestamp)  \(.error_severity)  \(.event_message)"' | head -40
+          echo "--- API (PostgREST) con estado 4xx/5xx ---"
+          sql2="select timestamp, event_message from edge_logs cross join unnest(metadata) as m cross join unnest(m.response) as r where r.status_code >= 400 order by timestamp desc limit 30"
+          curl -s -G "https://api.supabase.com/v1/projects/$ref/analytics/endpoints/logs.all" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --data-urlencode "sql=$sql2" --data-urlencode "iso_timestamp_start=$start" \
+            | jq -r '.result[]? | "\(.timestamp)  \(.event_message)"' | head -30
