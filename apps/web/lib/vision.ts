@@ -1,5 +1,5 @@
 import "server-only";
-import type { Evaluation, Exercise, Focus, MethodologyConfig, Metric } from "@playnex/core";
+import type { Evaluation, Exercise, Focus, MethodologyConfig, Metric, StrokeGuide } from "@playnex/core";
 import type { createClient } from "@/lib/supabase/server";
 
 type DB = Awaited<ReturnType<typeof createClient>>;
@@ -67,3 +67,14 @@ export type StoredPlan = {
 };
 
 export type StoredMetric = Metric & { analysis_id: string };
+
+/** Guías de los golpes (toma obligatoria/opcionales, pasos y posición biomecánica). */
+export async function strokeGuides(supabase: DB): Promise<StrokeGuide[]> {
+  const { data } = await supabase
+    .from("vision_stroke_guides")
+    .select("stroke, name, required_view, optional_views, steps, positions, status, sports!inner(code)")
+    .eq("sports.code", "padel");
+  return ((data ?? []) as unknown as StrokeGuide[]).map(({ stroke, name, required_view, optional_views, steps, positions, status }) => ({
+    stroke, name, required_view, optional_views, steps, positions, status,
+  }));
+}

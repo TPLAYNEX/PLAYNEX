@@ -72,3 +72,30 @@ export const exerciseSchema = z
   .refine((e) => e.levelMin <= e.levelMax, { path: ["levelMax"], message: "range" });
 
 export const STROKES = ["derecha", "reves", "volea_derecha", "volea_reves", "bandeja", "vibora", "remate", "globo", "salida_pared", "bajada_pared", "saque", "resto"] as const;
+
+const VIEWS = ["back", "side", "front", "other"] as const;
+
+/** Guía de un golpe (editable por el responsable técnico). */
+export const strokeGuideSchema = z
+  .object({
+    stroke: z.enum(STROKES),
+    name: z.string().trim().min(2).max(80),
+    requiredView: z.enum(VIEWS),
+    optionalViews: z.array(z.enum(VIEWS)).max(3),
+    steps: z.array(z.object({ title: z.string().trim().min(2).max(80), detail: z.string().trim().max(400) })).min(1).max(15),
+    positions: z
+      .array(
+        z.object({
+          phase: z.string().trim().min(2).max(40),
+          cue: z.string().trim().min(2).max(200),
+          metric: z.string().regex(/^contact_[a-z_]{2,40}$/).optional(),
+          min: z.number().finite().optional(),
+          max: z.number().finite().optional(),
+        }),
+      )
+      .min(1)
+      .max(20),
+    status: z.enum(["draft", "validated"]),
+  })
+  .refine((g) => !g.optionalViews.includes(g.requiredView), { path: ["optionalViews"], message: "required" })
+  .refine((g) => g.positions.every((p) => p.min === undefined || p.max === undefined || p.min <= p.max), { path: ["positions"], message: "range" });

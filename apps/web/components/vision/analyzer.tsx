@@ -5,17 +5,28 @@
  * El vídeo NO sale del móvil salvo que el jugador decida guardarlo: aquí se
  * extrae el esqueleto (MediaPipe Pose, Apache 2.0), se calculan las métricas
  * con @playnex/core y al servidor solo se envían esos datos.
+ *
+ * Flujo: el jugador elige el golpe (o lo deja en blanco para que se detecte),
+ * sube la toma obligatoria para ese golpe y, si quiere, las opcionales.
  */
 import {
   ALGORITHM_VERSION,
   compressPose,
   computeMetrics,
+  contactMetrics,
+  detectStroke,
+  findContact,
+  NOT_DETECTABLE,
   qualityReport,
   type Calibration,
   type CameraView,
+  type Contact,
   type Metric,
   type PoseFrame,
   type QualityReport,
+  type Stroke,
+  type StrokeDetection,
+  type StrokeGuide,
 } from "@playnex/core";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -33,28 +44,50 @@ const BONES: [number, number][] = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28],
 ];
 const EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
+const VIEWS: CameraView[] = ["back", "side", "front", "other"];
 
-type Phase = "pick" | "ready" | "calibrating" | "analyzing" | "done" | "saving";
+export type GuideSummary = Pick<StrokeGuide, "stroke" | "required_view" | "optional_views">;
 
-export function VisionAnalyzer({ userId }: { userId: string }) {
+type TakeResult = {
+  view: CameraView;
+  file: File;
+  frames: PoseFrame[];
+  quality: QualityReport;
+  metrics: Metric[];
+  contact: Contact | null;
+  detection: StrokeDetection | null;
+  corners: { x: number; y: number }[];
+  duration: number;
+  width: number;
+  height: number;
+};
+
+type Phase = "pick" | "ready" | "calibrating" | "analyzing" | "done";
+
+/** Una toma: elegir/grabar el vídeo, calibrar (opcional) y analizar. */
+function Take({
+  view,
+  required,
+  detect,
+  disabled,
+  onResult,
+}: {
+  view: CameraView;
+  required: boolean;
+  detect: boolean;
+  disabled: boolean;
+  onResult: (r: TakeResult | null) => void;
+}) {
   const t = useTranslations("Vision.analyzer");
-  const tm = useTranslations("Vision.metrics");
-  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("pick");
-  const [view, setView] = useState<CameraView>("back");
-  const [kind, setKind] = useState<"training" | "match">("training");
-  const [title, setTitle] = useState("");
-  const [consentOthers, setConsentOthers] = useState(false);
-  const [keepVideo, setKeepVideo] = useState(false);
-  const [consentTraining, setConsentTraining] = useState(false);
   const [corners, setCorners] = useState<{ x: number; y: number }[]>([]);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ frames: PoseFrame[]; quality: QualityReport; metrics: Metric[]; duration: number; width: number; height: number } | null>(null);
+  const [quality, setQuality] = useState<QualityReport | null>(null);
 
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
@@ -68,11 +101,11 @@ export function VisionAnalyzer({ userId }: { userId: string }) {
     setFile(f);
     setUrl(URL.createObjectURL(f));
     setCorners([]);
-    setResult(null);
+    setQuality(null);
+    onResult(null);
     setPhase("ready");
   };
 
-  // Dibuja las esquinas marcadas y, si hay, el último esqueleto
   const draw = (lm?: { x: number; y: number; v: number }[] | null) => {
     const v = videoRef.current;
     const c = canvasRef.current;
@@ -163,108 +196,51 @@ export function VisionAnalyzer({ userId }: { userId: string }) {
       landmarker.close();
       const width = v.videoWidth;
       const height = v.videoHeight;
-      const quality = qualityReport(frames, width, height, duration);
+      const q = qualityReport(frames, width, height, duration);
       const calibration: Calibration | null = corners.length === 4 ? { corners: corners as unknown as Calibration["corners"] } : null;
-      const metrics = computeMetrics(frames, { width, height, view, calibration });
-      setResult({ frames, quality, metrics, duration, width, height });
+      const contact = findContact(frames, width, height);
+      const metrics = [...computeMetrics(frames, { width, height, view, calibration }), ...contactMetrics(frames, contact, { width, height, view })];
+      const detection = detect ? detectStroke(frames, { width, height, calibration }) : null;
+      // Muestra la posición en el impacto sobre el vídeo
+      if (contact) {
+        await seek(v, contact.t);
+        draw(frames[contact.index]?.lm ?? null);
+      }
+      setQuality(q);
       setProgress(100);
       setPhase("done");
+      onResult({ view, file, frames, quality: q, metrics, contact, detection, corners, duration, width, height });
     } catch {
       setError("analysisFailed");
       setPhase("ready");
     }
   };
 
-  const save = async () => {
-    if (!result || !file) return;
-    if (!consentOthers) return setError("consentOthers");
-    setPhase("saving");
-    setError(null);
-    const videoId = crypto.randomUUID();
-    let storagePath: string | null = null;
-    if (keepVideo) {
-      const ext = EXT[file.type];
-      if (!ext) {
-        setPhase("done");
-        return setError("format");
-      }
-      storagePath = `${userId}/${videoId}.${ext}`;
-      const { error: upErr } = await createClient().storage.from("vision-videos").upload(storagePath, file, { contentType: file.type });
-      if (upErr) {
-        setPhase("done");
-        return setError("upload");
-      }
-    }
-    const res = await saveAnalysis({
-      video: {
-        kind,
-        cameraView: view,
-        title,
-        durationSeconds: result.duration,
-        width: result.width,
-        height: result.height,
-        consentOthers,
-        consentTraining: keepVideo && consentTraining,
-        storagePath,
-        videoId,
-      },
-      framesAnalyzed: result.quality.frames,
-      framesWithPlayer: result.quality.framesWithPlayer,
-      quality: result.quality,
-      calibration: corners.length === 4 ? { corners } : null,
-      pose: compressPose(result.frames),
-      metrics: result.metrics,
-      algorithmVersion: ALGORITHM_VERSION,
-    });
-    if (res.error || !res.id) {
-      setPhase("done");
-      // Las claves de error con punto («vision.x») se guardan con guion bajo en los textos
-      return setError((res.error ?? "generic").replace(".", "_"));
-    }
-    router.push(`/vision/analysis/${res.id}`);
-  };
-
-  const busy = phase === "analyzing" || phase === "saving";
+  const busy = disabled || phase === "analyzing";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 rounded-2xl border border-ink/10 bg-white p-4" data-testid={`take-${view}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">{t("takeTitle", { view: t(`views.${view}`) })}</h3>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${required ? "bg-petrol text-white" : "bg-mist text-ink"}`}>
+          {required ? t("takeRequired") : t("takeOptional")}
+        </span>
+      </div>
+      <p className="text-sm text-muted">{t(`howTo.${view}`)}</p>
       {error ? (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {t(`errors.${error}` as "errors.generic")}
         </p>
       ) : null}
-
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <label className={`${buttonClass.brand} cursor-pointer justify-center`}>
           {t("record")}
           <input type="file" accept="video/*" capture="environment" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={busy} />
         </label>
         <label className={`${buttonClass.secondary} cursor-pointer justify-center`}>
           {t("choose")}
-          <input type="file" accept="video/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={busy} data-testid="vision-file" />
+          <input type="file" accept="video/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={busy} data-testid={`vision-file-${view}`} />
         </label>
-      </div>
-      <p className="text-sm text-muted">{t("protocol")}</p>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label={t("view")} htmlFor="v-view" hint={t("viewHint")}>
-          <Select id="v-view" value={view} onChange={(e) => setView(e.target.value as CameraView)} disabled={busy}>
-            {(["back", "side", "front", "other"] as const).map((x) => (
-              <option key={x} value={x}>
-                {t(`views.${x}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t("kind")} htmlFor="v-kind">
-          <Select id="v-kind" value={kind} onChange={(e) => setKind(e.target.value as "training" | "match")} disabled={busy}>
-            <option value="training">{t("kinds.training")}</option>
-            <option value="match">{t("kinds.match")}</option>
-          </Select>
-        </Field>
-        <Field label={t("title")} htmlFor="v-title">
-          <Input id="v-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} disabled={busy} />
-        </Field>
       </div>
 
       {url ? (
@@ -278,55 +254,235 @@ export function VisionAnalyzer({ userId }: { userId: string }) {
               aria-hidden="true"
             />
           </div>
-          {phase === "calibrating" ? (
-            <p className="rounded-xl bg-mist p-3 text-sm">{t("calibrateHelp", { n: corners.length + 1 })}</p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            {phase === "ready" ? (
-              <>
-                <button type="button" className={buttonClass.secondary} onClick={() => { setCorners([]); setPhase("calibrating"); }}>
-                  {corners.length === 4 ? t("recalibrate") : t("calibrate")}
-                </button>
-                <button type="button" className={buttonClass.primary} onClick={analyze}>
-                  {t("analyze")}
-                </button>
-              </>
-            ) : null}
-          </div>
-          {corners.length === 4 && phase !== "calibrating" ? <p className="text-xs text-muted">{t("calibrated")}</p> : null}
-          {phase === "analyzing" ? (
-            <div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="h-3 overflow-hidden rounded-full bg-mist">
-              <div className="h-full bg-petrol transition-all" style={{ width: `${progress}%` }} />
+          {phase === "calibrating" ? <p className="rounded-xl bg-mist p-3 text-sm">{t("calibrateHelp", { n: corners.length + 1 })}</p> : null}
+          {phase === "ready" ? (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={buttonClass.secondary} disabled={busy} onClick={() => { setCorners([]); setPhase("calibrating"); }}>
+                {corners.length === 4 ? t("recalibrate") : t("calibrate")}
+              </button>
+              <button type="button" className={buttonClass.primary} disabled={busy} onClick={analyze}>
+                {t("analyze")}
+              </button>
             </div>
           ) : null}
-          {phase === "analyzing" ? <p className="text-sm text-muted">{t("analyzing", { p: progress })}</p> : null}
+          {corners.length === 4 && phase !== "calibrating" ? <p className="text-xs text-muted">{t("calibrated")}</p> : null}
+          {phase === "analyzing" ? (
+            <>
+              <div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="h-3 overflow-hidden rounded-full bg-mist">
+                <div className="h-full bg-petrol transition-all" style={{ width: `${progress}%` }} />
+              </div>
+              <p className="text-sm text-muted">{t("analyzing", { p: progress })}</p>
+            </>
+          ) : null}
+          {phase === "done" && quality ? (
+            <div className="text-sm">
+              <p className="font-semibold">{quality.usable ? t("qualityOk") : t("qualityBad")}</p>
+              <p className="text-muted">{t("qualityLine", { player: Math.round(quality.playerRatio * 100), fps: quality.fps, frames: quality.frames })}</p>
+              {quality.problems.length ? (
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-red-800">
+                  {quality.problems.map((p) => (
+                    <li key={p}>{t(`problems.${p}`)}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function VisionAnalyzer({ userId, guides }: { userId: string; guides: GuideSummary[] }) {
+  const t = useTranslations("Vision.analyzer");
+  const ts = useTranslations("Vision.admin.strokes");
+  const router = useRouter();
+  const [chosen, setChosen] = useState<Stroke | "">("");
+  const [autoView, setAutoView] = useState<CameraView>("back");
+  const [correction, setCorrection] = useState<Stroke | "">("");
+  const [results, setResults] = useState<Record<string, TakeResult | null>>({});
+  const [title, setTitle] = useState("");
+  const [consentOthers, setConsentOthers] = useState(false);
+  const [keepVideo, setKeepVideo] = useState(false);
+  const [consentTraining, setConsentTraining] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const guideOf = (s: Stroke | "") => guides.find((g) => g.stroke === s);
+  const main = results.main ?? null;
+  const detection = main?.detection ?? null;
+  const finalStroke: Stroke | "" = chosen || correction || detection?.stroke || "";
+  const source = chosen ? "user" : correction && correction !== detection?.stroke ? "corrected" : detection?.stroke ? "detected" : null;
+  const mainView: CameraView = chosen ? (guideOf(chosen)?.required_view ?? "back") : autoView;
+  const guide = guideOf(finalStroke);
+  const extraViews = guide ? [guide.required_view, ...guide.optional_views].filter((v) => v !== mainView) : [];
+
+  // Cambiar el golpe o la toma principal reinicia las tomas (cambian las que se piden)
+  const changeStroke = (s: Stroke | "") => {
+    setChosen(s);
+    setCorrection("");
+    setResults({});
+    setError(null);
+  };
+  const setResult = (key: string) => (r: TakeResult | null) => setResults((prev) => ({ ...prev, [key]: r }));
+
+  const save = async () => {
+    if (!main) return;
+    if (!finalStroke) return setError("vision_stroke_required");
+    if (!consentOthers) return setError("consentOthers");
+    setSaving(true);
+    setError(null);
+    const takeGroup = crypto.randomUUID();
+    const takes: { key: string; r: TakeResult }[] = [
+      { key: "main", r: main },
+      ...extraViews.flatMap((v) => (results[v] ? [{ key: v, r: results[v]! }] : [])),
+    ];
+    let mainId: string | null = null;
+    for (const { key, r } of takes) {
+      const videoId = crypto.randomUUID();
+      let storagePath: string | null = null;
+      if (keepVideo) {
+        const ext = EXT[r.file.type];
+        if (!ext) {
+          setSaving(false);
+          return setError("format");
+        }
+        storagePath = `${userId}/${videoId}.${ext}`;
+        const { error: upErr } = await createClient().storage.from("vision-videos").upload(storagePath, r.file, { contentType: r.file.type });
+        if (upErr) {
+          setSaving(false);
+          return setError("upload");
+        }
+      }
+      const primary = key === "main";
+      const res = await saveAnalysis({
+        video: {
+          kind: "training",
+          cameraView: r.view,
+          title,
+          durationSeconds: r.duration,
+          width: r.width,
+          height: r.height,
+          consentOthers,
+          consentTraining: keepVideo && consentTraining,
+          storagePath,
+          videoId,
+          stroke: finalStroke,
+          strokeSource: source,
+          strokeConfidence: primary && source !== "user" ? (detection?.confidence ?? null) : null,
+          takeGroup,
+          primary,
+        },
+        contactT: r.contact?.t ?? null,
+        framesAnalyzed: r.quality.frames,
+        framesWithPlayer: r.quality.framesWithPlayer,
+        quality: r.quality,
+        calibration: r.corners.length === 4 ? { corners: r.corners } : null,
+        pose: compressPose(r.frames),
+        metrics: r.metrics,
+        algorithmVersion: ALGORITHM_VERSION,
+      });
+      if (res.error || !res.id) {
+        setSaving(false);
+        // Las claves de error con punto («vision.x») se guardan con guion bajo en los textos
+        return setError((res.error ?? "generic").replace(".", "_"));
+      }
+      if (primary) mainId = res.id;
+    }
+    router.push(`/vision/analysis/${mainId}`);
+  };
+
+  return (
+    <div className="space-y-6">
+      {error ? (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {t(`errors.${error}` as "errors.generic")}
+        </p>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("stroke")} htmlFor="v-stroke" hint={t("strokeHint")}>
+          <Select id="v-stroke" value={chosen} onChange={(e) => changeStroke(e.target.value as Stroke | "")} disabled={saving}>
+            <option value="">{t("strokeUnknown")}</option>
+            {guides.map((g) => (
+              <option key={g.stroke} value={g.stroke}>
+                {ts(g.stroke as "derecha")}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("title")} htmlFor="v-title">
+          <Input id="v-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} disabled={saving} />
+        </Field>
+        {!chosen ? (
+          <Field label={t("view")} htmlFor="v-view" hint={t("viewHintAuto")}>
+            <Select
+              id="v-view"
+              value={autoView}
+              onChange={(e) => {
+                setAutoView(e.target.value as CameraView);
+                setResults({});
+              }}
+              disabled={saving}
+            >
+              {VIEWS.map((x) => (
+                <option key={x} value={x}>
+                  {t(`views.${x}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
+      </div>
+
+      <p className="rounded-xl bg-mist p-3 text-sm" data-testid="vision-take-plan">
+        {chosen
+          ? t("takesPlan", { stroke: ts(chosen as "derecha"), view: t(`views.${mainView}`), n: extraViews.length })
+          : t("takesAuto")}
+      </p>
+
+      <Take key={`main-${mainView}-${chosen}`} view={mainView} required detect={!chosen} disabled={saving} onResult={setResult("main")} />
+
+      {!chosen && main ? (
+        <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm" data-testid="vision-detection">
+          <h2 className="text-lg font-bold">{t("detectedTitle")}</h2>
+          {detection?.stroke ? (
+            <p>
+              {t("detected", { stroke: ts(detection.stroke as "derecha"), n: Math.round(detection.confidence * 100) })}
+            </p>
+          ) : (
+            <p>{t(`detectFail.${detection?.reason ?? "few_frames"}` as "detectFail.no_swing")}</p>
+          )}
+          <p className="text-xs text-muted">{t("detectedNote", { list: NOT_DETECTABLE.map((s) => ts(s as "derecha")).join(", ") })}</p>
+          <Field label={detection?.stroke ? t("correct") : t("chooseStroke")} htmlFor="v-correct">
+            <Select id="v-correct" value={correction} onChange={(e) => {
+                setCorrection(e.target.value as Stroke | "");
+                setResults((prev) => ({ main: prev.main ?? null }));
+              }} disabled={saving}>
+              <option value="">{detection?.stroke ? t("keepDetected") : t("pickOne")}</option>
+              {guides.map((g) => (
+                <option key={g.stroke} value={g.stroke}>
+                  {ts(g.stroke as "derecha")}
+                  {detection?.candidates.includes(g.stroke) ? ` · ${t("candidate")}` : ""}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </div>
       ) : null}
 
-      {result && (phase === "done" || phase === "saving") ? (
-        <div className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold">{result.quality.usable ? t("qualityOk") : t("qualityBad")}</h2>
-          <p className="text-sm text-muted">
-            {t("qualityLine", { player: Math.round(result.quality.playerRatio * 100), fps: result.quality.fps, frames: result.quality.frames })}
-          </p>
-          {result.quality.problems.length ? (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-red-800">
-              {result.quality.problems.map((p) => (
-                <li key={p}>{t(`problems.${p}`)}</li>
-              ))}
-            </ul>
-          ) : null}
-          <ul className="divide-y divide-ink/10 text-sm">
-            {result.metrics.map((m) => (
-              <li key={m.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span>{tm(`${m.code}.name` as "knee_flexion_p90.name")}</span>
-                <span className="flex items-center gap-2">
-                  <span className="font-bold">{m.value === null ? "—" : `${m.value.toLocaleString()} ${m.unit}`}</span>
-                  <span className="rounded-full bg-mist px-2 py-0.5 text-xs">{t(`kindsMetric.${m.kind}`)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+      {finalStroke && (chosen || main) && extraViews.length ? (
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold">{t("optionalTitle")}</h2>
+          <p className="text-sm text-muted">{t("optionalHelp")}</p>
+          {extraViews.map((v) => (
+            <Take key={`${finalStroke}-${v}`} view={v} required={false} detect={false} disabled={saving} onResult={setResult(v)} />
+          ))}
+        </div>
+      ) : null}
+
+      {main ? (
+        <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
           <div className="space-y-2 text-sm">
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={consentOthers} onChange={(e) => setConsentOthers(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />
@@ -343,8 +499,8 @@ export function VisionAnalyzer({ userId }: { userId: string }) {
               </label>
             ) : null}
           </div>
-          <button type="button" className={buttonClass.primary} onClick={save} disabled={phase === "saving"}>
-            {phase === "saving" ? t("saving") : t("save")}
+          <button type="button" className={buttonClass.primary} onClick={save} disabled={saving}>
+            {saving ? t("saving") : t("save")}
           </button>
         </div>
       ) : null}

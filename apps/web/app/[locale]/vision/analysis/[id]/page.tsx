@@ -1,10 +1,12 @@
+import { checkPositions, decompressPose, findContact, frameAt } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
 import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
-import type { StoredEvaluation, StoredMetric } from "@/lib/vision";
+import { StrokeGuidePanel, type Skeleton } from "@/components/vision/stroke-guide";
+import { strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
 export default async function AnalysisPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
@@ -15,11 +17,14 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   const tm = await getTranslations("Vision.metrics");
   const tk = await getTranslations("Vision.analyzer.kindsMetric");
   const tp = await getTranslations("Vision.analyzer.problems");
+  const ts = await getTranslations("Vision.admin.strokes");
+  const tg = await getTranslations("Vision.guide");
+  const tv = await getTranslations("Vision.analyzer.views");
   const nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, vision_videos(id, title, camera_view, kind, storage_path)")
+    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, vision_videos(id, title, camera_view, kind, storage_path, stroke, stroke_source, stroke_confidence, take_group, width, height)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
@@ -29,7 +34,40 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   ]);
   const metrics = (metricsData ?? []) as StoredMetric[];
   const ev = evalData as (StoredEvaluation & { vision_methodologies: { name: string; version: number } }) | null;
-  const video = analysis.vision_videos as unknown as { id: string; title: string | null; camera_view: string; kind: string; storage_path: string | null };
+  const video = analysis.vision_videos as unknown as {
+    id: string; title: string | null; camera_view: string; kind: string; storage_path: string | null;
+    stroke: string | null; stroke_source: "user" | "detected" | "corrected" | null; stroke_confidence: number | null;
+    take_group: string | null; width: number | null; height: number | null;
+  };
+
+  // Golpe: guía, otras tomas del mismo golpe y posición en el impacto
+  const guide = video.stroke ? (await strokeGuides(supabase)).find((g) => g.stroke === video.stroke) : undefined;
+  type TakeRow = { id: string; camera_view: string; take_primary: boolean; vision_analyses: { id: string }[] };
+  let takes: TakeRow[] = [];
+  if (video.take_group) {
+    const { data } = await supabase.from("vision_videos").select("id, camera_view, take_primary, vision_analyses(id)").eq("take_group", video.take_group);
+    takes = (data ?? []) as unknown as TakeRow[];
+  }
+  const groupIds = takes.length ? takes.flatMap((x) => x.vision_analyses.map((a) => a.id)) : [id];
+  const { data: contactData } = await supabase.from("vision_metrics").select("code, value, kind, confidence").in("analysis_id", groupIds).like("code", "contact_%");
+  // De todas las tomas, se queda con el dato más fiable de cada medida (medido antes que estimado)
+  const rank = (k: string) => (k === "measured" ? 2 : k === "estimated" ? 1 : 0);
+  const best = new Map<string, { code: string; value: number | null; kind: "measured" | "estimated" | "not_evaluable"; confidence: number }>();
+  for (const m of (contactData ?? []) as { code: string; value: number | null; kind: "measured" | "estimated" | "not_evaluable"; confidence: number }[]) {
+    const cur = best.get(m.code);
+    if (!cur || rank(m.kind) > rank(cur.kind) || (rank(m.kind) === rank(cur.kind) && Number(m.confidence) > Number(cur.confidence))) best.set(m.code, m);
+  }
+  const checks = guide ? checkPositions(guide.positions, [...best.values()]) : [];
+  let skeleton: Skeleton = null;
+  if (analysis.contact_t !== null && analysis.pose) {
+    const frames = decompressPose(analysis.pose as { t: number; p: number[] | null }[]);
+    const f = frameAt(frames, Number(analysis.contact_t));
+    if (f?.lm) {
+      const w = video.width ?? 16;
+      const h = video.height ?? 9;
+      skeleton = { points: f.lm, aspect: w / h, arm: findContact(frames, w, h)?.arm ?? null };
+    }
+  }
   const quality = analysis.quality as { usable?: boolean; problems?: string[] };
   let videoUrl: string | null = null;
   if (video.storage_path) {
@@ -47,6 +85,43 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       <p className="mt-1 text-sm text-muted">
         {t("meta", { frames: analysis.frames_with_player, total: analysis.frames_analyzed })} · {t(`views.${video.camera_view}` as "views.back")}
       </p>
+
+      {video.stroke ? (
+        <Card className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-black text-petrol" data-testid="vision-stroke">
+              {ts(video.stroke as "derecha")}
+            </h2>
+            <span className="text-xs text-muted">
+              {video.stroke_source === "user"
+                ? tg("sourceUser")
+                : video.stroke_source === "corrected"
+                  ? tg("sourceCorrected")
+                  : tg("sourceDetected", { n: Math.round(Number(video.stroke_confidence ?? 0) * 100) })}
+            </span>
+          </div>
+          {takes.length > 1 ? (
+            <p className="mt-1 flex flex-wrap gap-2 text-sm">
+              {takes.map((x) =>
+                x.vision_analyses[0] ? (
+                  x.vision_analyses[0].id === id ? (
+                    <span key={x.id} className="rounded-full bg-petrol px-3 py-1 text-white">{tv(x.camera_view as "back")}</span>
+                  ) : (
+                    <Link key={x.id} href={`/vision/analysis/${x.vision_analyses[0].id}`} className="rounded-full bg-mist px-3 py-1 hover:bg-mist/70">
+                      {tv(x.camera_view as "back")}
+                    </Link>
+                  )
+                ) : null,
+              )}
+            </p>
+          ) : null}
+          {guide ? (
+            <div className="mt-4">
+              <StrokeGuidePanel steps={guide.steps} checks={checks} skeleton={skeleton} draft={guide.status === "draft"} />
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
 
       {!quality.usable ? (
         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">

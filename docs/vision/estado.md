@@ -39,3 +39,17 @@
 2. Grabar los primeros vídeos con el protocolo y comprobar que las medidas coinciden con lo que se ve.
 3. Empezar a etiquetar golpes (derecha, revés y bandeja) en vídeos con consentimiento.
 4. Fase 5: primer modelo de reconocimiento de golpes cuando haya unos cientos de etiquetas por golpe.
+
+## Golpes (diciembre 2026)
+
+- **Nuevo análisis**: se elige el golpe (o se deja en blanco). Cada golpe tiene una toma obligatoria
+  (de espaldas, de lado o de frente) y otras opcionales; todas las tomas se guardan agrupadas.
+  Se quitó el campo «Tipo» (entrenamiento/partido).
+- **Detección del golpe** (`packages/core/src/vision/strokes.ts`): reglas explicables sobre el esqueleto
+  en el momento del impacto (pico de velocidad de la muñeca). Es una **estimación** con confianza ≤ 0,6
+  que el jugador confirma o corrige. No distingue salida de pared, bajada de pared ni resto (dependen de
+  la pelota): ahí se pide elegir. De lado no se distingue derecha de revés: se dice en vez de adivinar.
+- **Informe**: dos opciones, «Pasos para ejecutar el golpe» y «Posición biomecánica» (esqueleto en el
+  impacto + comparación con rangos de la guía; de todas las tomas se usa el dato más fiable).
+- **Guías** (`vision_stroke_guides`): contenido inicial en **borrador sin validar**; se edita en
+  Administración → Vision → Golpes, sin tocar código.

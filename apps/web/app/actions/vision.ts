@@ -1,7 +1,7 @@
 "use server";
 
 import { addDays, buildPlan, evaluate, todayIn, type Focus } from "@playnex/core";
-import { exerciseSchema, fieldsWithErrors, methodologyConfigSchema as configSchema, visionProfileSchema } from "@playnex/validation";
+import { exerciseSchema, fieldsWithErrors, methodologyConfigSchema as configSchema, STROKES, strokeGuideSchema, visionProfileSchema } from "@playnex/validation";
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
@@ -52,7 +52,15 @@ export type AnalysisPayload = {
     consentTraining: boolean;
     storagePath: string | null;
     videoId: string;
+    /** Golpe analizado y de dónde sale: elegido por el jugador, detectado o detectado y corregido. */
+    stroke: string | null;
+    strokeSource: "user" | "detected" | "corrected" | null;
+    strokeConfidence: number | null;
+    /** Todas las tomas de un mismo golpe comparten grupo; la principal es la obligatoria. */
+    takeGroup: string;
+    primary: boolean;
   };
+  contactT: number | null;
   framesAnalyzed: number;
   framesWithPlayer: number;
   quality: Record<string, unknown>;
@@ -73,7 +81,9 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
   if (!p?.video || !Array.isArray(p.metrics) || p.metrics.length > 60) return { error: "generic" };
   if (!p.video.consentOthers) return { error: "vision.consent_others" };
   if (p.video.storagePath && !p.video.storagePath.startsWith(`${user.id}/`)) return { error: "forbidden" };
-  if (!/^[0-9a-f-]{36}$/.test(p.video.videoId)) return { error: "generic" };
+  if (!/^[0-9a-f-]{36}$/.test(p.video.videoId) || !/^[0-9a-f-]{36}$/.test(p.video.takeGroup)) return { error: "generic" };
+  const stroke = p.video.stroke && (STROKES as readonly string[]).includes(p.video.stroke) ? p.video.stroke : null;
+  if (!stroke) return { error: "vision.stroke_required" };
 
   const methodology = await activeMethodology(supabase);
   if (!methodology) return { error: "vision.no_methodology" };
@@ -93,6 +103,11 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     height: p.video.height,
     consent_others: p.video.consentOthers,
     consent_training: p.video.consentTraining && Boolean(p.video.storagePath),
+    stroke,
+    stroke_source: p.video.strokeSource,
+    stroke_confidence: p.video.strokeConfidence === null ? null : Math.min(1, Math.max(0, p.video.strokeConfidence)),
+    take_group: p.video.takeGroup,
+    take_primary: p.video.primary,
   });
   if (vErr) return { error: vErr.message.includes("account_suspended") ? "accountSuspended" : "generic" };
 
@@ -109,6 +124,7 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
       quality: p.quality,
       calibration: p.calibration ?? null,
       pose: p.pose ?? null,
+      contact_t: p.contactT !== null && Number.isFinite(p.contactT) && p.contactT >= 0 ? Math.round(p.contactT * 100) / 100 : null,
     })
     .select("id")
     .single();
@@ -148,8 +164,8 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     .select("id")
     .single();
 
-  // Plan: nuevo, o adaptado a partir del activo (solo si el vídeo tenía calidad suficiente)
-  if (evaluation && (p.quality as { usable?: boolean }).usable) {
+  // Plan: nuevo, o adaptado a partir del activo (solo con la toma principal y si tenía calidad suficiente)
+  if (evaluation && p.video.primary && (p.quality as { usable?: boolean }).usable) {
     const [player, library, { data: active }] = await Promise.all([
       playerContext(supabase, user.id),
       exerciseLibrary(supabase),
@@ -341,4 +357,58 @@ export async function deleteLabel(formData: FormData) {
   if (!user) return;
   await supabase.from("vision_labels").delete().eq("id", String(formData.get("id")));
   refresh();
+}
+
+// Guías de golpes (pasos y posición biomecánica) ----------------------------------------------------
+
+/**
+ * Formato de los cuadros de texto (una línea por elemento):
+ * - Pasos: «Título | explicación»
+ * - Posición: «Fase | indicación | métrica | mínimo | máximo» (métrica y rango son opcionales)
+ */
+function parseLines(text: string) {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.split("|").map((x) => x.trim()))
+    .filter((parts) => parts.some(Boolean));
+}
+
+export async function saveStrokeGuide(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const raw = formToObject(formData);
+  const num = (x: string | undefined) => (x === undefined || x === "" ? undefined : Number(x.replace(",", ".")));
+  const parsed = strokeGuideSchema.safeParse({
+    stroke: raw.stroke,
+    name: raw.name,
+    requiredView: raw.requiredView,
+    optionalViews: formData.getAll("optionalViews").map(String).filter((v) => v !== raw.requiredView),
+    steps: parseLines(String(raw.steps ?? "")).map(([title = "", ...rest]) => ({ title, detail: rest.join(" | ") })),
+    positions: parseLines(String(raw.positions ?? "")).map(([phase = "", cue = "", metric, min, max]) => ({
+      phase,
+      cue,
+      metric: metric || undefined,
+      min: num(min),
+      max: num(max),
+    })),
+    status: raw.status === "validated" ? "validated" : "draft",
+  });
+  if (!parsed.success) return { fields: fieldsWithErrors(parsed.error), values: keepValues(raw) };
+  const g = parsed.data;
+  const { data, error } = await supabase
+    .from("vision_stroke_guides")
+    .update({
+      name: g.name,
+      required_view: g.requiredView,
+      optional_views: g.optionalViews,
+      steps: g.steps,
+      positions: g.positions,
+      status: g.status,
+      updated_by: user.id,
+    })
+    .eq("stroke", g.stroke)
+    .select("id");
+  if (error || !data?.length) return { error: error?.code === "42501" || !data?.length ? "forbidden" : "generic", values: keepValues(raw) };
+  refresh();
+  return { success: "saved" };
 }

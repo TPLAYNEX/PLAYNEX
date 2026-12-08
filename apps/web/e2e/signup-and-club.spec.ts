@@ -563,11 +563,26 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await expect(page.getByText("Grabar ahora")).toBeVisible();
   await expect(page.getByText("Elegir un vídeo")).toBeVisible();
   await expect(page.getByLabel("Desde dónde se grabó")).toHaveValue("back");
+  await expect(page.getByLabel("Tipo", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("");
+  await expect(page.getByTestId("vision-take-plan")).toContainText("te diremos qué golpe parece");
+  // Al elegir el golpe se pide su toma obligatoria
+  await page.getByLabel("Golpe que vas a analizar").selectOption("bandeja");
+  await expect(page.getByTestId("vision-take-plan")).toContainText("Para Bandeja la toma obligatoria es De lado");
+  await expect(page.getByTestId("take-side")).toContainText("Obligatoria");
+  await expect(page.getByLabel("Desde dónde se grabó")).toHaveCount(0);
 
   // Administración: metodología de partida y biblioteca de ejercicios
   await page.goto("/es/admin/vision");
   await expect(page.getByTestId("vision-methodologies")).toContainText("Borrador inicial v1 (sin validar)");
   await expect(page.getByTestId("vision-exercises")).toContainText("Split-step y salida");
+  // Guías de golpes: se pueden revisar y validar
+  const guides = page.getByTestId("vision-guides");
+  await expect(guides).toContainText("Bandeja");
+  await guides.getByText("Resto", { exact: true }).click();
+  await page.locator("#g-resto-status").selectOption("validated");
+  await guides.getByRole("button", { name: "Guardar golpe" }).first().click();
+  await expect(guides.getByText("Cambios guardados")).toBeVisible();
   await page.getByText("Añadir ejercicio").first().click();
   await page.getByLabel("Código").fill(`prueba_${unique.replace(/[^a-z0-9]/gi, "").toLowerCase()}`);
   await page.getByLabel("Nombre", { exact: true }).fill("Ejercicio de prueba");

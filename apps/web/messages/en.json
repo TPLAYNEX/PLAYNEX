@@ -1063,11 +1063,6 @@
         "front": "From the front",
         "other": "Other angle"
       },
-      "kind": "Type",
-      "kinds": {
-        "training": "Training",
-        "match": "Match"
-      },
       "title": "Title (optional)",
       "calibrate": "Mark the court corners (to measure metres)",
       "recalibrate": "Mark the corners again",
@@ -1107,8 +1102,39 @@
         "notLoggedIn": "Your session has expired.",
         "forbidden": "You don't have permission for this.",
         "vision_consent_others": "Confirm you have permission from the people in the video.",
-        "vision_no_methodology": "The methodology isn't available right now."
-      }
+        "vision_no_methodology": "The methodology isn't available right now.",
+        "vision_stroke_required": "Choose which stroke it is before saving."
+      },
+      "stroke": "Stroke to analyse",
+      "strokeHint": "If you don't know, leave it blank: after reading the video we'll tell you what it looks like.",
+      "strokeUnknown": "I don't know — detect it",
+      "viewHintAuto": "From behind, forehand and backhand are easier to tell apart.",
+      "takesPlan": "For {stroke} the required take is {view}. {n, plural, =0 {There are no optional takes.} one {You can then add # optional take to refine the analysis.} other {You can then add # optional takes to refine the analysis.}}",
+      "takesAuto": "Upload a video of the stroke (ideally one type of stroke, repeated several times). We'll tell you which stroke it looks like and you can correct it.",
+      "takeTitle": "Take {view}",
+      "takeRequired": "Required",
+      "takeOptional": "Optional",
+      "howTo": {
+        "back": "Phone in landscape behind the court, as high as possible and centred, with the whole player in frame.",
+        "side": "Phone in landscape to one side, at waist height and 4–6 m away, perpendicular to the stroke, with the whole player in frame.",
+        "front": "Phone in landscape across the net, facing the player and as high as possible, with the whole player in frame.",
+        "other": "Any angle where the whole player is visible. Some measurements won't be available."
+      },
+      "detectedTitle": "Detected stroke",
+      "detected": "It looks like {stroke} (estimate, reliability {n} %). Check it and correct it if needed.",
+      "detectFail": {
+        "no_swing": "No stroke was found in the video. Please choose it.",
+        "side_unknown": "From this take it's not possible to tell forehand from backhand. Please choose it.",
+        "few_frames": "The player isn't visible enough to tell the stroke. Please choose it."
+      },
+      "detectedNote": "Detection is an estimate from body movement (without the ball). It cannot distinguish: {list}.",
+      "correct": "Is it right? If not, choose the stroke",
+      "chooseStroke": "Choose the stroke",
+      "keepDetected": "Yes, it's right",
+      "pickOne": "Choose one…",
+      "candidate": "possible",
+      "optionalTitle": "Optional takes",
+      "optionalHelp": "Not needed, but they measure some positions better (e.g. knee bend is clearer from the side)."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1131,6 +1157,21 @@
       },
       "court_depth_mean": {
         "name": "Average distance from the back wall"
+      },
+      "contact_elbow_angle": {
+        "name": "Elbow angle at impact"
+      },
+      "contact_knee_flexion": {
+        "name": "Knee bend at impact"
+      },
+      "contact_height": {
+        "name": "Impact height"
+      },
+      "contact_trunk_lean": {
+        "name": "Trunk lean at impact"
+      },
+      "contact_lateral": {
+        "name": "Ball distance from the body"
       }
     },
     "report": {
@@ -1247,7 +1288,40 @@
         "bajada_pared": "Wall smash return",
         "saque": "Serve",
         "resto": "Return"
-      }
+      },
+      "guidesTitle": "Strokes: takes, steps and biomechanical position",
+      "guidesHelp": "What players see under “Steps” and “Biomechanical position”, and which takes they are asked for. Applies immediately, no code changes.",
+      "guideLine": "Required take: {view} · {steps} steps · {positions} position points",
+      "guideName": "Name",
+      "guideRequired": "Required take",
+      "guideOptional": "Optional takes",
+      "guideStatus": "Status",
+      "guideDraft": "Draft",
+      "guideValidated": "Validated",
+      "guideSteps": "Steps (one per line)",
+      "guideStepsHint": "Format: Title | explanation",
+      "guidePositions": "Biomechanical position (one per line)",
+      "guidePositionsHint": "Format: Phase | cue | measure | min | max. Measures: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean, contact_lateral (or leave empty for a plain cue).",
+      "guideSave": "Save stroke"
+    },
+    "guide": {
+      "steps": "Steps to execute the stroke",
+      "position": "Biomechanical position",
+      "skeleton": "Your position at impact (hitting arm in white)",
+      "noSkeleton": "The moment of impact couldn't be found in this video.",
+      "yours": "you",
+      "target": "target",
+      "status": {
+        "ok": "Good",
+        "improve": "To improve",
+        "not_evaluable": "Not evaluable",
+        "info": "Check"
+      },
+      "draft": "Indicative draft ranges: pending validation by the coaching team.",
+      "validated": "Ranges reviewed by the PLAYNEX coaching team.",
+      "sourceUser": "Stroke chosen by you",
+      "sourceCorrected": "Stroke corrected by you",
+      "sourceDetected": "Stroke detected automatically (estimate, reliability {n} %)"
     }
   }
 }

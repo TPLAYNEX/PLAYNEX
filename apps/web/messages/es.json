@@ -1063,11 +1063,6 @@
         "front": "De frente",
         "other": "Otro ángulo"
       },
-      "kind": "Tipo",
-      "kinds": {
-        "training": "Entrenamiento",
-        "match": "Partido"
-      },
       "title": "Título (opcional)",
       "calibrate": "Marcar las esquinas de la pista (para medir metros)",
       "recalibrate": "Volver a marcar las esquinas",
@@ -1107,8 +1102,39 @@
         "notLoggedIn": "Tu sesión ha caducado.",
         "forbidden": "No tienes permiso para esto.",
         "vision_consent_others": "Confirma que tienes permiso de las personas que aparecen.",
-        "vision_no_methodology": "La metodología no está disponible ahora mismo."
-      }
+        "vision_no_methodology": "La metodología no está disponible ahora mismo.",
+        "vision_stroke_required": "Elige qué golpe es antes de guardar."
+      },
+      "stroke": "Golpe que vas a analizar",
+      "strokeHint": "Si no lo sabes, déjalo en blanco: al leer el vídeo te diremos cuál parece.",
+      "strokeUnknown": "No lo sé — que lo detecte el análisis",
+      "viewHintAuto": "Desde detrás se distingue mejor la derecha del revés.",
+      "takesPlan": "Para {stroke} la toma obligatoria es {view}. {n, plural, =0 {No hay tomas opcionales.} one {Después puedes añadir # toma opcional para afinar el análisis.} other {Después puedes añadir # tomas opcionales para afinar el análisis.}}",
+      "takesAuto": "Sube un vídeo del golpe (mejor un solo tipo de golpe, repetido varias veces). Al analizarlo te diremos qué golpe parece y podrás corregirlo.",
+      "takeTitle": "Toma {view}",
+      "takeRequired": "Obligatoria",
+      "takeOptional": "Opcional",
+      "howTo": {
+        "back": "Móvil en horizontal detrás de la pista, lo más alto posible y centrado, con el jugador entero en el encuadre.",
+        "side": "Móvil en horizontal a un lado, a la altura de la cintura y a 4–6 m, perpendicular a la dirección del golpe, con el jugador entero en el encuadre.",
+        "front": "Móvil en horizontal al otro lado de la red, frente al jugador y lo más alto posible, con el jugador entero en el encuadre.",
+        "other": "Cualquier ángulo en el que se vea al jugador entero. Algunas medidas no se podrán calcular."
+      },
+      "detectedTitle": "Golpe detectado",
+      "detected": "Parece {stroke} (estimación, fiabilidad {n} %). Compruébalo y corrígelo si no es correcto.",
+      "detectFail": {
+        "no_swing": "No se ha encontrado ningún golpe en el vídeo. Elige tú el golpe.",
+        "side_unknown": "Desde esta toma no se distingue si es de derecha o de revés. Elige tú el golpe.",
+        "few_frames": "El jugador no se ve lo suficiente para saber qué golpe es. Elige tú el golpe."
+      },
+      "detectedNote": "La detección es una estimación a partir del movimiento del cuerpo (sin la pelota). No puede distinguir: {list}.",
+      "correct": "¿Es correcto? Si no, elige el golpe",
+      "chooseStroke": "Elige el golpe",
+      "keepDetected": "Sí, es correcto",
+      "pickOne": "Elige uno…",
+      "candidate": "posible",
+      "optionalTitle": "Tomas opcionales",
+      "optionalHelp": "No son necesarias, pero con ellas se miden mejor algunas posiciones (por ejemplo, la flexión se ve mejor de lado)."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1131,6 +1157,21 @@
       },
       "court_depth_mean": {
         "name": "Distancia media al fondo de la pista"
+      },
+      "contact_elbow_angle": {
+        "name": "Ángulo del codo en el impacto"
+      },
+      "contact_knee_flexion": {
+        "name": "Flexión de piernas en el impacto"
+      },
+      "contact_height": {
+        "name": "Altura del impacto"
+      },
+      "contact_trunk_lean": {
+        "name": "Inclinación del tronco en el impacto"
+      },
+      "contact_lateral": {
+        "name": "Separación de la pelota respecto al cuerpo"
       }
     },
     "report": {
@@ -1247,7 +1288,40 @@
         "bajada_pared": "Bajada de pared",
         "saque": "Saque",
         "resto": "Resto"
-      }
+      },
+      "guidesTitle": "Golpes: tomas, pasos y posición biomecánica",
+      "guidesHelp": "Lo que ve el jugador en «Pasos para ejecutar el golpe» y «Posición biomecánica», y qué tomas se le piden. Se aplica al momento, sin tocar código.",
+      "guideLine": "Toma obligatoria: {view} · {steps} pasos · {positions} puntos de posición",
+      "guideName": "Nombre",
+      "guideRequired": "Toma obligatoria",
+      "guideOptional": "Tomas opcionales",
+      "guideStatus": "Estado",
+      "guideDraft": "Borrador",
+      "guideValidated": "Validado",
+      "guideSteps": "Pasos (uno por línea)",
+      "guideStepsHint": "Formato: Título | explicación",
+      "guidePositions": "Posición biomecánica (una por línea)",
+      "guidePositionsHint": "Formato: Fase | indicación | medida | mínimo | máximo. Medidas: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean, contact_lateral (o déjalo vacío si es solo una indicación).",
+      "guideSave": "Guardar golpe"
+    },
+    "guide": {
+      "steps": "Pasos para ejecutar el golpe",
+      "position": "Posición biomecánica",
+      "skeleton": "Tu posición en el momento del impacto (brazo que golpea en blanco)",
+      "noSkeleton": "No se ha podido localizar el momento del impacto en este vídeo.",
+      "yours": "tú",
+      "target": "objetivo",
+      "status": {
+        "ok": "Bien",
+        "improve": "A mejorar",
+        "not_evaluable": "No evaluable",
+        "info": "Fíjate"
+      },
+      "draft": "Rangos orientativos en borrador: pendientes de validar por el equipo técnico.",
+      "validated": "Rangos revisados por el equipo técnico de PLAYNEX.",
+      "sourceUser": "Golpe elegido por ti",
+      "sourceCorrected": "Golpe corregido por ti",
+      "sourceDetected": "Golpe detectado automáticamente (estimación, fiabilidad {n} %)"
     }
   }
 }

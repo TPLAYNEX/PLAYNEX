@@ -1,7 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { activateMethodology, toggleExercise } from "@/app/actions/vision";
 import { Badge, buttonClass, Card } from "@/components/ui";
-import { ExerciseForm, MethodologyForm } from "@/components/vision/forms";
+import { ExerciseForm, MethodologyForm, StrokeGuideForm } from "@/components/vision/forms";
+import { strokeGuides } from "@/lib/vision";
+import { STROKE_CODES } from "@playnex/core";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/lib/admin";
 
@@ -22,6 +24,8 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
     supabase.from("vision_videos").select("id, title, created_at, consent_training, storage_path").eq("consent_training", true).not("storage_path", "is", null).order("created_at", { ascending: false }).limit(50),
     supabase.from("vision_labels").select("video_id"),
   ]);
+  const guides = (await strokeGuides(supabase)).sort((a, b) => STROKE_CODES.indexOf(a.stroke) - STROKE_CODES.indexOf(b.stroke));
+  const tv = await getTranslations("Vision.analyzer.views");
   const methodologies = (ms ?? []) as M[];
   const exercises = (es ?? []) as E[];
   const videos = (vs ?? []) as V[];
@@ -61,6 +65,31 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
             <MethodologyForm initialJson={JSON.stringify(active?.config ?? {}, null, 2)} />
           </div>
         </details>
+      </Card>
+
+      <Card data-testid="vision-guides">
+        <h2 className="text-lg font-bold">{t("guidesTitle")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("guidesHelp")}</p>
+        <ul className="mt-3 divide-y divide-ink/10 text-sm">
+          {guides.map((g) => (
+            <li key={g.stroke} className="py-2">
+              <details>
+                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <span className="font-semibold">{g.name}</span>
+                    <span className="block text-xs text-muted">
+                      {t("guideLine", { view: tv(g.required_view), steps: g.steps.length, positions: g.positions.length })}
+                    </span>
+                  </span>
+                  <Badge tone={g.status === "validated" ? "success" : "warning"}>{g.status === "validated" ? t("guideValidated") : t("guideDraft")}</Badge>
+                </summary>
+                <div className="mt-3">
+                  <StrokeGuideForm guide={g} />
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
       </Card>
 
       <Card data-testid="vision-exercises">

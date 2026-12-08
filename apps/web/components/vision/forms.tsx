@@ -3,7 +3,8 @@
 import { STROKES } from "@playnex/validation";
 import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState } from "react";
-import { addLabel, completeSession, createMethodologyVersion, saveExercise, saveVisionProfile } from "@/app/actions/vision";
+import type { StrokeGuide } from "@playnex/core";
+import { addLabel, completeSession, createMethodologyVersion, saveExercise, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
 import { FormMessage, useFieldError } from "@/components/form-errors";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, Field, Input, Select, Textarea } from "@/components/ui";
@@ -236,5 +237,65 @@ export function LabelTool({ videoId, src }: { videoId: string; src: string }) {
         </div>
       </form>
     </div>
+  );
+}
+
+/** Editor de la guía de un golpe: tomas, pasos y posición biomecánica (una línea por elemento). */
+export function StrokeGuideForm({ guide }: { guide: StrokeGuide }) {
+  const t = useTranslations("Vision.admin");
+  const tv = useTranslations("Vision.analyzer.views");
+  const [state, action] = useActionState(saveStrokeGuide, initialFormState);
+  const err = useFieldError(state);
+  const v = state.values ?? {};
+  const stepsText = guide.steps.map((s) => (s.detail ? `${s.title} | ${s.detail}` : s.title)).join("\n");
+  const posText = guide.positions
+    .map((p) => [p.phase, p.cue, p.metric ?? "", p.min ?? "", p.max ?? ""].join(" | ").replace(/( \| )+$/, ""))
+    .join("\n");
+  const id = `g-${guide.stroke}`;
+  return (
+    <form action={action} className="grid gap-3" noValidate>
+      <FormMessage state={state} />
+      <input type="hidden" name="stroke" value={guide.stroke} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={t("guideName")} htmlFor={`${id}-name`} error={err("name")}>
+          <Input id={`${id}-name`} name="name" defaultValue={v.name ?? guide.name} />
+        </Field>
+        <Field label={t("guideRequired")} htmlFor={`${id}-req`}>
+          <Select id={`${id}-req`} name="requiredView" defaultValue={v.requiredView ?? guide.required_view}>
+            {(["back", "side", "front"] as const).map((x) => (
+              <option key={x} value={x}>
+                {tv(x)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("guideStatus")} htmlFor={`${id}-status`}>
+          <Select id={`${id}-status`} name="status" defaultValue={v.status ?? guide.status}>
+            <option value="draft">{t("guideDraft")}</option>
+            <option value="validated">{t("guideValidated")}</option>
+          </Select>
+        </Field>
+      </div>
+      <fieldset className="text-sm">
+        <legend className="font-semibold">{t("guideOptional")}</legend>
+        <div className="mt-1 flex flex-wrap gap-4">
+          {(["back", "side", "front"] as const).map((x) => (
+            <label key={x} className="flex items-center gap-2">
+              <input type="checkbox" name="optionalViews" value={x} defaultChecked={guide.optional_views.includes(x)} className="h-4 w-4 accent-petrol" />
+              {tv(x)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Field label={t("guideSteps")} htmlFor={`${id}-steps`} error={err("steps")} hint={t("guideStepsHint")}>
+        <Textarea id={`${id}-steps`} name="steps" rows={8} defaultValue={v.steps ?? stepsText} />
+      </Field>
+      <Field label={t("guidePositions")} htmlFor={`${id}-pos`} error={err("positions")} hint={t("guidePositionsHint")}>
+        <Textarea id={`${id}-pos`} name="positions" rows={7} defaultValue={v.positions ?? posText} />
+      </Field>
+      <div>
+        <SubmitButton>{t("guideSave")}</SubmitButton>
+      </div>
+    </form>
   );
 }
