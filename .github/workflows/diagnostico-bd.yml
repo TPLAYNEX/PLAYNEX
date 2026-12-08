@@ -23,15 +23,15 @@ jobs:
           url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
           ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
           start=$(date -u -d "-${HOURS:-6} hours" +%Y-%m-%dT%H:%M:%SZ)
-          sql="select timestamp, parsed.error_severity, event_message from postgres_logs cross join unnest(metadata) as m cross join unnest(m.parsed) as parsed where parsed.error_severity in ('ERROR','FATAL') order by timestamp desc limit 40"
+          sql="select timestamp, event_message from postgres_logs where regexp_contains(event_message, 'ERROR|FATAL|violat|denied|does not exist') order by timestamp desc limit 40"
           curl -s -G "https://api.supabase.com/v1/projects/$ref/analytics/endpoints/logs.all" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             --data-urlencode "sql=$sql" --data-urlencode "iso_timestamp_start=$start" \
             > /tmp/pg.json
           jq -r '.error // empty' /tmp/pg.json
-          jq -r '.result[]? | "\(.timestamp)  \(.error_severity)  \(.event_message)"' /tmp/pg.json | head -40
+          jq -r '.result[]? | "\(.timestamp)  \(.event_message)"' /tmp/pg.json | head -40
           echo "--- API (PostgREST) con estado 4xx/5xx ---"
-          sql2="select timestamp, event_message from edge_logs cross join unnest(metadata) as m cross join unnest(m.response) as r where r.status_code >= 400 order by timestamp desc limit 30"
+          sql2="select timestamp, event_message from edge_logs where regexp_contains(event_message, '^(PATCH|POST|PUT|DELETE)') order by timestamp desc limit 30"
           curl -s -G "https://api.supabase.com/v1/projects/$ref/analytics/endpoints/logs.all" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             --data-urlencode "sql=$sql2" --data-urlencode "iso_timestamp_start=$start" \
