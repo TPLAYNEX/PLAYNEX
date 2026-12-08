@@ -1,0 +1,46 @@
+name: Diagnóstico de guardado de perfil
+
+# Herramienta de soporte: simula (y deshace) el guardado del perfil de un usuario
+# para ver el error exacto de la base de datos. No cambia ningún dato.
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Email del usuario
+        required: true
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      EMAIL: ${{ inputs.email }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Simular guardado
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          q() { jq -n --arg q "$1" '{query:$q}' | curl -s -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- ; echo; }
+          e=$(printf '%s' "$EMAIL" | sed "s/'/''/g")
+          q "select p.id, p.display_name, p.country_code, p.dominant_hand, p.preferred_side, p.suspended_at, p.platform_role from public.profiles p join auth.users u on u.id=p.id where u.email='$e'"
+          q "select tgname, pg_get_triggerdef(t.oid) from pg_trigger t where tgrelid='public.profiles'::regclass and not tgisinternal"
+          for upd in "display_name = display_name" "country_code = 'ES'" "dominant_hand = 'left'" "preferred_side = 'left'"; do
+            echo "== update $upd"
+            q "do \$\$ declare uid uuid; begin
+              select id into uid from auth.users where email='$e';
+              perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role','authenticated')::text, true);
+              set local role authenticated;
+              update public.profiles set $upd where id = uid;
+              raise exception 'OK_ROLLBACK';
+            end \$\$"
+          done
+          echo "== vision_profiles upsert"
+          q "do \$\$ declare uid uuid; begin
+            select id into uid from auth.users where email='$e';
+            perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role','authenticated')::text, true);
+            set local role authenticated;
+            insert into public.vision_profiles(user_id) values (uid) on conflict (user_id) do update set updated_at = now();
+            raise exception 'OK_ROLLBACK';
+          end \$\$"
