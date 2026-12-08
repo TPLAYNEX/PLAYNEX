@@ -24,7 +24,9 @@ jobs:
           q() { jq -n --arg q "$1" '{query:$q}' | curl -s -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- ; echo; }
           e=$(printf '%s' "$EMAIL" | sed "s/'/''/g")
-          q "select p.id, p.display_name, p.country_code, p.dominant_hand, p.preferred_side, p.suspended_at, p.platform_role from public.profiles p join auth.users u on u.id=p.id where u.email='$e'"
+          q "select p.id, p.display_name, p.country_code, p.dominant_hand, p.preferred_side, p.suspended_at from public.profiles p join auth.users u on u.id=p.id where u.email='$e'"
+          q "select c.relname, coalesce(string_agg(distinct g.grantee||':'||g.privilege_type, ' ' order by g.grantee||':'||g.privilege_type),'(ninguno)') as grants from pg_class c join pg_namespace n on n.oid=c.relnamespace left join information_schema.role_table_grants g on g.table_schema='public' and g.table_name=c.relname and g.grantee in ('anon','authenticated','service_role') where n.nspname='public' and c.relkind in ('r','v') group by c.relname order by 1"
+          q "select defaclrole::regrole, defaclobjtype, defaclacl::text from pg_default_acl a join pg_namespace n on n.oid=a.defaclnamespace where n.nspname='public'"
           q "select tgname, pg_get_triggerdef(t.oid) from pg_trigger t where tgrelid='public.profiles'::regclass and not tgisinternal"
           for upd in "display_name = display_name" "country_code = 'ES'" "dominant_hand = 'left'" "preferred_side = 'left'"; do
             echo "== update $upd"
