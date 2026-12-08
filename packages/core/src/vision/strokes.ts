@@ -89,7 +89,7 @@ export function findContact(frames: PoseFrame[], width: number, height: number):
   const usable = frames
     .map((f, index) => ({ f: f as Full, index }))
     .filter(({ f }) => f.lm && vis(f, ...BODY) >= MIN_VIS);
-  if (usable.length < 5) return null;
+  if (usable.length < 2) return null;
   let best: Contact | null = null;
   for (const arm of ["left", "right"] as const) {
     const w = arm === "left" ? LM.lWrist : LM.rWrist;

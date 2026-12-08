@@ -598,6 +598,15 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await page.getByLabel("Email del jugador").fill("nadie-existe@playnex.test");
   await page.getByRole("button", { name: "Invitar jugador" }).click();
   await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese email.")).toBeVisible();
+  // Metodología personalizada del entrenador: añadir un paso al remate
+  const methodology = page.getByTestId("coach-methodology");
+  await methodology.getByText("Ataque", { exact: true }).click();
+  await methodology.getByText("Remate", { exact: true }).click();
+  await methodology.getByRole("button", { name: "+ Añadir paso" }).click();
+  await methodology.getByPlaceholder("Título del paso").last().fill("Mirar la pelota hasta el impacto");
+  await methodology.getByRole("button", { name: "Guardar golpe" }).click();
+  await expect(methodology.getByText("Cambios guardados")).toBeVisible();
+  await expect(methodology.locator("li", { hasText: "Remate" }).first()).toContainText("Personalizado");
 
   // Administración: metodología de partida y biblioteca de ejercicios
   await page.goto("/es/admin/vision");

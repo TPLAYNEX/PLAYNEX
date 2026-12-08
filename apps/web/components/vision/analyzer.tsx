@@ -17,6 +17,8 @@ import {
   contactMetricsAll,
   detectStroke,
   findContacts,
+  levelFrames,
+  levelFromLine,
   qualityReport,
   timeline,
   type Calibration,
@@ -98,6 +100,8 @@ function Take({
   const [url, setUrl] = useState<string | null>(null);
   const [calibrating, setCalibrating] = useState(false);
   const [corners, setCorners] = useState<{ x: number; y: number }[]>([]);
+  /** Inclinación de la toma en grados (la cuadrícula se gira hasta coincidir con las líneas de la pista). */
+  const [tilt, setTilt] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => () => {
@@ -112,6 +116,7 @@ function Take({
     setFile(f);
     setUrl(URL.createObjectURL(f));
     setCorners([]);
+    setTilt(0);
     onChange(true);
   };
   const remove = () => {
@@ -130,6 +135,22 @@ function Take({
     c.height = v.clientHeight;
     const ctx = c.getContext("2d")!;
     ctx.clearRect(0, 0, c.width, c.height);
+    // Cuadrícula para enderezar: girada con la inclinación elegida
+    ctx.save();
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate((tilt * Math.PI) / 180);
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 1;
+    const R = Math.hypot(c.width, c.height);
+    for (const f of [-1 / 3, 0, 1 / 3]) {
+      ctx.beginPath();
+      ctx.moveTo(-R, f * c.height);
+      ctx.lineTo(R, f * c.height);
+      ctx.moveTo(f * c.width, -R);
+      ctx.lineTo(f * c.width, R);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.lineWidth = 3;
     if (lm) {
       ctx.strokeStyle = "#2bd4c4";
@@ -160,14 +181,19 @@ function Take({
   useEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [corners]);
+  }, [corners, tilt]);
 
   const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!calibrating) return;
     const r = e.currentTarget.getBoundingClientRect();
     const next = [...corners, { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }];
     setCorners(next);
-    if (next.length === 4) setCalibrating(false);
+    if (next.length === 4) {
+      setCalibrating(false);
+      // La línea de las esquinas 1 y 2 es el fondo de la pista: debe quedar horizontal
+      const v = videoRef.current;
+      if (v?.videoWidth) setTilt(-levelFromLine(next[0]!, next[1]!, v.videoWidth, v.videoHeight));
+    }
   };
 
   const seek = (v: HTMLVideoElement, time: number) =>
@@ -215,7 +241,18 @@ function Take({
         landmarker.close();
         const width = v.videoWidth;
         const height = v.videoHeight;
-        const calibration: Calibration | null = corners.length === 4 ? { corners: corners as unknown as Calibration["corners"] } : null;
+        // Enderezar la toma: todo se calcula como si la cámara estuviera recta
+        const fix = -tilt;
+        const leveled = levelFrames(frames, fix, width, height);
+        frames.splice(0, frames.length, ...leveled);
+        const a = (fix * Math.PI) / 180;
+        for (const w of world) w?.forEach((q) => {
+          const [x = 0, y = 0] = q;
+          q[0] = x * Math.cos(a) - y * Math.sin(a);
+          q[1] = x * Math.sin(a) + y * Math.cos(a);
+        });
+        const levelCorners = corners.length === 4 ? levelFrames([{ t: 0, lm: corners.map((q) => ({ ...q, v: 1 })) }], fix, width, height)[0]!.lm!.map(({ x, y }) => ({ x, y })) : [];
+        const calibration: Calibration | null = levelCorners.length === 4 ? { corners: levelCorners as unknown as Calibration["corners"] } : null;
         const contacts = findContacts(frames, width, height);
         const contact = contacts.length ? contacts.reduce((a, b) => (b.peakSpeed > a.peakSpeed ? b : a)) : null;
         const metrics = [...computeMetrics(frames, { width, height, view, calibration }), ...contactMetricsAll(frames, contacts, { width, height, view })];
@@ -235,7 +272,7 @@ function Take({
           detection: detectStroke(frames, { width, height, calibration }),
           pose3d: contact ? (world[contact.index] ?? null) : null,
           timeline: timeline(frames, contacts, width, height),
-          corners,
+          corners: levelCorners,
           duration,
           width,
           height,
@@ -301,6 +338,29 @@ function Take({
             </button>
           </div>
           {corners.length === 4 && !calibrating ? <p className="text-xs text-muted">{t("calibrated")}</p> : null}
+          <div className="space-y-1 rounded-xl bg-mist p-3">
+            <label htmlFor={`tilt-${view}`} className="flex items-center justify-between text-sm font-semibold">
+              <span>{t("levelTitle")}</span>
+              <span>{tilt.toLocaleString(undefined, { maximumFractionDigits: 1 })}°</span>
+            </label>
+            <input
+              id={`tilt-${view}`}
+              type="range"
+              min={-20}
+              max={20}
+              step={0.5}
+              value={tilt}
+              onChange={(e) => setTilt(Number(e.target.value))}
+              disabled={disabled}
+              className="w-full accent-petrol"
+            />
+            <p className="text-xs text-muted">{t("levelHelp")}</p>
+            {tilt !== 0 ? (
+              <button type="button" className="text-xs font-semibold text-petrol hover:underline" onClick={() => setTilt(0)} disabled={disabled}>
+                {t("levelReset")}
+              </button>
+            ) : null}
+          </div>
         </div>
       )}
     </div>

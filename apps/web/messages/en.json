@@ -1097,7 +1097,10 @@
       "kindsMetric": {
         "measured": "Measured",
         "estimated": "Estimated",
-        "not_evaluable": "Not assessable"
+        "not_evaluable": "Not assessable",
+        "measuredExplain": "Measured: comes straight from the video, with a suitable camera angle.",
+        "estimatedExplain": "Estimated: there is data, but from this camera angle or with this visibility it can't be measured precisely.",
+        "not_evaluableExplain": "Not evaluable: it can't be known from this video. No value is made up."
       },
       "consentOthers": "I have permission from everyone who appears in the video.",
       "keepVideo": "Also save the video in my account (private; otherwise only the data is saved).",
@@ -1159,44 +1162,59 @@
       "analyzingTake": "Analysing the {view} take ({n} of {of}): {p} %",
       "resultsTitle": "Analysis result",
       "takeSummary": "{seconds} seconds analysed, {hits, plural, =0 {no strokes found} one {# stroke found} other {# strokes found}}.",
-      "removeVideo": "Remove video"
+      "removeVideo": "Remove video",
+      "levelTitle": "Straighten the take",
+      "levelHelp": "Rotate the grid until its lines match a court line or the edge of the glass. The analysis will be done as if the camera were straight. If you mark the court corners, it straightens itself.",
+      "levelReset": "Set straight (0°)"
     },
     "metrics": {
       "knee_flexion_p90": {
-        "name": "Knee bend (lowest moments)"
+        "name": "Knee bend (lowest moments)",
+        "explain": "How much you bend your knees at your lowest moments (the 9th most bent of every 10 frames). 0° is a straight leg; higher means more bend. Bent legs give you stability and power."
       },
       "stance_width_ratio": {
-        "name": "Base width (ankles / shoulders)"
+        "name": "Base width (ankles / shoulders)",
+        "explain": "How far apart your feet are compared with your shoulder width. 1 = feet at shoulder width; 1.5 = half again wider. A base slightly wider than your shoulders gives balance."
       },
       "trunk_lean_mean": {
-        "name": "Trunk lean"
+        "name": "Trunk lean",
+        "explain": "How much your trunk (hips to shoulders) leans from vertical, on average. A little forward is normal; a lot, or sideways, usually means you're late or off balance."
       },
       "balance_offset": {
-        "name": "Hip offset over the feet"
+        "name": "Hip offset over the feet",
+        "explain": "How far your hips move away from the centre of your feet. Closer to 0 means better balance. Hips are used because the centre of mass can't be seen."
       },
       "shoulder_turn_p90": {
-        "name": "Shoulder turn"
+        "name": "Shoulder turn",
+        "explain": "How much you turn your shoulders in the preparation, estimated from how the shoulder line narrows when seen from behind."
       },
       "movement_m_per_min": {
-        "name": "Movement"
+        "name": "Movement",
+        "explain": "Metres you cover per minute. Only measurable if you mark the 4 corners of your half court, to convert the image into real metres."
       },
       "court_depth_mean": {
-        "name": "Average distance from the back wall"
+        "name": "Average distance from the back wall",
+        "explain": "How many metres from the back of the court you are on average. Needs the court marked (4 corners)."
       },
       "contact_elbow_angle": {
-        "name": "Elbow angle at impact"
+        "name": "Elbow angle at impact",
+        "explain": "Your elbow angle (shoulder-elbow-wrist) when you hit. 180° is a fully straight arm. Clear from the side; from behind or in front it's an estimate."
       },
       "contact_knee_flexion": {
-        "name": "Knee bend at impact"
+        "name": "Knee bend at impact",
+        "explain": "How much you bend your legs right when you hit. 0° is a straight leg. Little bend means hitting with your back and losing control."
       },
       "contact_height": {
-        "name": "Impact height"
+        "name": "Impact height",
+        "explain": "How high you hit the ball, in “trunk lengths” from your shoulders: 0 = shoulder height, −1 ≈ hip height, +1 ≈ arm stretched above your head."
       },
       "contact_trunk_lean": {
-        "name": "Trunk lean at impact"
+        "name": "Trunk lean at impact",
+        "explain": "How much your trunk leans when you hit. A stable trunk keeps the racket angle steady."
       },
       "contact_lateral": {
-        "name": "Ball distance from the body"
+        "name": "Ball distance from the body",
+        "explain": "How far from the centre of your body you hit the ball, in “trunk lengths”. Too close cramps you; too far makes you stretch. Measured from behind or in front."
       }
     },
     "report": {
@@ -1225,7 +1243,10 @@
       "tech": "Model {model} {mv} · algorithm {av}",
       "video": "Video",
       "delete": "Delete this analysis and its video",
-      "notEvaluable": "Not assessable"
+      "notEvaluable": "Not assessable",
+      "evidenceHelp": "Tap + on each item to see what it means.",
+      "reliabilityExplain": "Reliability {n} %: depends on how many frames show the player clearly and how sharp they are.",
+      "weightReduced": "As it's a low-reliability estimate (under 40 %), this item counts only {n} % in the evaluation."
     },
     "plan": {
       "title": "Your training plan",
@@ -1381,7 +1402,7 @@
       "rotate": "Rotate",
       "stop": "Stop",
       "howToImprove": "How to improve it",
-      "customByCoach": "This stroke is analysed with your coach's personal methodology.",
+      "customByCoach": "This stroke is analysed with your coach's personal methodology ({name}).",
       "videoGeneral": "Overall video evaluation",
       "videoSummary": "{seconds} seconds analysed · {hits, plural, =0 {no strokes found} one {# stroke found} other {# strokes found}} · player visible {visible} % of the time. The biomechanical position is the average of all strokes.",
       "timelineLabel": "Second by second",
@@ -1442,25 +1463,49 @@
     },
     "coach": {
       "title": "Coach area",
-      "subtitle": "Invite your players and personalise their methodology stroke by stroke. Strokes you don't change are analysed with the base methodology.",
+      "subtitle": "Your personal methodology and your students. Once a student accepts your invitation, their strokes are analysed with your methodology; strokes you don't change follow the base methodology.",
       "notCoach": "The coach area is only for coach or club accounts.",
       "invite": "Invite player",
       "inviteEmail": "Player's email",
       "inviteHint": "The player has to accept the invitation from their Vision page.",
-      "players": "My players",
+      "players": "My students",
       "pending": "Pending",
       "noPlayers": "You haven't invited any players yet.",
       "methodologyOf": "{name}'s methodology",
-      "methodologyHelp": "Open a stroke and change its key points or biomechanical position. Only the strokes you save here stop using the base methodology.",
+      "methodologyHelp": "Starts from the base methodology. Open a stroke and add, correct, remove or reorder the execution steps and the biomechanical position points. When saved, that stroke becomes “Personalised” for all your students.",
       "customCount": "{n, plural, =0 {all base} one {# personalised} other {# personalised}}",
       "custom": "Personalised",
       "base": "Base",
       "keyPoints": "Key points (steps)",
       "positions": "Biomechanical position",
-      "saveStroke": "Save personalisation",
+      "saveStroke": "Save stroke",
       "backToBase": "Back to base methodology",
       "pickPlayer": "Choose a player to personalise their methodology.",
-      "noActive": "Once a player accepts your invitation, you can personalise their methodology here."
+      "noActive": "Once a player accepts your invitation, you can personalise their methodology here.",
+      "methodologyTitle": "Personal methodology",
+      "linked": "Linked",
+      "linkedHelp": "Linked students analyse their strokes with your personal methodology.",
+      "stepsTitle": "Steps to execute the stroke",
+      "stepTitle": "Step {n}: title",
+      "stepDetail": "Step {n}: explanation",
+      "stepTitlePh": "Step title",
+      "stepDetailPh": "How to do it (optional)",
+      "up": "Up",
+      "down": "Down",
+      "remove": "Remove",
+      "addStep": "Add step",
+      "positionsTitle": "Biomechanical position",
+      "positionsHelp": "Each point can have a measure with a target range (the analysis will compare the student with it) or just be a cue.",
+      "phase": "Phase",
+      "phasePh": "Phase (e.g. Impact)",
+      "cue": "Cue",
+      "cuePh": "What the student should do",
+      "measure": "Measure",
+      "noMeasure": "No measure (cue only)",
+      "min": "Min",
+      "max": "Max",
+      "addPosition": "Add point",
+      "impact": "Impact"
     },
     "memory": {
       "title": "Methodology memory",

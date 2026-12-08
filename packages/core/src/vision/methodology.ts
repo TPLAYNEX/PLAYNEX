@@ -38,6 +38,8 @@ export type IndicatorResult = {
   kind: Metric["kind"];
   score: number | null; // 0–10, null = no evaluable
   confidence: number;
+  /** Cuánto cuenta en la evaluación (1 = todo; menos si es una estimación poco fiable). */
+  weight: number;
 };
 export type AreaResult = { code: string; name: string; score: number | null; confidence: number; evaluated: number; total: number };
 export type Finding = { indicator: string; label: string; score: number; priority: number };
@@ -75,6 +77,18 @@ export function scoreValue(value: number, scale: Scale): number {
   return r2(clamp(score, 0, 10));
 }
 
+/** Fiabilidad por debajo de la cual un dato estimado cuenta menos en la evaluación. */
+export const LOW_RELIABILITY = 0.4;
+
+/**
+ * Peso de un dato en la evaluación: los medidos y los estimados fiables cuentan entero; los estimados
+ * con fiabilidad por debajo del 40 % cuentan en proporción a su fiabilidad (mínimo un 10 %).
+ */
+export function dataWeight(m: Pick<Metric, "kind" | "confidence">): number {
+  if (m.kind !== "estimated" || m.confidence >= LOW_RELIABILITY) return 1;
+  return r2(Math.max(0.1, m.confidence / LOW_RELIABILITY));
+}
+
 /** Aplica la metodología a las métricas de un análisis. */
 export function evaluate(metrics: Metric[], config: MethodologyConfig): Evaluation {
   const byCode = new Map(metrics.map((m) => [m.code, m]));
@@ -90,17 +104,18 @@ export function evaluate(metrics: Metric[], config: MethodologyConfig): Evaluati
       kind: m?.kind ?? "not_evaluable",
       score: ok ? scoreValue(m!.value!, ind.scale) : null,
       confidence: ok ? m!.confidence : 0,
+      weight: ok ? dataWeight(m!) : 0,
     };
   });
 
   const areas: AreaResult[] = config.areas.map((a) => {
     const defs = config.indicators.filter((i) => i.area === a.code);
     const done = defs.map((d) => ({ d, r: indicators.find((x) => x.code === d.code)! })).filter((x) => x.r.score !== null);
-    const w = done.reduce((s, x) => s + x.d.weight, 0);
+    const w = done.reduce((s, x) => s + x.d.weight * x.r.weight, 0);
     return {
       code: a.code,
       name: a.name,
-      score: w > 0 ? r2(done.reduce((s, x) => s + x.r.score! * x.d.weight, 0) / w) : null,
+      score: w > 0 ? r2(done.reduce((s, x) => s + x.r.score! * x.d.weight * x.r.weight, 0) / w) : null,
       confidence: done.length ? r2(done.reduce((s, x) => s + x.r.confidence, 0) / done.length) : 0,
       evaluated: done.length,
       total: defs.length,

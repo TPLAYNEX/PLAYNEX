@@ -1,4 +1,4 @@
-import { checkPositions, decompressPose, findContact, frameAt, improvementArticle, strokeCategory } from "@playnex/core";
+import { checkPositions, dataWeight, decompressPose, findContact, frameAt, improvementArticle, strokeCategory } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -43,10 +43,11 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   // Golpe: guía, otras tomas del mismo golpe y posición en el impacto
   const baseGuide = video.stroke ? (await strokeGuides(supabase)).find((g) => g.stroke === video.stroke) : undefined;
-  // Si el entrenador ha personalizado este golpe para el jugador, se analiza con su versión
-  const { data: custom } = video.stroke
-    ? await supabase.from("vision_player_stroke_guides").select("steps, positions").eq("player_id", video.user_id).eq("stroke", video.stroke).maybeSingle()
+  // Si el jugador tiene entrenador y este ha personalizado el golpe, se analiza con su metodología
+  const { data: customRows } = video.stroke
+    ? await supabase.rpc("vision_custom_guide", { p_player_id: video.user_id, p_stroke: video.stroke })
     : { data: null };
+  const custom = ((customRows ?? []) as { coach_name: string; steps: unknown; positions: unknown }[])[0] ?? null;
   const guide = baseGuide && custom ? { ...baseGuide, steps: custom.steps as typeof baseGuide.steps, positions: custom.positions as typeof baseGuide.positions } : baseGuide;
   type TakeRow = { id: string; camera_view: string; take_primary: boolean; vision_analyses: { id: string }[] };
   let takes: TakeRow[] = [];
@@ -155,7 +156,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
               )}
             </p>
           ) : null}
-          {custom ? <p className="mt-2 rounded-xl bg-brand/15 p-2 text-xs font-semibold">{tg("customByCoach")}</p> : null}
+          {custom ? <p className="mt-2 rounded-xl bg-brand/15 p-2 text-xs font-semibold">{tg("customByCoach", { name: custom.coach_name })}</p> : null}
           {guide ? (
             <div className="mt-4">
               <StrokeGuidePanel steps={guide.steps} checks={checks} skeleton={skeleton} draft={guide.status === "draft"} />
@@ -222,31 +223,46 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
       <Card className="mt-4">
         <h2 className="font-bold">{t("evidence")}</h2>
-        <table className="mt-2 w-full text-sm" data-testid="vision-metrics">
-          <thead className="text-left text-xs text-muted">
-            <tr>
-              <th className="py-1">{t("metric")}</th>
-              <th className="text-right">{t("value")}</th>
-              <th className="text-right">{t("type")}</th>
-              <th className="text-right">{t("confidenceShort")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {metrics.map((m) => (
-              <tr key={m.code} className="border-t border-ink/10 align-top">
-                <td className="py-2 pr-2">
-                  {tm(`${m.code}.name` as "knee_flexion_p90.name")}
-                  {m.note ? <span className="block text-xs text-muted">{m.note}</span> : null}
-                </td>
-                <td className="py-2 text-right font-bold">{m.value === null ? "—" : `${nf.format(Number(m.value))} ${m.unit}`}</td>
-                <td className="py-2 text-right">
-                  <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
-                </td>
-                <td className={cn("py-2 text-right", Number(m.confidence) < 0.4 && "text-muted")}>{Math.round(Number(m.confidence) * 100)} %</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <p className="mt-1 text-xs text-muted">{t("evidenceHelp")}</p>
+        <ul className="mt-2 divide-y divide-ink/10 text-sm" data-testid="vision-metrics">
+          {metrics.map((m) => {
+            const weight = m.value === null ? 0 : dataWeight({ kind: m.kind, confidence: Number(m.confidence) });
+            return (
+              <li key={m.code}>
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-start gap-2 py-2">
+                    <span
+                      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-petrol text-sm font-black text-white group-open:bg-brand group-open:text-ink"
+                      aria-hidden="true"
+                    >
+                      <span className="group-open:hidden">+</span>
+                      <span className="hidden group-open:inline">−</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {tm(`${m.code}.name` as "knee_flexion_p90.name")}
+                      {m.note ? <span className="block text-xs text-muted">{m.note}</span> : null}
+                    </span>
+                    <span className="text-right">
+                      <span className="block font-bold">{m.value === null ? "—" : `${nf.format(Number(m.value))} ${m.unit}`}</span>
+                      <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
+                      <span className={cn("block text-xs", Number(m.confidence) < 0.4 && "text-muted")}>
+                        {t("confidenceShort")}: {Math.round(Number(m.confidence) * 100)} %
+                      </span>
+                    </span>
+                  </summary>
+                  <div className="mb-3 ml-8 space-y-2 rounded-xl bg-mist p-3 text-sm">
+                    <p>{tm(`${m.code}.explain` as "knee_flexion_p90.explain")}</p>
+                    <p className="text-muted">{tk(`${m.kind}Explain` as "measuredExplain")}</p>
+                    {m.value !== null ? (
+                      <p className="text-muted">{t("reliabilityExplain", { n: Math.round(Number(m.confidence) * 100) })}</p>
+                    ) : null}
+                    {m.value !== null && weight < 1 ? <p className="font-semibold">{t("weightReduced", { n: Math.round(weight * 100) })}</p> : null}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
         <p className="mt-3 text-xs text-muted">
           {t("tech", { model: analysis.model, mv: analysis.model_version, av: analysis.algorithm_version })}
         </p>

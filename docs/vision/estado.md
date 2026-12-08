@@ -89,3 +89,19 @@
   (`vision_player_stroke_guides`). Los golpes no personalizados siguen la metodología base.
 - Se quitaron los desplegables de metodología general/personalizada y el apartado de entrenador del perfil.
 - «¿Qué quieres aprender hoy?» sin preguntas sugeridas.
+
+## Metodología del entrenador, fiabilidad y tomas rectas (diciembre 2026)
+
+- **Metodología personalizada del entrenador** (`vision_coach_stroke_guides`): en el Área entrenador,
+  cada golpe parte de la base y se pueden añadir, corregir, quitar u ordenar pasos y puntos de posición
+  (editor visual). Se aplica a **todos sus alumnos vinculados** en cuanto aceptan la invitación
+  (`vision_custom_guide`). Sustituye a la personalización por jugador.
+- **Informe**: cada dato de «Datos en los que se basa» tiene un «+» con la explicación sencilla, qué
+  significa medido/estimado/no evaluable y su fiabilidad.
+- **Fiabilidad**: un dato **estimado con fiabilidad < 40 %** cuenta en proporción a su fiabilidad
+  (mínimo 10 %) en la evaluación (`dataWeight`). Los análisis anteriores no se recalculan.
+- **Sin mínimo de fotogramas**: basta con que el jugador aparezca entero una vez (con menos fotogramas,
+  menor fiabilidad).
+- **Tomas rectas**: cuadrícula girable en cada toma; con las esquinas de la pista se endereza sola.
+  El análisis se calcula con la toma enderezada (`levelFrames`).
+- Al borrar un análisis se borran todas sus tomas y se vuelve a «Nuevo análisis».

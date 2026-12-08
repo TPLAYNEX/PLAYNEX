@@ -132,9 +132,8 @@ export const playerMethodologySchema = z.object({
   body: z.string().trim().max(20000),
 });
 
-/** Metodología personalizada de un golpe para un jugador (puntos clave y posición). */
-export const playerStrokeGuideSchema = z.object({
-  playerId: z.string().uuid(),
+/** Metodología personalizada de un golpe del entrenador (pasos y posición biomecánica). */
+export const coachStrokeGuideSchema = z.object({
   stroke: z.enum(STROKES),
   steps: z.array(z.object({ title: z.string().trim().min(2).max(80), detail: z.string().trim().max(400) })).min(1).max(15),
   positions: z

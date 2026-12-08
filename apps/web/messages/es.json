@@ -1097,7 +1097,10 @@
       "kindsMetric": {
         "measured": "Medido",
         "estimated": "Estimado",
-        "not_evaluable": "No evaluable"
+        "not_evaluable": "No evaluable",
+        "measuredExplain": "Medido: sale directamente del vídeo, con el ángulo de cámara adecuado.",
+        "estimatedExplain": "Estimado: hay datos, pero desde este ángulo de cámara o con esta visibilidad no se puede medir con precisión.",
+        "not_evaluableExplain": "No evaluable: desde este vídeo no se puede saber. No se inventa ningún valor."
       },
       "consentOthers": "Tengo permiso de todas las personas que aparecen en el vídeo.",
       "keepVideo": "Guardar también el vídeo en mi cuenta (privado; si no, solo se guardan los datos).",
@@ -1159,44 +1162,59 @@
       "analyzingTake": "Analizando la toma {view} ({n} de {of}): {p} %",
       "resultsTitle": "Resultado del análisis",
       "takeSummary": "{seconds} segundos analizados, {hits, plural, =0 {ningún golpe encontrado} one {# golpe encontrado} other {# golpes encontrados}}.",
-      "removeVideo": "Quitar vídeo"
+      "removeVideo": "Quitar vídeo",
+      "levelTitle": "Enderezar la toma",
+      "levelHelp": "Gira la cuadrícula hasta que sus líneas coincidan con una línea de la pista o el borde del cristal. El análisis se hará como si la cámara estuviera recta. Si marcas las esquinas de la pista, se endereza sola.",
+      "levelReset": "Dejar recta (0°)"
     },
     "metrics": {
       "knee_flexion_p90": {
-        "name": "Flexión de piernas (momentos más bajos)"
+        "name": "Flexión de piernas (momentos más bajos)",
+        "explain": "Cuánto doblas las rodillas en los momentos en que más bajas (de cada 10 fotogramas, el 9.º más flexionado). 0° es la pierna estirada; cuanto más alto, más flexión. Unas piernas flexionadas te dan estabilidad y fuerza para golpear."
       },
       "stance_width_ratio": {
-        "name": "Base de apoyo (tobillos / hombros)"
+        "name": "Base de apoyo (tobillos / hombros)",
+        "explain": "Lo separados que tienes los pies comparado con la anchura de tus hombros. 1 = pies a la anchura de los hombros; 1,5 = la mitad más abiertos. Una base algo más ancha que los hombros te da equilibrio para moverte y golpear."
       },
       "trunk_lean_mean": {
-        "name": "Inclinación del tronco"
+        "name": "Inclinación del tronco",
+        "explain": "Cuánto se inclina tu tronco (de la cadera a los hombros) respecto a la vertical, de media. Un poco hacia delante es normal; mucho, o hacia un lado, suele indicar que llegas tarde o desequilibrado."
       },
       "balance_offset": {
-        "name": "Desequilibrio de la cadera sobre los apoyos"
+        "name": "Desequilibrio de la cadera sobre los apoyos",
+        "explain": "Cuánto se sale tu cadera del centro de tus apoyos (los pies). Cuanto más cerca de 0, mejor equilibrado estás. Se calcula con la cadera porque el centro de masas no se puede ver."
       },
       "shoulder_turn_p90": {
-        "name": "Giro de hombros"
+        "name": "Giro de hombros",
+        "explain": "Cuánto giras los hombros en la preparación, calculado por cómo se estrecha la línea de hombros vista desde detrás. Un buen giro es la base de los golpes de fondo."
       },
       "movement_m_per_min": {
-        "name": "Desplazamiento"
+        "name": "Desplazamiento",
+        "explain": "Metros que recorres por minuto. Solo se puede medir si marcas las 4 esquinas de tu media pista, para pasar de la imagen a metros reales."
       },
       "court_depth_mean": {
-        "name": "Distancia media al fondo de la pista"
+        "name": "Distancia media al fondo de la pista",
+        "explain": "A cuántos metros del fondo de la pista estás de media. Necesita la pista marcada (4 esquinas)."
       },
       "contact_elbow_angle": {
-        "name": "Ángulo del codo en el impacto"
+        "name": "Ángulo del codo en el impacto",
+        "explain": "El ángulo de tu codo (hombro-codo-muñeca) en el momento del golpe. 180° es el brazo totalmente estirado. Se ve bien de lado; desde detrás o de frente es una estimación."
       },
       "contact_knee_flexion": {
-        "name": "Flexión de piernas en el impacto"
+        "name": "Flexión de piernas en el impacto",
+        "explain": "Cuánto flexionas las piernas justo cuando golpeas. 0° es la pierna estirada. Con poca flexión golpeas con la espalda y pierdes control."
       },
       "contact_height": {
-        "name": "Altura del impacto"
+        "name": "Altura del impacto",
+        "explain": "A qué altura golpeas la pelota, medida en «largos de tronco» desde tus hombros: 0 = a la altura de los hombros, −1 ≈ a la altura de la cadera, +1 ≈ con el brazo estirado por encima de la cabeza."
       },
       "contact_trunk_lean": {
-        "name": "Inclinación del tronco en el impacto"
+        "name": "Inclinación del tronco en el impacto",
+        "explain": "Cuánto se inclina tu tronco en el momento del golpe. Un tronco estable hace que la pala no cambie de ángulo."
       },
       "contact_lateral": {
-        "name": "Separación de la pelota respecto al cuerpo"
+        "name": "Separación de la pelota respecto al cuerpo",
+        "explain": "A qué distancia del centro de tu cuerpo golpeas la pelota, en «largos de tronco». Demasiado cerca te encoge; demasiado lejos te obliga a estirarte. Se mide grabando de espaldas o de frente."
       }
     },
     "report": {
@@ -1225,7 +1243,10 @@
       "tech": "Modelo {model} {mv} · algoritmo {av}",
       "video": "Vídeo",
       "delete": "Borrar este análisis y su vídeo",
-      "notEvaluable": "No evaluable"
+      "notEvaluable": "No evaluable",
+      "evidenceHelp": "Pulsa + en cada dato para ver qué significa.",
+      "reliabilityExplain": "Fiabilidad {n} %: depende de cuántos fotogramas tienen al jugador bien visible y de lo nítidos que son.",
+      "weightReduced": "Como es una estimación con fiabilidad baja (menos del 40 %), este dato cuenta solo un {n} % en la evaluación."
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -1381,7 +1402,7 @@
       "rotate": "Girar",
       "stop": "Parar",
       "howToImprove": "Cómo mejorarlo",
-      "customByCoach": "Este golpe se analiza con la metodología personalizada de tu entrenador.",
+      "customByCoach": "Este golpe se analiza con la metodología personalizada de tu entrenador ({name}).",
       "videoGeneral": "Evaluación general del vídeo",
       "videoSummary": "{seconds} segundos analizados · {hits, plural, =0 {ningún golpe encontrado} one {# golpe encontrado} other {# golpes encontrados}} · jugador visible el {visible} % del tiempo. La posición biomecánica es la media de todos los golpes.",
       "timelineLabel": "Segundo a segundo",
@@ -1442,25 +1463,49 @@
     },
     "coach": {
       "title": "Área entrenador",
-      "subtitle": "Invita a tus jugadores y personaliza su metodología golpe a golpe. Los golpes que no cambies se analizan con la metodología base.",
+      "subtitle": "Tu metodología personalizada y tus alumnos. Cuando un alumno acepta tu invitación, sus golpes se analizan con tu metodología; los golpes que no cambies siguen la metodología base.",
       "notCoach": "El Área entrenador es solo para cuentas de entrenador o club.",
       "invite": "Invitar jugador",
       "inviteEmail": "Email del jugador",
       "inviteHint": "El jugador tiene que aceptar la invitación desde su página de Vision.",
-      "players": "Mis jugadores",
+      "players": "Mis alumnos",
       "pending": "Pendiente de aceptar",
       "noPlayers": "Todavía no has invitado a ningún jugador.",
       "methodologyOf": "Metodología de {name}",
-      "methodologyHelp": "Abre un golpe y cambia sus puntos clave o su posición biomecánica. Solo los golpes que guardes aquí dejan de usar la metodología base.",
+      "methodologyHelp": "Parte de la metodología base. Abre un golpe y añade, corrige, quita u ordena los pasos para ejecutarlo y los puntos de la posición biomecánica. Al guardar, ese golpe pasa a ser «Personalizado» para todos tus alumnos.",
       "customCount": "{n, plural, =0 {todo en base} one {# personalizado} other {# personalizados}}",
       "custom": "Personalizado",
       "base": "Base",
       "keyPoints": "Puntos clave (pasos)",
       "positions": "Posición biomecánica",
-      "saveStroke": "Guardar personalización",
+      "saveStroke": "Guardar golpe",
       "backToBase": "Volver a la metodología base",
       "pickPlayer": "Elige un jugador para personalizar su metodología.",
-      "noActive": "Cuando un jugador acepte tu invitación, podrás personalizar aquí su metodología."
+      "noActive": "Cuando un jugador acepte tu invitación, podrás personalizar aquí su metodología.",
+      "methodologyTitle": "Metodología personalizada",
+      "linked": "Vinculado",
+      "linkedHelp": "Los alumnos vinculados analizan sus golpes con tu metodología personalizada.",
+      "stepsTitle": "Pasos para ejecutar el golpe",
+      "stepTitle": "Paso {n}: título",
+      "stepDetail": "Paso {n}: explicación",
+      "stepTitlePh": "Título del paso",
+      "stepDetailPh": "Cómo se hace (opcional)",
+      "up": "Subir",
+      "down": "Bajar",
+      "remove": "Quitar",
+      "addStep": "Añadir paso",
+      "positionsTitle": "Posición biomecánica",
+      "positionsHelp": "Cada punto puede tener una medida con su rango objetivo (el análisis comparará al alumno con él) o ser solo una indicación.",
+      "phase": "Fase",
+      "phasePh": "Fase (p. ej. Impacto)",
+      "cue": "Indicación",
+      "cuePh": "Qué debe hacer el alumno",
+      "measure": "Medida",
+      "noMeasure": "Sin medida (solo indicación)",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "addPosition": "Añadir punto",
+      "impact": "Impacto"
     },
     "memory": {
       "title": "Memoria de metodología",

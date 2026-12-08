@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LM, type Landmark, type PoseFrame } from "./metrics";
+import { LM, levelFrames, levelFromLine, type Landmark, type PoseFrame } from "./metrics";
+import { dataWeight } from "./methodology";
 import { checkPositions, contactMetrics, contactMetricsAll, decompressPose, detectStroke, findContact, findContacts, frameAt, NOT_DETECTABLE, STROKE_CODES, strokeCategory, timeline } from "./strokes";
 import { compressPose } from "./metrics";
 
@@ -171,5 +172,25 @@ describe("vídeo completo", () => {
     expect(tl.reduce((a, s) => a + s.hits, 0)).toBe(3);
     expect(tl[0]!.visible).toBe(1);
     expect(tl[0]!.knee).toBeGreaterThan(-1);
+  });
+});
+
+describe("ajustes de la evaluación", () => {
+  it("endereza una toma torcida", () => {
+    const f: PoseFrame[] = [{ t: 0, lm: [{ x: 0.75, y: 0.5, v: 1 }] }];
+    const out = levelFrames(f, 90, 1000, 1000);
+    expect(out[0]!.lm![0]!.x).toBeCloseTo(0.5, 3);
+    expect(out[0]!.lm![0]!.y).toBeCloseTo(0.75, 3);
+    expect(levelFromLine({ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }, 1000, 1000)).toBe(0);
+    // Línea del fondo inclinada 5° hacia abajo a la derecha → girar −5°
+    const y2 = 0.5 + 0.8 * Math.tan((5 * Math.PI) / 180);
+    expect(levelFromLine({ x: 0.1, y: 0.5 }, { x: 0.9, y: y2 }, 1000, 1000)).toBe(-5);
+    expect(levelFromLine({ x: 0.9, y: y2 }, { x: 0.1, y: 0.5 }, 1000, 1000)).toBe(-5);
+  });
+  it("un estimado poco fiable pesa menos", () => {
+    expect(dataWeight({ kind: "measured", confidence: 0.1 })).toBe(1);
+    expect(dataWeight({ kind: "estimated", confidence: 0.6 })).toBe(1);
+    expect(dataWeight({ kind: "estimated", confidence: 0.2 })).toBe(0.5);
+    expect(dataWeight({ kind: "estimated", confidence: 0.01 })).toBe(0.1);
   });
 });

@@ -7,12 +7,14 @@ import {
   knowledgeArticleSchema,
   methodologyConfigSchema as configSchema,
   playerMethodologySchema,
-  playerStrokeGuideSchema,
+  coachStrokeGuideSchema,
   STROKES,
   strokeGuideSchema,
   visionProfileSchema,
 } from "@playnex/validation";
 import { revalidatePath } from "next/cache";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
 import { activeMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL } from "@/lib/vision";
@@ -245,15 +247,22 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
   return { id: analysis.id };
 }
 
+/** Borra el análisis (con todas sus tomas y vídeos guardados) y lleva a «Nuevo análisis». */
 export async function deleteVideo(formData: FormData) {
   const { supabase, user } = await getUser();
   if (!user) return;
   const id = String(formData.get("id"));
-  const { data: video } = await supabase.from("vision_videos").select("storage_path").eq("id", id).eq("user_id", user.id).maybeSingle();
+  const { data: video } = await supabase.from("vision_videos").select("id, take_group").eq("id", id).eq("user_id", user.id).maybeSingle();
   if (!video) return;
-  if (video.storage_path) await supabase.storage.from("vision-videos").remove([video.storage_path]);
-  await supabase.from("vision_videos").delete().eq("id", id);
+  const { data: group } = video.take_group
+    ? await supabase.from("vision_videos").select("id, storage_path").eq("user_id", user.id).eq("take_group", video.take_group)
+    : await supabase.from("vision_videos").select("id, storage_path").eq("id", video.id);
+  const paths = (group ?? []).map((g) => g.storage_path).filter((x): x is string => Boolean(x));
+  if (paths.length) await supabase.storage.from("vision-videos").remove(paths);
+  await supabase.from("vision_videos").delete().in("id", (group ?? []).map((g) => g.id));
   refresh();
+  const locale = await getLocale();
+  redirect({ href: "/vision/new", locale });
 }
 
 // Seguimiento del plan -------------------------------------------------------------------------------
@@ -643,43 +652,35 @@ export async function invitePlayer(_prev: FormState, formData: FormData): Promis
   return { success: "vision_invited" };
 }
 
-/** Guarda la metodología personalizada de un golpe para un jugador (sustituye a la base). */
-export async function savePlayerStrokeGuide(_prev: FormState, formData: FormData): Promise<FormState> {
+/**
+ * Guarda la versión del entrenador de un golpe (sustituye a la base para todos sus alumnos).
+ * El editor envía los pasos y la posición como JSON.
+ */
+export async function saveCoachStrokeGuide(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, user } = await getUser();
   if (!user) return { error: "notLoggedIn" };
-  const raw = formToObject(formData);
-  const num = (x: string | undefined) => (x === undefined || x === "" ? undefined : Number(x.replace(",", ".")));
-  const parsed = playerStrokeGuideSchema.safeParse({
-    playerId: raw.playerId,
-    stroke: raw.stroke,
-    steps: parseLines(String(raw.steps ?? "")).map(([title = "", ...rest]) => ({ title, detail: rest.join(" | ") })),
-    positions: parseLines(String(raw.positions ?? "")).map(([phase = "", cue = "", metric, min, max, topic]) => ({
-      phase,
-      cue,
-      metric: metric || undefined,
-      min: num(min),
-      max: num(max),
-      topic: topic || undefined,
-    })),
-  });
-  if (!parsed.success) return { fields: fieldsWithErrors(parsed.error), values: keepValues(raw) };
+  const json = (k: string) => {
+    try {
+      return JSON.parse(String(formData.get(k) ?? "[]"));
+    } catch {
+      return null;
+    }
+  };
+  const parsed = coachStrokeGuideSchema.safeParse({ stroke: formData.get("stroke"), steps: json("steps"), positions: json("positions") });
+  if (!parsed.success) return { fields: fieldsWithErrors(parsed.error) };
   const g = parsed.data;
   const { error } = await supabase
-    .from("vision_player_stroke_guides")
-    .upsert({ player_id: g.playerId, coach_id: user.id, stroke: g.stroke, steps: g.steps, positions: g.positions }, { onConflict: "player_id,stroke" });
-  if (error) return { error: error.code === "42501" ? "forbidden" : "generic", values: keepValues(raw) };
+    .from("vision_coach_stroke_guides")
+    .upsert({ coach_id: user.id, stroke: g.stroke, steps: g.steps, positions: g.positions }, { onConflict: "coach_id,stroke" });
+  if (error) return { error: error.code === "42501" ? "forbidden" : "generic" };
   refresh();
   return { success: "saved" };
 }
 
-/** Vuelve a la metodología base para ese golpe y jugador. */
-export async function resetPlayerStrokeGuide(formData: FormData) {
+/** El entrenador vuelve a la metodología base para ese golpe. */
+export async function resetCoachStrokeGuide(formData: FormData) {
   const { supabase, user } = await getUser();
   if (!user) return;
-  await supabase
-    .from("vision_player_stroke_guides")
-    .delete()
-    .eq("player_id", String(formData.get("playerId")))
-    .eq("stroke", String(formData.get("stroke")));
+  await supabase.from("vision_coach_stroke_guides").delete().eq("coach_id", user.id).eq("stroke", String(formData.get("stroke")));
   refresh();
 }

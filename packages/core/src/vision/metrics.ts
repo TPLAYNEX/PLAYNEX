@@ -112,7 +112,9 @@ export function computeMetrics(
   const n = valid.length;
   const vis = mean(valid.map((f) => mean(CORE.map((i) => f.lm[i]!.v))));
   const conf = confidenceOf(n, vis);
-  if (n < 20) {
+  // Sin mínimo de fotogramas: basta con que el jugador aparezca entero una vez
+  // (con pocos fotogramas la fiabilidad baja y el dato pesa menos en la evaluación).
+  if (n < 1) {
     return [
       "knee_flexion_p90",
       "stance_width_ratio",
@@ -121,7 +123,7 @@ export function computeMetrics(
       "shoulder_turn_p90",
       "movement_m_per_min",
       "court_depth_mean",
-    ].map((c) => notEvaluable(c, "", "Menos de 20 fotogramas con el jugador entero"));
+    ].map((c) => notEvaluable(c, "", "El jugador no aparece entero en ningún fotograma"));
   }
   const P = (f: { lm: Landmark[] }, i: number) => toPx(f.lm[i]!, W, H);
   const frontal = view === "back" || view === "front";
@@ -209,4 +211,32 @@ export function compressPose(frames: PoseFrame[], maxFrames = 600): { t: number;
   return frames
     .filter((_, i) => i % step === 0)
     .map((f) => ({ t: round(f.t, 2), p: f.lm ? keep.flatMap((i) => [round(f.lm![i]!.x, 3), round(f.lm![i]!.y, 3), round(f.lm![i]!.v, 2)]) : null }));
+}
+
+/**
+ * Endereza una toma grabada torcida: gira los puntos (y las esquinas de la pista) alrededor del
+ * centro de la imagen. `degrees` es lo que hay que girar para que la toma quede recta
+ * (positivo = sentido horario en pantalla).
+ */
+export function levelFrames(frames: PoseFrame[], degrees: number, width: number, height: number): PoseFrame[] {
+  if (!degrees) return frames;
+  const a = (degrees * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  const cx = width / 2;
+  const cy = height / 2;
+  const rot = (p: Landmark): Landmark => {
+    const x = p.x * width - cx;
+    const y = p.y * height - cy;
+    return { x: (x * cos - y * sin + cx) / width, y: (x * sin + y * cos + cy) / height, v: p.v };
+  };
+  return frames.map((f) => ({ t: f.t, lm: f.lm ? f.lm.map(rot) : null }));
+}
+
+/** Ángulo (grados) para enderezar a partir de una línea que debería ser horizontal (p. ej. el fondo de la pista). */
+export function levelFromLine(a: { x: number; y: number }, b: { x: number; y: number }, width: number, height: number): number {
+  const deg = (Math.atan2((b.y - a.y) * height, (b.x - a.x) * width) * 180) / Math.PI;
+  // La línea puede ir en cualquier sentido: se usa el giro más pequeño
+  const norm = ((deg + 90) % 180 + 180) % 180 - 90;
+  return Math.round(-norm * 10) / 10;
 }
