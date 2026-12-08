@@ -53,3 +53,25 @@
   impacto + comparación con rangos de la guía; de todas las tomas se usa el dato más fiable).
 - **Guías** (`vision_stroke_guides`): contenido inicial en **borrador sin validar**; se edita en
   Administración → Vision → Golpes, sin tocar código.
+
+## Memoria, familias de golpes y evaluación del jugador (diciembre 2026)
+
+- **Memoria de metodología** (`vision_knowledge`, Administración → Vision): metodología general, «cómo
+  mejorar» por medida y familia, técnica. De aquí salen las explicaciones del análisis y las respuestas.
+  Contenido inicial en **borrador** para revisar.
+- **¿Quieres aprender hoy?** (`/vision/learn`): responde buscando en la memoria y en las guías de golpes,
+  sin IA generativa (`packages/core/src/vision/knowledge.ts`), y añade los datos del jugador sobre los
+  golpes de la respuesta. Las preguntas sin respuesta aparecen en Administración para completar la memoria.
+  **IA preparada y apagada** (`apps/web/lib/vision-ai.ts`): solo se activa con aprobación del propietario
+  (secreto `ANTHROPIC_API_KEY` + `platform_settings.vision_ai.enabled = true`). Es un servicio de pago.
+- **30 golpes** en ataque (4), defensa (14) y transición (12). Los 6 golpes de la primera versión quedan
+  inactivos («Otros») para no romper análisis antiguos.
+- **Global o borrador**: al guardar un análisis se elige; se puede cambiar después. La evaluación global
+  (`packages/core/src/vision/global.ts`) usa solo los marcados y se separa por familias. El plan solo se
+  crea con análisis del global.
+- **Perfil Vision** en dos columnas: perfil + entrenador vinculado | evaluación del jugador.
+- **Entrenadores y clubes** (propietario, gestor o entrenador de una organización activa): el jugador los
+  vincula por email y ellos suben su metodología personalizada (texto y archivos) en `/vision/coach`.
+  Cuando se activen los pagos, se exigirá la suscripción de entrenador/club (`platform_settings.vision_coach_plan`).
+- **Posición en 3D** en el impacto (coordenadas en metros de MediaPipe), girable. Análisis antiguos: 2D.
+- Se quitó el nombre de la metodología de la evaluación general del informe.

@@ -15,3 +15,5 @@ export * from "./vision/metrics";
 export * from "./vision/methodology";
 export * from "./vision/training";
 export * from "./vision/strokes";
+export * from "./vision/knowledge";
+export * from "./vision/global";

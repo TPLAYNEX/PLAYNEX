@@ -2,18 +2,142 @@
 
 import type { GuideStep, PositionCheck } from "@playnex/core";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge, cn } from "@/components/ui";
 
 const BONES: [number, number][] = [
-  [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28],
+  [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32], [27, 29], [28, 30],
 ];
 const UNIT: Record<string, string> = { contact_height: "×", contact_lateral: "×" };
 
-export type Skeleton = { points: { x: number; y: number; v: number }[]; aspect: number; arm: "left" | "right" | null } | null;
+export type Skeleton = {
+  /** 2D normalizado (x, y en 0–1) y visibilidad. */
+  points: { x: number; y: number; v: number }[];
+  aspect: number;
+  arm: "left" | "right" | null;
+  /** 3D en metros (MediaPipe world landmarks): [x, y, z, visibilidad] × 33. */
+  world: number[][] | null;
+} | null;
 
-/** Dibujo del esqueleto del jugador en el momento del impacto. */
-function SkeletonView({ s, label }: { s: NonNullable<Skeleton>; label: string }) {
+export type ExplainedCheck = PositionCheck & { explain?: { title: string; body: string } };
+
+/** Esqueleto en 3D: se gira arrastrando con el dedo o con los botones de vista. */
+function Skeleton3D({ world, arm, label }: { world: number[][]; arm: "left" | "right" | null; label: string }) {
+  const t = useTranslations("Vision.guide");
+  const [theta, setTheta] = useState(0.6);
+  const [auto, setAuto] = useState(true);
+  const drag = useRef<{ x: number; theta: number } | null>(null);
+
+  useEffect(() => {
+    if (!auto) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      setTheta((x) => x + ((now - last) / 1000) * 0.6);
+      last = now;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [auto]);
+
+  const phi = 0.25; // un poco desde arriba
+  const visible = (i: number) => (world[i]?.[3] ?? 0) >= 0.3;
+  const proj = (i: number) => {
+    const [x = 0, y = 0, z = 0] = world[i] ?? [];
+    const x1 = x * Math.cos(theta) + z * Math.sin(theta);
+    const z1 = -x * Math.sin(theta) + z * Math.cos(theta);
+    const y2 = y * Math.cos(phi) - z1 * Math.sin(phi);
+    const depth = y * Math.sin(phi) + z1 * Math.cos(phi);
+    const s = 3 / (3 + depth);
+    return { x: x1 * s, y: y2 * s, depth, s };
+  };
+  const pts = world.map((_, i) => proj(i));
+  const feetY = Math.max(...[27, 28, 29, 30, 31, 32].filter(visible).map((i) => world[i]![1]!), 0.9);
+  const hit = arm === "left" ? [11, 13, 15] : arm === "right" ? [12, 14, 16] : [];
+  const bones = BONES.filter(([a, b]) => visible(a) && visible(b)).sort(
+    ([a1, b1], [a2, b2]) => pts[a2]!.depth + pts[b2]!.depth - (pts[a1]!.depth + pts[b1]!.depth),
+  );
+  // Suelo: elipse a la altura de los pies, proyectada con la misma cámara
+  const floor = Array.from({ length: 24 }, (_, k) => {
+    const a = (k / 24) * Math.PI * 2;
+    const x = 0.6 * Math.cos(a);
+    const z = 0.6 * Math.sin(a);
+    const x1 = x * Math.cos(theta) + z * Math.sin(theta);
+    const z1 = -x * Math.sin(theta) + z * Math.cos(theta);
+    const y2 = feetY * Math.cos(phi) - z1 * Math.sin(phi);
+    const s = 3 / (3 + feetY * Math.sin(phi) + z1 * Math.cos(phi));
+    return `${x1 * s},${y2 * s}`;
+  }).join(" ");
+  const head = visible(0) ? pts[0]! : null;
+
+  const views: [string, number][] = [
+    [t("viewFront"), 0],
+    [t("viewSide"), Math.PI / 2],
+    [t("viewBack"), Math.PI],
+  ];
+
+  return (
+    <div>
+      <svg
+        viewBox="-1.1 -1.05 2.2 2.2"
+        className="mx-auto h-72 w-full max-w-sm touch-none select-none rounded-xl bg-ink"
+        role="img"
+        aria-label={label}
+        onPointerDown={(e) => {
+          setAuto(false);
+          drag.current = { x: e.clientX, theta };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (drag.current) setTheta(drag.current.theta + (e.clientX - drag.current.x) / 80);
+        }}
+        onPointerUp={() => (drag.current = null)}
+      >
+        <polygon points={floor} fill="#0d4c5a" opacity={0.6} />
+        {bones.map(([a, b]) => {
+          const p = pts[a]!;
+          const q = pts[b]!;
+          const isHit = hit.includes(a) && hit.includes(b);
+          return (
+            <line
+              key={`${a}-${b}`}
+              x1={p.x}
+              y1={p.y}
+              x2={q.x}
+              y2={q.y}
+              stroke={isHit ? "#f5faf9" : "#2bd4c4"}
+              strokeWidth={0.045 * ((p.s + q.s) / 2)}
+              strokeLinecap="round"
+            />
+          );
+        })}
+        {head ? <circle cx={head.x} cy={head.y} r={0.08 * head.s} fill="#2bd4c4" /> : null}
+      </svg>
+      <div className="mt-2 flex flex-wrap justify-center gap-2 text-xs">
+        {views.map(([name, a]) => (
+          <button
+            key={name}
+            type="button"
+            className="rounded-full bg-mist px-3 py-1 font-semibold hover:bg-mist/70"
+            onClick={() => {
+              setAuto(false);
+              setTheta(a);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+        <button type="button" className="rounded-full bg-mist px-3 py-1 font-semibold hover:bg-mist/70" onClick={() => setAuto((x) => !x)}>
+          {auto ? t("stop") : t("rotate")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Esqueleto plano (análisis antiguos, sin datos 3D). */
+function Skeleton2D({ s, label }: { s: NonNullable<Skeleton>; label: string }) {
   const vis = s.points.filter((p) => p.v >= 0.5);
   const xs = vis.map((p) => p.x * s.aspect);
   const ys = vis.map((p) => p.y);
@@ -37,7 +161,7 @@ function SkeletonView({ s, label }: { s: NonNullable<Skeleton>; label: string })
   );
 }
 
-export function StrokeGuidePanel({ steps, checks, skeleton, draft }: { steps: GuideStep[]; checks: PositionCheck[]; skeleton: Skeleton; draft: boolean }) {
+export function StrokeGuidePanel({ steps, checks, skeleton, draft }: { steps: GuideStep[]; checks: ExplainedCheck[]; skeleton: Skeleton; draft: boolean }) {
   const t = useTranslations("Vision.guide");
   const tm = useTranslations("Vision.metrics");
   const [tab, setTab] = useState<"steps" | "position">("steps");
@@ -61,10 +185,7 @@ export function StrokeGuidePanel({ steps, checks, skeleton, draft }: { steps: Gu
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={cn(
-              "rounded-xl px-3 py-3 text-sm font-bold transition",
-              tab === k ? "bg-petrol text-white" : "bg-mist text-ink hover:bg-mist/70",
-            )}
+            className={cn("rounded-xl px-3 py-3 text-sm font-bold transition", tab === k ? "bg-petrol text-white" : "bg-mist text-ink hover:bg-mist/70")}
           >
             {t(k)}
           </button>
@@ -87,25 +208,34 @@ export function StrokeGuidePanel({ steps, checks, skeleton, draft }: { steps: Gu
         <div className="mt-4 space-y-4" role="tabpanel">
           {skeleton ? (
             <figure>
-              <SkeletonView s={skeleton} label={t("skeleton")} />
-              <figcaption className="mt-1 text-center text-xs text-muted">{t("skeleton")}</figcaption>
+              {skeleton.world ? <Skeleton3D world={skeleton.world} arm={skeleton.arm} label={t("skeleton3d")} /> : <Skeleton2D s={skeleton} label={t("skeleton")} />}
+              <figcaption className="mt-1 text-center text-xs text-muted">{skeleton.world ? t("skeleton3d") : t("skeleton")}</figcaption>
             </figure>
           ) : (
             <p className="text-sm text-muted">{t("noSkeleton")}</p>
           )}
           <ul className="divide-y divide-ink/10">
             {checks.map((c, i) => (
-              <li key={i} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold uppercase tracking-wider text-muted">{c.phase}</span>
-                  <span className="block">{c.cue}</span>
-                  {c.metric ? (
-                    <span className="block text-xs text-muted">
-                      {tm(`${c.metric}.name` as "knee_flexion_p90.name")}: {t("yours")} <b>{c.value === null ? "—" : `${nf.format(c.value)} ${UNIT[c.metric] ?? "°"}`}</b> · {t("target")} {range(c)}
-                    </span>
-                  ) : null}
-                </span>
-                <Badge tone={tone(c.status)}>{t(`status.${c.status}`)}</Badge>
+              <li key={i} className="py-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-bold uppercase tracking-wider text-muted">{c.phase}</span>
+                    <span className="block">{c.cue}</span>
+                    {c.metric ? (
+                      <span className="block text-xs text-muted">
+                        {tm(`${c.metric}.name` as "knee_flexion_p90.name")}: {t("yours")} <b>{c.value === null ? "—" : `${nf.format(c.value)} ${UNIT[c.metric] ?? "°"}`}</b> · {t("target")} {range(c)}
+                      </span>
+                    ) : null}
+                  </span>
+                  <Badge tone={tone(c.status)}>{t(`status.${c.status}`)}</Badge>
+                </div>
+                {c.explain && (c.status === "improve" || c.status === "info") ? (
+                  <details className="mt-2 rounded-xl bg-mist p-3" open={c.status === "improve"}>
+                    <summary className="cursor-pointer font-semibold text-petrol">{t("howToImprove")}</summary>
+                    <p className="mt-1 font-semibold">{c.explain.title}</p>
+                    <p className="mt-1 whitespace-pre-line text-ink/90">{c.explain.body}</p>
+                  </details>
+                ) : null}
               </li>
             ))}
           </ul>

@@ -1,5 +1,5 @@
 import "server-only";
-import type { Evaluation, Exercise, Focus, MethodologyConfig, Metric, StrokeGuide } from "@playnex/core";
+import type { Evaluation, Exercise, Focus, KnowledgeArticle, MethodologyConfig, Metric, SearchDoc, StrokeGuide } from "@playnex/core";
 import type { createClient } from "@/lib/supabase/server";
 
 type DB = Awaited<ReturnType<typeof createClient>>;
@@ -72,9 +72,65 @@ export type StoredMetric = Metric & { analysis_id: string };
 export async function strokeGuides(supabase: DB): Promise<StrokeGuide[]> {
   const { data } = await supabase
     .from("vision_stroke_guides")
-    .select("stroke, name, required_view, optional_views, steps, positions, status, sports!inner(code)")
-    .eq("sports.code", "padel");
-  return ((data ?? []) as unknown as StrokeGuide[]).map(({ stroke, name, required_view, optional_views, steps, positions, status }) => ({
-    stroke, name, required_view, optional_views, steps, positions, status,
+    .select("stroke, name, category, active, sort, required_view, optional_views, steps, positions, status, sports!inner(code)")
+    .eq("sports.code", "padel")
+    .order("sort");
+  return ((data ?? []) as unknown as StrokeGuide[]).map(({ stroke, name, category, active, required_view, optional_views, steps, positions, status }) => ({
+    stroke, name, category, active, required_view, optional_views, steps, positions, status,
   }));
+}
+
+/** Memoria de metodología (artículos). */
+export async function knowledgeArticles(supabase: DB): Promise<(KnowledgeArticle & { id: string; status: string; sort: number })[]> {
+  const { data } = await supabase
+    .from("vision_knowledge")
+    .select("id, slug, title, category, metric, stroke_category, tags, body, status, sort")
+    .order("category")
+    .order("sort");
+  return (data ?? []) as (KnowledgeArticle & { id: string; status: string; sort: number })[];
+}
+
+/** Todo lo que puede responder «¿Quieres aprender hoy?»: memoria + guías de golpes activas. */
+export async function knowledgeDocs(supabase: DB): Promise<SearchDoc[]> {
+  const [articles, guides] = await Promise.all([knowledgeArticles(supabase), strokeGuides(supabase)]);
+  return [
+    ...articles.map((a) => ({ id: a.slug, kind: "article" as const, title: a.title, text: a.body, tags: a.tags })),
+    ...guides
+      .filter((g) => g.active)
+      .map((g) => ({
+        id: g.stroke,
+        kind: "stroke" as const,
+        title: g.name,
+        text: [...g.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.detail}`), ...g.positions.map((p) => `• ${p.phase}: ${p.cue}`)].join("\n"),
+        tags: [g.name],
+      })),
+  ];
+}
+
+/** ¿Puede este usuario hacer de entrenador (club/organización o equipo PLAYNEX)? */
+export async function canCoach(supabase: DB, userId: string): Promise<boolean> {
+  const [{ data: m }, { data: r }] = await Promise.all([
+    supabase.from("organization_members").select("role, organizations!inner(status)").eq("user_id", userId).in("role", ["owner", "manager", "coach"]).eq("organizations.status", "active").limit(1),
+    supabase.from("platform_roles").select("user_id").eq("user_id", userId).limit(1),
+  ]);
+  return Boolean(m?.length || r?.length);
+}
+
+export type PlayerMethodologyItem = { id: string; title: string; body: string; file_path: string | null; file_name: string | null; created_at: string; author_id: string; url: string | null };
+
+/** Metodología personalizada de un jugador, con enlaces temporales a los archivos. */
+export async function playerMethodology(supabase: DB, playerId: string): Promise<PlayerMethodologyItem[]> {
+  const { data } = await supabase
+    .from("vision_player_methodology")
+    .select("id, title, body, file_path, file_name, created_at, author_id")
+    .eq("player_id", playerId)
+    .order("created_at", { ascending: false });
+  const items = (data ?? []) as Omit<PlayerMethodologyItem, "url">[];
+  return Promise.all(
+    items.map(async (i) => {
+      if (!i.file_path) return { ...i, url: null };
+      const { data: signed } = await supabase.storage.from("vision-methodology").createSignedUrl(i.file_path, 3600);
+      return { ...i, url: signed?.signedUrl ?? null };
+    }),
+  );
 }

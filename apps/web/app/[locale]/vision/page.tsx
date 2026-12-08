@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
-import type { StoredEvaluation, StoredPlan } from "@/lib/vision";
+import { canCoach, knowledgeArticles, playerMethodology, type StoredEvaluation, type StoredPlan } from "@/lib/vision";
 
 export default async function VisionHome({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -22,6 +22,8 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
       .limit(12),
     supabase.from("vision_plans").select("id, focus, reevaluate_on, status").eq("user_id", user.id).eq("status", "active").maybeSingle(),
   ]);
+  const [articles, personal, coach] = await Promise.all([knowledgeArticles(supabase), playerMethodology(supabase, user.id), canCoach(supabase, user.id)]);
+  const general = articles.filter((a) => a.category === "general");
   const evaluations = (evals ?? []) as Pick<StoredEvaluation, "id" | "analysis_id" | "overall" | "confidence" | "areas" | "created_at">[];
   const last = evaluations[0];
   const activePlan = plan as Pick<StoredPlan, "id" | "focus" | "reevaluate_on"> | null;
@@ -39,6 +41,14 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
           <Link href="/vision/profile" className={buttonClass.secondary}>
             {profile ? t("editProfile") : t("completeProfile")}
           </Link>
+          <Link href="/vision/learn" className={buttonClass.secondary} data-testid="vision-learn-link">
+            {t("learnToday")}
+          </Link>
+          {coach ? (
+            <Link href="/vision/coach" className={buttonClass.secondary}>
+              {t("myPlayers")}
+            </Link>
+          ) : null}
           <Link href="/vision/new" className={buttonClass.brand}>
             {t("newAnalysis")}
           </Link>
@@ -46,6 +56,42 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
       </div>
 
       <p className="mt-4 rounded-xl bg-mist p-3 text-sm">{t("honesty")}</p>
+
+      <div className="mt-6 space-y-3">
+        <details className="rounded-2xl bg-white p-5 shadow-sm" data-testid="vision-methodology-general">
+          <summary className="cursor-pointer text-lg font-bold text-petrol">{t("generalMethodology")}</summary>
+          <div className="mt-3 space-y-2">
+            {general.map((a) => (
+              <details key={a.slug} className="rounded-xl bg-mist p-3">
+                <summary className="cursor-pointer font-semibold">{a.title}</summary>
+                <p className="mt-2 whitespace-pre-line text-sm">{a.body}</p>
+              </details>
+            ))}
+          </div>
+        </details>
+        <details className="rounded-2xl bg-white p-5 shadow-sm" data-testid="vision-methodology-personal">
+          <summary className="cursor-pointer text-lg font-bold text-petrol">{t("personalMethodology")}</summary>
+          {personal.length ? (
+            <div className="mt-3 space-y-2">
+              {personal.map((m) => (
+                <details key={m.id} className="rounded-xl bg-mist p-3">
+                  <summary className="cursor-pointer font-semibold">
+                    {m.title} <span className="text-xs font-normal text-muted">· {df.format(new Date(m.created_at))}</span>
+                  </summary>
+                  {m.body ? <p className="mt-2 whitespace-pre-line text-sm">{m.body}</p> : null}
+                  {m.url ? (
+                    <a href={m.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-bold text-petrol hover:underline">
+                      {m.file_name ?? t("openFile")} ↗
+                    </a>
+                  ) : null}
+                </details>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted">{t("noPersonalMethodology")}</p>
+          )}
+        </details>
+      </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <Card data-testid="vision-last">

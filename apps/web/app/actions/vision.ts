@@ -1,11 +1,21 @@
 "use server";
 
-import { addDays, buildPlan, evaluate, todayIn, type Focus } from "@playnex/core";
-import { exerciseSchema, fieldsWithErrors, methodologyConfigSchema as configSchema, STROKES, strokeGuideSchema, visionProfileSchema } from "@playnex/validation";
+import { addDays, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, todayIn, type Focus } from "@playnex/core";
+import {
+  exerciseSchema,
+  fieldsWithErrors,
+  knowledgeArticleSchema,
+  methodologyConfigSchema as configSchema,
+  playerMethodologySchema,
+  STROKES,
+  strokeGuideSchema,
+  visionProfileSchema,
+} from "@playnex/validation";
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
-import { activeMethodology, exerciseLibrary, playerContext, POSE_MODEL } from "@/lib/vision";
+import { activeMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL } from "@/lib/vision";
+import { aiAnswer, aiEnabled } from "@/lib/vision-ai";
 
 function refresh() {
   revalidatePath("/[locale]/vision", "layout");
@@ -59,7 +69,11 @@ export type AnalysisPayload = {
     /** Todas las tomas de un mismo golpe comparten grupo; la principal es la obligatoria. */
     takeGroup: string;
     primary: boolean;
+    /** true = cuenta en la evaluación global; false = se queda en borrador. */
+    inGlobal: boolean;
   };
+  /** Esqueleto 3D (metros) en el momento del impacto: 33 puntos [x, y, z, visibilidad]. */
+  pose3d: number[][] | null;
   contactT: number | null;
   framesAnalyzed: number;
   framesWithPlayer: number;
@@ -108,6 +122,7 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     stroke_confidence: p.video.strokeConfidence === null ? null : Math.min(1, Math.max(0, p.video.strokeConfidence)),
     take_group: p.video.takeGroup,
     take_primary: p.video.primary,
+    in_global: Boolean(p.video.inGlobal),
   });
   if (vErr) return { error: vErr.message.includes("account_suspended") ? "accountSuspended" : "generic" };
 
@@ -124,6 +139,10 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
       quality: p.quality,
       calibration: p.calibration ?? null,
       pose: p.pose ?? null,
+      pose3d:
+        Array.isArray(p.pose3d) && p.pose3d.length === 33 && p.pose3d.every((q) => Array.isArray(q) && q.length === 4 && q.every(Number.isFinite))
+          ? p.pose3d.map((q) => q.map((n) => Math.round(n * 1000) / 1000))
+          : null,
       contact_t: p.contactT !== null && Number.isFinite(p.contactT) && p.contactT >= 0 ? Math.round(p.contactT * 100) / 100 : null,
     })
     .select("id")
@@ -165,7 +184,7 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     .single();
 
   // Plan: nuevo, o adaptado a partir del activo (solo con la toma principal y si tenía calidad suficiente)
-  if (evaluation && p.video.primary && (p.quality as { usable?: boolean }).usable) {
+  if (evaluation && p.video.primary && p.video.inGlobal && (p.quality as { usable?: boolean }).usable) {
     const [player, library, { data: active }] = await Promise.all([
       playerContext(supabase, user.id),
       exerciseLibrary(supabase),
@@ -379,17 +398,20 @@ export async function saveStrokeGuide(_prev: FormState, formData: FormData): Pro
   const raw = formToObject(formData);
   const num = (x: string | undefined) => (x === undefined || x === "" ? undefined : Number(x.replace(",", ".")));
   const parsed = strokeGuideSchema.safeParse({
+    category: raw.category,
+    active: raw.active === "on",
     stroke: raw.stroke,
     name: raw.name,
     requiredView: raw.requiredView,
     optionalViews: formData.getAll("optionalViews").map(String).filter((v) => v !== raw.requiredView),
     steps: parseLines(String(raw.steps ?? "")).map(([title = "", ...rest]) => ({ title, detail: rest.join(" | ") })),
-    positions: parseLines(String(raw.positions ?? "")).map(([phase = "", cue = "", metric, min, max]) => ({
+    positions: parseLines(String(raw.positions ?? "")).map(([phase = "", cue = "", metric, min, max, topic]) => ({
       phase,
       cue,
       metric: metric || undefined,
       min: num(min),
       max: num(max),
+      topic: topic || undefined,
     })),
     status: raw.status === "validated" ? "validated" : "draft",
   });
@@ -404,6 +426,8 @@ export async function saveStrokeGuide(_prev: FormState, formData: FormData): Pro
       steps: g.steps,
       positions: g.positions,
       status: g.status,
+      category: g.category,
+      active: g.active,
       updated_by: user.id,
     })
     .eq("stroke", g.stroke)
@@ -411,4 +435,175 @@ export async function saveStrokeGuide(_prev: FormState, formData: FormData): Pro
   if (error || !data?.length) return { error: error?.code === "42501" || !data?.length ? "forbidden" : "generic", values: keepValues(raw) };
   refresh();
   return { success: "saved" };
+}
+
+// Global o borrador -----------------------------------------------------------------------------
+
+/** Añade un análisis (con todas sus tomas) a la evaluación global o lo deja en borrador. */
+export async function setInGlobal(videoId: string, inGlobal: boolean): Promise<{ ok: boolean }> {
+  const { supabase, user } = await getUser();
+  if (!user || !/^[0-9a-f-]{36}$/.test(videoId)) return { ok: false };
+  const { data: v } = await supabase.from("vision_videos").select("id, take_group").eq("id", videoId).eq("user_id", user.id).maybeSingle();
+  if (!v) return { ok: false };
+  const q = supabase.from("vision_videos").update({ in_global: inGlobal }).eq("user_id", user.id);
+  const { error } = v.take_group ? await q.eq("take_group", v.take_group) : await q.eq("id", v.id);
+  refresh();
+  return { ok: !error };
+}
+
+// ¿Quieres aprender hoy? -------------------------------------------------------------------------
+
+export type LearnAnswer = {
+  question: string;
+  hits: { id: string; kind: "article" | "stroke"; title: string; snippet: string; body: string }[];
+  /** Datos del propio jugador sobre los golpes de la respuesta (su último análisis de cada uno). */
+  mine: { stroke: string; analysisId: string; overall: number | null; date: string }[];
+  answered: boolean;
+  /** Respuesta redactada por IA (solo si el propietario la ha activado). */
+  ai?: string | null;
+  error?: string;
+};
+
+/**
+ * Responde con lo que hay en la memoria (sin IA generativa). La pregunta se guarda: las que no
+ * encuentran respuesta le sirven al equipo técnico para completar la memoria.
+ */
+export async function askVision(question: string): Promise<LearnAnswer> {
+  const { supabase, user } = await getUser();
+  const q = String(question ?? "").trim().slice(0, 500);
+  if (!user) return { question: q, hits: [], mine: [], answered: false, error: "notLoggedIn" };
+  if (q.length < 2) return { question: q, hits: [], mine: [], answered: false, error: "vision_question_short" };
+  const docs = await knowledgeDocs(supabase);
+  const hits = searchKnowledge(q, docs, 3).filter((h) => h.score >= MIN_ANSWER_SCORE);
+  const answered = hits.length > 0;
+  const { error } = await supabase.from("vision_questions").insert({
+    user_id: user.id,
+    question: q,
+    article_slugs: hits.map((h) => h.id),
+    answered,
+  });
+  if (error?.message?.includes("rate_limited")) return { question: q, hits: [], mine: [], answered: false, error: "vision_rate_limited" };
+  const byId = new Map(docs.map((d) => [d.id, d]));
+  const strokes = hits.filter((h) => h.kind === "stroke").map((h) => h.id);
+  const mine: LearnAnswer["mine"] = [];
+  if (strokes.length) {
+    const { data } = await supabase
+      .from("vision_videos")
+      .select("stroke, created_at, vision_analyses(id, vision_evaluations(overall))")
+      .eq("user_id", user.id)
+      .eq("take_primary", true)
+      .in("stroke", strokes)
+      .order("created_at", { ascending: false });
+    type Row = { stroke: string; created_at: string; vision_analyses: { id: string; vision_evaluations: { overall: number | null } | { overall: number | null }[] | null }[] };
+    for (const r of (data ?? []) as unknown as Row[]) {
+      if (mine.some((m) => m.stroke === r.stroke) || !r.vision_analyses[0]) continue;
+      const ev = r.vision_analyses[0].vision_evaluations;
+      const overall = Array.isArray(ev) ? (ev[0]?.overall ?? null) : (ev?.overall ?? null);
+      mine.push({ stroke: r.stroke, analysisId: r.vision_analyses[0].id, overall: overall === null ? null : Number(overall), date: r.created_at });
+    }
+  }
+  const out = hits.map((h) => ({ id: h.id, kind: h.kind, title: h.title, snippet: h.snippet, body: byId.get(h.id)?.text ?? "" }));
+  const ai = answered && (await aiEnabled(supabase))
+    ? await aiAnswer(q, out, mine.map((m) => `${m.stroke}: ${m.overall ?? "sin nota"} /10 (${m.date.slice(0, 10)})`).join("\n"))
+    : null;
+  return { question: q, mine, answered, ai, hits: out };
+}
+
+// Memoria (equipo técnico) ----------------------------------------------------------------------
+
+export async function saveKnowledge(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const raw = formToObject(formData);
+  const parsed = knowledgeArticleSchema.safeParse({
+    id: raw.id || undefined,
+    slug: raw.slug,
+    title: raw.title,
+    category: raw.category,
+    metric: raw.metric || undefined,
+    strokeCategory: raw.strokeCategory || undefined,
+    tags: String(raw.tags ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+    body: raw.body,
+    status: raw.status === "validated" ? "validated" : "draft",
+  });
+  if (!parsed.success) return { fields: fieldsWithErrors(parsed.error), values: keepValues(raw) };
+  const a = parsed.data;
+  const row = {
+    slug: a.slug,
+    title: a.title,
+    category: a.category,
+    metric: a.metric ?? null,
+    stroke_category: a.strokeCategory ?? null,
+    tags: a.tags,
+    body: a.body,
+    status: a.status,
+    updated_by: user.id,
+  };
+  const { data, error } = a.id
+    ? await supabase.from("vision_knowledge").update(row).eq("id", a.id).select("id")
+    : await supabase.from("vision_knowledge").insert(row).select("id");
+  if (error?.code === "23505") return { fields: ["slug"], values: keepValues(raw) };
+  if (error || !data?.length) return { error: error?.code === "42501" || !data?.length ? "forbidden" : "generic", values: keepValues(raw) };
+  refresh();
+  return { success: "saved" };
+}
+
+export async function deleteKnowledge(formData: FormData) {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  await supabase.from("vision_knowledge").delete().eq("id", String(formData.get("id")));
+  refresh();
+}
+
+// Entrenadores y metodología personalizada ------------------------------------------------------
+
+export async function addCoach(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const email = String(formData.get("email") ?? "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { fields: ["email"], values: { email } };
+  const { error } = await supabase.rpc("vision_add_coach", { p_email: email });
+  if (error?.message?.includes("not_a_coach")) return { error: "vision_not_a_coach", values: { email } };
+  if (error?.message?.includes("coach_not_found")) return { error: "vision_coach_not_found", values: { email } };
+  if (error) return { error: "generic", values: { email } };
+  refresh();
+  return { success: "saved" };
+}
+
+export async function removeCoach(formData: FormData) {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  const other = String(formData.get("id"));
+  await supabase.from("vision_coach_links").delete().or(`and(player_id.eq.${user.id},coach_id.eq.${other}),and(coach_id.eq.${user.id},player_id.eq.${other})`);
+  refresh();
+}
+
+/** El archivo (si hay) ya lo ha subido el navegador del entrenador a «vision-methodology/<jugador>/…». */
+export async function addPlayerMethodology(input: { playerId: string; title: string; body: string; filePath: string | null; fileName: string | null }): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const parsed = playerMethodologySchema.safeParse(input);
+  if (!parsed.success) return { fields: fieldsWithErrors(parsed.error) };
+  if (input.filePath && !input.filePath.startsWith(`${parsed.data.playerId}/`)) return { error: "forbidden" };
+  const { error } = await supabase.from("vision_player_methodology").insert({
+    player_id: parsed.data.playerId,
+    author_id: user.id,
+    title: parsed.data.title,
+    body: parsed.data.body,
+    file_path: input.filePath,
+    file_name: input.fileName?.slice(0, 200) ?? null,
+  });
+  if (error) return { error: error.code === "42501" ? "forbidden" : "generic" };
+  refresh();
+  return { success: "saved" };
+}
+
+export async function deletePlayerMethodology(formData: FormData) {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  const id = String(formData.get("id"));
+  const { data } = await supabase.from("vision_player_methodology").delete().eq("id", id).select("file_path");
+  const path = data?.[0]?.file_path;
+  if (path) await supabase.storage.from("vision-methodology").remove([path]);
+  refresh();
 }

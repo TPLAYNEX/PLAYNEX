@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
-import { checkPositions, contactMetrics, decompressPose, detectStroke, findContact, frameAt } from "./strokes";
+import { checkPositions, contactMetrics, decompressPose, detectStroke, findContact, frameAt, NOT_DETECTABLE, STROKE_CODES, strokeCategory } from "./strokes";
 import { compressPose } from "./metrics";
 
 /**
@@ -46,13 +46,13 @@ describe("golpes", () => {
 
   it("derecha: impacto a la altura de la cintura en el lado del brazo, con recorrido largo", () => {
     const d = detectStroke(swing({ from: { x: 0.2, y: 0.6 }, to: { x: 0.8, y: 0.5 } }), size);
-    expect(d.stroke).toBe("derecha");
+    expect(d.stroke).toBe("derecha_plana");
     expect(d.confidence).toBeGreaterThan(0);
     expect(d.confidence).toBeLessThanOrEqual(0.6);
   });
 
   it("revés: impacto cruzado al otro lado del cuerpo", () => {
-    expect(detectStroke(swing({ from: { x: 0.85, y: 0.6 }, to: { x: 0.25, y: 0.5 } }), size).stroke).toBe("reves");
+    expect(detectStroke(swing({ from: { x: 0.85, y: 0.6 }, to: { x: 0.25, y: 0.5 } }), size).stroke).toBe("reves_plano");
   });
 
   it("volea: recorrido corto delante del cuerpo", () => {
@@ -89,7 +89,7 @@ describe("golpes", () => {
     const d = detectStroke(frames, size);
     expect(d.stroke).toBeNull();
     expect(d.reason).toBe("side_unknown");
-    expect(d.candidates).toEqual(["derecha", "reves"]);
+    expect(d.candidates.slice(0, 2)).toEqual(["derecha_plana", "reves_plano"]);
   });
 
   it("posición en el impacto y comparación con la guía", () => {
@@ -110,6 +110,15 @@ describe("golpes", () => {
     );
     expect(checks.map((x) => x.status)).toEqual(["ok", "improve", "info", "not_evaluable"]);
     expect(contactMetrics(frames, null, { ...size, view: "side" }).every((m) => m.kind === "not_evaluable")).toBe(true);
+  });
+
+  it("familias de golpes", () => {
+    expect(strokeCategory("vibora")).toBe("attack");
+    expect(strokeCategory("doble_pared_cerrada_reves")).toBe("defense");
+    expect(strokeCategory("gancho")).toBe("transition");
+    expect(strokeCategory("resto")).toBeNull();
+    expect(STROKE_CODES).toHaveLength(30);
+    expect(NOT_DETECTABLE).toContain("chiquita_pared_reves");
   });
 
   it("recupera el esqueleto guardado", () => {

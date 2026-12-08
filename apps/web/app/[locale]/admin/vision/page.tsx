@@ -1,8 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { activateMethodology, toggleExercise } from "@/app/actions/vision";
 import { Badge, buttonClass, Card } from "@/components/ui";
-import { ExerciseForm, MethodologyForm, StrokeGuideForm } from "@/components/vision/forms";
-import { strokeGuides } from "@/lib/vision";
+import { deleteKnowledge } from "@/app/actions/vision";
+import { ExerciseForm, KnowledgeForm, MethodologyForm, StrokeGuideForm } from "@/components/vision/forms";
+import { knowledgeArticles, strokeGuides } from "@/lib/vision";
 import { STROKE_CODES } from "@playnex/core";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/lib/admin";
@@ -24,8 +25,15 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
     supabase.from("vision_videos").select("id, title, created_at, consent_training, storage_path").eq("consent_training", true).not("storage_path", "is", null).order("created_at", { ascending: false }).limit(50),
     supabase.from("vision_labels").select("video_id"),
   ]);
-  const guides = (await strokeGuides(supabase)).sort((a, b) => STROKE_CODES.indexOf(a.stroke) - STROKE_CODES.indexOf(b.stroke));
+  // Activos primero (en el orden de la metodología); los antiguos, al final
+  const guides = (await strokeGuides(supabase)).sort((a, b) => Number(!a.active) - Number(!b.active) || STROKE_CODES.indexOf(a.stroke) - STROKE_CODES.indexOf(b.stroke));
   const tv = await getTranslations("Vision.analyzer.views");
+  const tk = await getTranslations("Vision.memory");
+  const tcat = await getTranslations("Vision.categories");
+  const articles = await knowledgeArticles(supabase);
+  const { data: qs } = await supabase.from("vision_questions").select("question, answered, created_at").order("created_at", { ascending: false }).limit(200);
+  const questions = (qs ?? []) as { question: string; answered: boolean; created_at: string }[];
+  const unanswered = [...new Map(questions.filter((q) => !q.answered).map((q) => [q.question.toLowerCase(), q])).values()].slice(0, 40);
   const methodologies = (ms ?? []) as M[];
   const exercises = (es ?? []) as E[];
   const videos = (vs ?? []) as V[];
@@ -67,6 +75,57 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
         </details>
       </Card>
 
+      <Card data-testid="vision-memory">
+        <h2 className="text-lg font-bold">{tk("title")}</h2>
+        <p className="mt-1 text-sm text-muted">{tk("help")}</p>
+        <ul className="mt-3 divide-y divide-ink/10 text-sm">
+          {articles.map((a) => (
+            <li key={a.id} className="py-2">
+              <details>
+                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <span className="font-semibold">{a.title}</span>
+                    <span className="block text-xs text-muted">
+                      {tk(`categories.${a.category}` as "categories.general")}
+                      {a.stroke_category ? ` · ${tcat(a.stroke_category)}` : ""}
+                    </span>
+                  </span>
+                  <Badge tone={a.status === "validated" ? "success" : "warning"}>{a.status === "validated" ? tk("validated") : tk("draft")}</Badge>
+                </summary>
+                <div className="mt-3 space-y-2">
+                  <KnowledgeForm article={a} />
+                  <form action={deleteKnowledge}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <button type="submit" className="text-xs font-semibold text-red-700 hover:underline">
+                      {tk("delete")}
+                    </button>
+                  </form>
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+        <details className="mt-4 rounded-xl bg-mist p-3">
+          <summary className="cursor-pointer font-semibold">{tk("new")}</summary>
+          <div className="mt-3">
+            <KnowledgeForm />
+          </div>
+        </details>
+        <div className="mt-6" data-testid="vision-unanswered">
+          <h3 className="font-bold">{tk("unanswered")}</h3>
+          <p className="text-xs text-muted">{tk("unansweredHelp", { n: questions.length, a: questions.filter((q) => q.answered).length })}</p>
+          {unanswered.length ? (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+              {unanswered.map((q) => (
+                <li key={q.created_at + q.question}>{q.question}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-muted">{tk("noUnanswered")}</p>
+          )}
+        </div>
+      </Card>
+
       <Card data-testid="vision-guides">
         <h2 className="text-lg font-bold">{t("guidesTitle")}</h2>
         <p className="mt-1 text-sm text-muted">{t("guidesHelp")}</p>
@@ -78,7 +137,8 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
                   <span>
                     <span className="font-semibold">{g.name}</span>
                     <span className="block text-xs text-muted">
-                      {t("guideLine", { view: tv(g.required_view), steps: g.steps.length, positions: g.positions.length })}
+                      {tcat(g.category)}
+                      {g.active ? "" : ` · ${t("guideInactive")}`} · {t("guideLine", { view: tv(g.required_view), steps: g.steps.length, positions: g.positions.length })}
                     </span>
                   </span>
                   <Badge tone={g.status === "validated" ? "success" : "warning"}>{g.status === "validated" ? t("guideValidated") : t("guideDraft")}</Badge>

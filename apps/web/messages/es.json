@@ -328,7 +328,14 @@
       "sessionMinutes": "Entre 15 y 240 minutos.",
       "code": "Solo minúsculas, números y guiones bajos.",
       "targets": "Indica al menos un indicador.",
-      "end": "El fin debe ser posterior al inicio."
+      "end": "El fin debe ser posterior al inicio.",
+      "title": "Revisa el título.",
+      "body": "Revisa el texto.",
+      "metric": "La medida no es válida.",
+      "steps": "Revisa los pasos: una línea por paso.",
+      "positions": "Revisa las posiciones (formato y rangos).",
+      "tags": "Revisa las palabras clave.",
+      "optionalViews": "La toma obligatoria no puede ser también opcional."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -410,7 +417,9 @@
       "no_methodology": "La metodología no está disponible ahora mismo.",
       "invalid_json": "El texto no es un JSON válido.",
       "invalid_config": "La configuración no es válida (ver el detalle)."
-    }
+    },
+    "vision_not_a_coach": "Esa cuenta no es de entrenador ni de club.",
+    "vision_coach_not_found": "No hay ninguna cuenta de PLAYNEX con ese email."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -1047,7 +1056,9 @@
         "fun": "Disfrutar más del juego",
         "injury_prevention": "Evitar lesiones"
       },
-      "save": "Guardar perfil"
+      "save": "Guardar perfil",
+      "profileColumn": "Perfil Vision",
+      "evaluationColumn": "Evaluación del jugador"
     },
     "analyzer": {
       "pageTitle": "Nuevo análisis",
@@ -1127,14 +1138,18 @@
         "side_unknown": "Desde esta toma no se distingue si es de derecha o de revés. Elige tú el golpe.",
         "few_frames": "El jugador no se ve lo suficiente para saber qué golpe es. Elige tú el golpe."
       },
-      "detectedNote": "La detección es una estimación a partir del movimiento del cuerpo (sin la pelota). No puede distinguir: {list}.",
+      "detectedNote": "La detección es una estimación a partir del movimiento del cuerpo (sin la pelota). No distingue los golpes de pared, las chiquitas, el efecto (plano o liftado), el rulo, el gancho ni las voleas de transición: en esos casos elige tú el golpe.",
       "correct": "¿Es correcto? Si no, elige el golpe",
       "chooseStroke": "Elige el golpe",
       "keepDetected": "Sí, es correcto",
       "pickOne": "Elige uno…",
       "candidate": "posible",
       "optionalTitle": "Tomas opcionales",
-      "optionalHelp": "No son necesarias, pero con ellas se miden mejor algunas posiciones (por ejemplo, la flexión se ve mejor de lado)."
+      "optionalHelp": "No son necesarias, pero con ellas se miden mejor algunas posiciones (por ejemplo, la flexión se ve mejor de lado).",
+      "saveQuestion": "¿Qué hago con este análisis?",
+      "saveGlobal": "Añadir al análisis global",
+      "saveDraft": "Guardar como borrador",
+      "saveHelp": "En borrador se guarda, pero no cuenta en tu evaluación global ni cambia tu plan. Lo puedes cambiar después."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1287,7 +1302,31 @@
         "salida_pared": "Salida de pared",
         "bajada_pared": "Bajada de pared",
         "saque": "Saque",
-        "resto": "Resto"
+        "resto": "Resto",
+        "derecha_plana": "Derecha plana (sin pared)",
+        "derecha_liftada": "Derecha liftada (sin pared)",
+        "reves_plano": "Revés plano (sin pared)",
+        "reves_liftado": "Revés liftado (sin pared)",
+        "salida_pared_derecha": "Salida de pared de derecha",
+        "salida_pared_reves": "Salida de pared de revés",
+        "doble_pared_abierta_derecha": "Doble pared abierta de derecha",
+        "doble_pared_abierta_reves": "Doble pared abierta de revés",
+        "doble_pared_cerrada_derecha": "Doble pared cerrada de derecha",
+        "doble_pared_cerrada_reves": "Doble pared cerrada de revés",
+        "pared_lateral_derecha": "Pared lateral de derecha",
+        "pared_lateral_reves": "Pared lateral de revés",
+        "globo_derecha": "Globo de derecha",
+        "globo_reves": "Globo de revés",
+        "chiquita_derecha": "Chiquita de derecha (sin pared)",
+        "chiquita_pared_derecha": "Chiquita de derecha con pared",
+        "chiquita_reves": "Chiquita de revés (sin pared)",
+        "chiquita_pared_reves": "Chiquita de revés con pared",
+        "bajada_pared_derecha": "Bajada de pared de derecha",
+        "bajada_pared_reves": "Bajada de pared de revés",
+        "rulo": "Rulo",
+        "gancho": "Gancho",
+        "volea_transicion_derecha": "Volea de derecha de transición",
+        "volea_transicion_reves": "Volea de revés de transición"
       },
       "guidesTitle": "Golpes: tomas, pasos y posición biomecánica",
       "guidesHelp": "Lo que ve el jugador en «Pasos para ejecutar el golpe» y «Posición biomecánica», y qué tomas se le piden. Se aplica al momento, sin tocar código.",
@@ -1301,8 +1340,11 @@
       "guideSteps": "Pasos (uno por línea)",
       "guideStepsHint": "Formato: Título | explicación",
       "guidePositions": "Posición biomecánica (una por línea)",
-      "guidePositionsHint": "Formato: Fase | indicación | medida | mínimo | máximo. Medidas: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean, contact_lateral (o déjalo vacío si es solo una indicación).",
-      "guideSave": "Guardar golpe"
+      "guidePositionsHint": "Formato: Fase | indicación | medida | mínimo | máximo | tema. Medidas: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean, contact_lateral. «Tema» es el identificador del artículo de la memoria que explica cómo mejorarlo (opcional).",
+      "guideSave": "Guardar golpe",
+      "guideCategory": "Familia",
+      "guideActive": "Activo (aparece al elegir golpe)",
+      "guideInactive": "inactivo"
     },
     "guide": {
       "steps": "Pasos para ejecutar el golpe",
@@ -1321,7 +1363,125 @@
       "validated": "Rangos revisados por el equipo técnico de PLAYNEX.",
       "sourceUser": "Golpe elegido por ti",
       "sourceCorrected": "Golpe corregido por ti",
-      "sourceDetected": "Golpe detectado automáticamente (estimación, fiabilidad {n} %)"
+      "sourceDetected": "Golpe detectado automáticamente (estimación, fiabilidad {n} %)",
+      "skeleton3d": "Tu posición en 3D en el impacto (arrastra para girar; brazo que golpea en blanco)",
+      "viewFront": "De frente",
+      "viewSide": "De lado",
+      "viewBack": "De espaldas",
+      "rotate": "Girar",
+      "stop": "Parar",
+      "howToImprove": "Cómo mejorarlo"
+    },
+    "learnToday": "¿Quieres aprender hoy?",
+    "myPlayers": "Mis jugadores",
+    "generalMethodology": "Metodología general",
+    "personalMethodology": "Mi metodología personalizada",
+    "noPersonalMethodology": "Todavía no tienes metodología personalizada. Tu entrenador o club puede subírtela cuando lo vincules en «Mi perfil Vision».",
+    "openFile": "Abrir archivo",
+    "categories": {
+      "attack": "Ataque",
+      "defense": "Defensa",
+      "transition": "Transición",
+      "other": "Otros (versión anterior)"
+    },
+    "global": {
+      "include": "En el global",
+      "inGlobal": "Incluido en tu evaluación global",
+      "draft": "En borrador (no cuenta en tu evaluación global)",
+      "title": "Evaluación global",
+      "help": "Solo cuentan los análisis que marcas como «En el global». Puedes cambiarlos cuando quieras.",
+      "count": "{n} de {total} análisis seleccionados",
+      "analyses": "{n, plural, =0 {sin análisis} one {# análisis} other {# análisis}}",
+      "noScore": "sin nota",
+      "notAnalyzed": "Sin analizar todavía:"
+    },
+    "learn": {
+      "title": "¿Quieres aprender hoy?",
+      "subtitle": "Pregunta lo que quieras sobre técnica, tus golpes o tu análisis. Las respuestas salen de la memoria de metodología PLAYNEX y de tus propios datos.",
+      "label": "Tu pregunta",
+      "placeholder": "Por ejemplo: ¿cómo mejoro la flexión de piernas en la salida de pared?",
+      "ask": "Preguntar",
+      "searching": "Buscando…",
+      "suggest1": "¿Cómo hago una bandeja?",
+      "suggest2": "¿Qué significa «estimado»?",
+      "suggest3": "¿Cómo mejoro la flexión de piernas en defensa?",
+      "suggest4": "¿Cómo grabo bien el vídeo?",
+      "honesty": "Por ahora las respuestas se buscan en la memoria (sin inteligencia artificial generativa). Si algo no está, tu pregunta queda guardada para que el equipo técnico la añada.",
+      "youAsked": "Has preguntado:",
+      "yourData": "Tus datos sobre esto",
+      "noScore": "sin nota",
+      "seeAnalysis": "ver análisis",
+      "alsoRelated": "También te puede interesar",
+      "notFound": "Todavía no tengo esto en la memoria. Tu pregunta queda guardada para que el equipo técnico la añada. Prueba a preguntarlo con otras palabras (por ejemplo, el nombre del golpe).",
+      "recent": "Tus últimas preguntas",
+      "errors": {
+        "vision_question_short": "Escribe una pregunta un poco más larga.",
+        "vision_rate_limited": "Has hecho muchas preguntas seguidas. Prueba de nuevo dentro de un rato.",
+        "notLoggedIn": "Tienes que iniciar sesión.",
+        "generic": "Algo ha fallado. Inténtalo de nuevo."
+      }
+    },
+    "coaches": {
+      "title": "Mi entrenador o club",
+      "help": "Vincula a tu entrenador o club para que pueda subirte tu metodología personalizada. Puedes quitarlo cuando quieras.",
+      "email": "Email de tu entrenador o club",
+      "emailHint": "Tiene que tener cuenta en PLAYNEX como entrenador o club.",
+      "add": "Vincular",
+      "remove": "Quitar"
+    },
+    "coach": {
+      "title": "Mis jugadores",
+      "subtitle": "Sube la metodología personalizada de cada jugador vinculado.",
+      "notCoach": "Esta sección es para cuentas de entrenador o club.",
+      "items": "{n, plural, =0 {sin metodología} one {# elemento} other {# elementos}}",
+      "existing": "Metodología subida",
+      "none": "Todavía no le has subido nada.",
+      "delete": "Borrar",
+      "file": "Archivo",
+      "unlink": "Dejar de entrenar a este jugador",
+      "new": "Añadir metodología",
+      "noPlayers": "Todavía no tienes jugadores. Cada jugador te vincula desde «Mi perfil Vision» con tu email.",
+      "titleField": "Título",
+      "bodyField": "Explicación",
+      "fileField": "Archivo (opcional)",
+      "fileHint": "PDF, imagen o vídeo (máx. 50 MB)",
+      "add": "Añadir",
+      "saving": "Guardando…",
+      "saved": "Guardado.",
+      "failed": "No se ha podido guardar.",
+      "titleRequired": "Pon un título.",
+      "badFile": "Ese tipo de archivo no se admite.",
+      "uploadFailed": "No se ha podido subir el archivo."
+    },
+    "memory": {
+      "title": "Memoria de metodología",
+      "help": "De aquí salen las explicaciones de «Cómo mejorarlo» en los análisis y las respuestas de «¿Quieres aprender hoy?». Los cambios se aplican al momento.",
+      "categories": {
+        "general": "Metodología general",
+        "improve": "Cómo mejorar (por medida)",
+        "technique": "Técnica",
+        "faq": "Preguntas frecuentes"
+      },
+      "draft": "Borrador",
+      "validated": "Validado",
+      "delete": "Borrar artículo",
+      "new": "Añadir artículo",
+      "unanswered": "Preguntas sin respuesta",
+      "unansweredHelp": "De las últimas {n} preguntas, {a} encontraron respuesta. Estas no: úsalas para completar la memoria.",
+      "noUnanswered": "No hay preguntas pendientes.",
+      "titleField": "Título",
+      "slug": "Identificador",
+      "slugHint": "Minúsculas y guiones, por ejemplo «giro-hombros». Los puntos de la guía lo usan como «tema».",
+      "category": "Tipo",
+      "status": "Estado",
+      "metric": "Medida (opcional)",
+      "metricHint": "Solo para «Cómo mejorar»: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean o contact_lateral.",
+      "strokeCategory": "Familia de golpes (opcional)",
+      "tags": "Palabras clave",
+      "tagsHint": "Separadas por comas. Ayudan a encontrar el artículo.",
+      "body": "Texto",
+      "save": "Guardar artículo",
+      "create": "Crear artículo"
     }
   }
 }

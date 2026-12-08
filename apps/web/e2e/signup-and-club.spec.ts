@@ -548,6 +548,21 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await page.getByRole("banner").getByRole("link", { name: "Vision" }).click();
   await expect(page).toHaveURL(/\/es\/vision$/);
   await expect(page.getByTestId("vision-last")).toContainText("Todavía no tienes análisis");
+  // Desplegables de metodología general y personalizada
+  await page.getByTestId("vision-methodology-general").getByText("Metodología general").click();
+  await expect(page.getByTestId("vision-methodology-general")).toContainText("La metodología PLAYNEX en pocas palabras");
+  await page.getByTestId("vision-methodology-personal").getByText("Mi metodología personalizada").click();
+  await expect(page.getByTestId("vision-methodology-personal")).toContainText("Todavía no tienes metodología personalizada");
+
+  // ¿Quieres aprender hoy? (responde con la memoria, sin inventar)
+  await page.getByTestId("vision-learn-link").click();
+  await expect(page).toHaveURL(/\/es\/vision\/learn$/);
+  await page.getByRole("button", { name: "¿Cómo hago una bandeja?" }).click();
+  await expect(page.getByTestId("learn-answer").first()).toContainText("Bandeja");
+  await page.getByLabel("Tu pregunta").fill("receta de paella valenciana");
+  await page.getByRole("button", { name: "Preguntar" }).click();
+  await expect(page.getByTestId("learn-answer").first()).toContainText("Todavía no tengo esto en la memoria");
+  await page.goto("/es/vision");
 
   // Perfil Vision
   await page.getByRole("link", { name: "Completar mi perfil" }).click();
@@ -557,6 +572,16 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await page.getByLabel("Mejorar la técnica").check();
   await page.getByRole("button", { name: "Guardar perfil" }).click();
   await expect(page.getByText("Cambios guardados")).toBeVisible();
+  // Al lado: evaluación del jugador por familias de golpes
+  const evaluation = page.getByTestId("player-evaluation");
+  await expect(evaluation).toContainText("Evaluación global");
+  await expect(page.getByTestId("evaluation-attack")).toContainText("Ataque");
+  await page.getByTestId("evaluation-defense").getByText("Defensa").click();
+  await expect(page.getByTestId("evaluation-defense")).toContainText("Doble pared cerrada de revés");
+  // Vincular entrenador: solo cuentas de entrenador o club
+  await page.getByLabel("Email de tu entrenador o club").fill("nadie-existe@playnex.test");
+  await page.getByRole("button", { name: "Vincular" }).click();
+  await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese email.")).toBeVisible();
 
   // Analizador: listo para grabar o elegir vídeo
   await page.goto("/es/vision/new");
@@ -576,6 +601,9 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await page.goto("/es/admin/vision");
   await expect(page.getByTestId("vision-methodologies")).toContainText("Borrador inicial v1 (sin validar)");
   await expect(page.getByTestId("vision-exercises")).toContainText("Split-step y salida");
+  // Memoria de metodología y preguntas sin respuesta
+  await expect(page.getByTestId("vision-memory")).toContainText("Cómo mejorar la flexión de piernas (defensa)");
+  await expect(page.getByTestId("vision-unanswered")).toContainText("receta de paella valenciana");
   // Guías de golpes: se pueden revisar y validar
   const guides = page.getByTestId("vision-guides");
   await expect(guides).toContainText("Bandeja");

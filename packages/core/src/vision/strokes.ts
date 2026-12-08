@@ -10,13 +10,44 @@
 import { angleAt, dist, leanFromVertical, mean, mid, applyHomography, homography, type Point } from "./geometry";
 import { HALF_COURT, LM, type Calibration, type CameraView, type Landmark, type Metric, type PoseFrame } from "./metrics";
 
-export const STROKE_CODES = [
-  "derecha", "reves", "volea_derecha", "volea_reves", "bandeja", "vibora", "remate", "globo", "salida_pared", "bajada_pared", "saque", "resto",
-] as const;
-export type Stroke = (typeof STROKE_CODES)[number];
+/** Familias de golpes de la metodología PLAYNEX. */
+export const STROKE_CATEGORIES = ["attack", "defense", "transition"] as const;
+export type StrokeCategory = (typeof STROKE_CATEGORIES)[number];
 
-/** Golpes que el esqueleto solo no puede distinguir (dependen de la pelota o de la pared). */
-export const NOT_DETECTABLE: Stroke[] = ["salida_pared", "bajada_pared", "resto"];
+export const STROKES_BY_CATEGORY: Record<StrokeCategory, readonly string[]> = {
+  attack: ["volea_derecha", "volea_reves", "remate", "vibora"],
+  defense: [
+    "derecha_plana", "derecha_liftada", "reves_plano", "reves_liftado",
+    "salida_pared_derecha", "salida_pared_reves",
+    "doble_pared_abierta_derecha", "doble_pared_abierta_reves", "doble_pared_cerrada_derecha", "doble_pared_cerrada_reves",
+    "pared_lateral_derecha", "pared_lateral_reves", "globo_derecha", "globo_reves",
+  ],
+  transition: [
+    "saque", "chiquita_derecha", "chiquita_pared_derecha", "chiquita_reves", "chiquita_pared_reves",
+    "bajada_pared_derecha", "bajada_pared_reves", "rulo", "bandeja", "gancho", "volea_transicion_derecha", "volea_transicion_reves",
+  ],
+};
+
+/** Golpes activos, en el orden de la metodología. */
+export const STROKE_CODES: readonly string[] = [...STROKES_BY_CATEGORY.attack, ...STROKES_BY_CATEGORY.defense, ...STROKES_BY_CATEGORY.transition];
+/** Golpes de la primera versión (siguen existiendo en análisis antiguos). */
+export const LEGACY_STROKES = ["derecha", "reves", "globo", "salida_pared", "bajada_pared", "resto"] as const;
+export type Stroke = string;
+
+export function strokeCategory(stroke: string): StrokeCategory | null {
+  for (const c of STROKE_CATEGORIES) if (STROKES_BY_CATEGORY[c].includes(stroke)) return c;
+  return null;
+}
+
+/**
+ * Lo que el esqueleto solo no puede distinguir (depende de la pelota, de la pared o del efecto):
+ * golpes de pared, chiquitas, plano/liftado, rulo, gancho y voleas de transición.
+ * La detección propone la variante básica y el jugador corrige.
+ */
+export const NOT_DETECTABLE: string[] = [
+  ...STROKES_BY_CATEGORY.defense.filter((s) => /pared|liftad/.test(s)),
+  ...STROKES_BY_CATEGORY.transition.filter((s) => s !== "saque" && s !== "bandeja"),
+];
 
 export type Contact = { index: number; t: number; arm: "left" | "right"; peakSpeed: number };
 
@@ -29,10 +60,12 @@ export type StrokeDetection = {
 };
 
 export type GuideStep = { title: string; detail: string };
-export type GuidePosition = { phase: string; cue: string; metric?: string; min?: number; max?: number };
+export type GuidePosition = { phase: string; cue: string; metric?: string; min?: number; max?: number; topic?: string };
 export type StrokeGuide = {
   stroke: Stroke;
   name: string;
+  category: StrokeCategory | "other";
+  active: boolean;
   required_view: CameraView;
   optional_views: CameraView[];
   steps: GuideStep[];
@@ -156,22 +189,25 @@ export function detectStroke(
   const conf = (base: number) => round(Math.min(0.6, base * x.visibility), 2);
 
   if (x.aboveHead) {
-    const candidates: Stroke[] = ["bandeja", "vibora", "remate"];
+    const candidates: Stroke[] = ["bandeja", "vibora", "remate", "rulo", "gancho"];
     if (x.elbow >= 150 && x.height >= 0.9) return { stroke: "remate", candidates, confidence: conf(0.55), contact, reason: "ok" };
     if (x.lateral !== null && x.lateral > 0.45) return { stroke: "vibora", candidates, confidence: conf(0.45), contact, reason: "ok" };
     return { stroke: "bandeja", candidates, confidence: conf(0.45), contact, reason: "ok" };
   }
+  const sideKnown = x.side !== null && Math.abs(x.side) >= 0.15;
+  const pick = (pair: [Stroke, Stroke], extra: Stroke[], base: number): StrokeDetection =>
+    sideKnown
+      ? { stroke: x.side! > 0 ? pair[0] : pair[1], candidates: [...pair, ...extra], confidence: conf(base), contact, reason: "ok" }
+      : { stroke: null, candidates: [...pair, ...extra], confidence: 0, contact, reason: "side_unknown" };
   if (x.height < -0.8) {
-    if (x.staticBefore) return { stroke: "saque", candidates: ["saque", "globo", "derecha", "reves"], confidence: conf(0.4), contact, reason: "ok" };
-    if (x.followHigh) return { stroke: "globo", candidates: ["globo", "derecha", "reves"], confidence: conf(0.45), contact, reason: "ok" };
+    if (x.staticBefore) return { stroke: "saque", candidates: ["saque", "globo_derecha", "globo_reves", "chiquita_derecha", "chiquita_reves"], confidence: conf(0.4), contact, reason: "ok" };
+    if (x.followHigh) return pick(["globo_derecha", "globo_reves"], ["derecha_liftada", "reves_liftado"], 0.45);
   }
   const volley = x.depth !== null ? x.depth > 6.5 : x.amplitude < 1.6;
   const base = x.depth !== null ? 0.55 : 0.4;
-  const pair: [Stroke, Stroke] = volley ? ["volea_derecha", "volea_reves"] : ["derecha", "reves"];
-  if (x.side === null || Math.abs(x.side) < 0.15) {
-    return { stroke: null, candidates: pair, confidence: 0, contact, reason: "side_unknown" };
-  }
-  return { stroke: x.side > 0 ? pair[0] : pair[1], candidates: pair, confidence: conf(base), contact, reason: "ok" };
+  return volley
+    ? pick(["volea_derecha", "volea_reves"], ["volea_transicion_derecha", "volea_transicion_reves"], base)
+    : pick(["derecha_plana", "reves_plano"], ["derecha_liftada", "reves_liftado", "chiquita_derecha", "chiquita_reves"], base);
 }
 
 const ne = (code: string, unit: string, note: string): Metric => ({ code, value: null, unit, kind: "not_evaluable", confidence: 0, frames: 0, note });

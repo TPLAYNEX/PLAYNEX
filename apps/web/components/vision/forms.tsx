@@ -4,7 +4,7 @@ import { STROKES } from "@playnex/validation";
 import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState } from "react";
 import type { StrokeGuide } from "@playnex/core";
-import { addLabel, completeSession, createMethodologyVersion, saveExercise, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
+import { addCoach, addLabel, completeSession, createMethodologyVersion, saveExercise, saveKnowledge, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
 import { FormMessage, useFieldError } from "@/components/form-errors";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, Field, Input, Select, Textarea } from "@/components/ui";
@@ -209,7 +209,7 @@ export function LabelTool({ videoId, src }: { videoId: string; src: string }) {
           </div>
         </Field>
         <Field label={t("stroke")} htmlFor="l-stroke">
-          <Select id="l-stroke" name="stroke" defaultValue="derecha">
+          <Select id="l-stroke" name="stroke" defaultValue="derecha_plana">
             {STROKES.map((s) => (
               <option key={s} value={s}>
                 {t(`strokes.${s}`)}
@@ -244,12 +244,13 @@ export function LabelTool({ videoId, src }: { videoId: string; src: string }) {
 export function StrokeGuideForm({ guide }: { guide: StrokeGuide }) {
   const t = useTranslations("Vision.admin");
   const tv = useTranslations("Vision.analyzer.views");
+  const tcat = useTranslations("Vision.categories");
   const [state, action] = useActionState(saveStrokeGuide, initialFormState);
   const err = useFieldError(state);
   const v = state.values ?? {};
   const stepsText = guide.steps.map((s) => (s.detail ? `${s.title} | ${s.detail}` : s.title)).join("\n");
   const posText = guide.positions
-    .map((p) => [p.phase, p.cue, p.metric ?? "", p.min ?? "", p.max ?? ""].join(" | ").replace(/( \| )+$/, ""))
+    .map((p) => [p.phase, p.cue, p.metric ?? "", p.min ?? "", p.max ?? "", p.topic ?? ""].join(" | ").replace(/( \| )+$/, ""))
     .join("\n");
   const id = `g-${guide.stroke}`;
   return (
@@ -269,6 +270,15 @@ export function StrokeGuideForm({ guide }: { guide: StrokeGuide }) {
             ))}
           </Select>
         </Field>
+        <Field label={t("guideCategory")} htmlFor={`${id}-cat`}>
+          <Select id={`${id}-cat`} name="category" defaultValue={v.category ?? guide.category}>
+            {(["attack", "defense", "transition", "other"] as const).map((c) => (
+              <option key={c} value={c}>
+                {tcat(c)}
+              </option>
+            ))}
+          </Select>
+        </Field>
         <Field label={t("guideStatus")} htmlFor={`${id}-status`}>
           <Select id={`${id}-status`} name="status" defaultValue={v.status ?? guide.status}>
             <option value="draft">{t("guideDraft")}</option>
@@ -276,6 +286,10 @@ export function StrokeGuideForm({ guide }: { guide: StrokeGuide }) {
           </Select>
         </Field>
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="active" defaultChecked={guide.active} className="h-4 w-4 accent-petrol" />
+        {t("guideActive")}
+      </label>
       <fieldset className="text-sm">
         <legend className="font-semibold">{t("guideOptional")}</legend>
         <div className="mt-1 flex flex-wrap gap-4">
@@ -295,6 +309,89 @@ export function StrokeGuideForm({ guide }: { guide: StrokeGuide }) {
       </Field>
       <div>
         <SubmitButton>{t("guideSave")}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** El jugador vincula a su entrenador o club por email. */
+export function AddCoachForm() {
+  const t = useTranslations("Vision.coaches");
+  const [state, action] = useActionState(addCoach, initialFormState);
+  const err = useFieldError(state);
+  return (
+    <form action={action} className="grid gap-3" noValidate>
+      <FormMessage state={state} />
+      <Field label={t("email")} htmlFor="coach-email" error={err("email")} hint={t("emailHint")}>
+        <Input id="coach-email" name="email" type="email" autoComplete="off" defaultValue={state.values?.email ?? ""} />
+      </Field>
+      <div>
+        <SubmitButton>{t("add")}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Editor de un artículo de la memoria de metodología (vacío = artículo nuevo). */
+export function KnowledgeForm({
+  article,
+}: {
+  article?: { id: string; slug: string; title: string; category: string; metric: string | null; stroke_category: string | null; tags: string[]; body: string; status: string };
+}) {
+  const t = useTranslations("Vision.memory");
+  const tc = useTranslations("Vision.categories");
+  const [state, action] = useActionState(saveKnowledge, initialFormState);
+  const err = useFieldError(state);
+  const v = state.values ?? {};
+  const id = `k-${article?.slug ?? "new"}`;
+  return (
+    <form action={action} className="grid gap-3" noValidate>
+      <FormMessage state={state} />
+      {article ? <input type="hidden" name="id" value={article.id} /> : null}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("titleField")} htmlFor={`${id}-title`} error={err("title")}>
+          <Input id={`${id}-title`} name="title" defaultValue={v.title ?? article?.title ?? ""} />
+        </Field>
+        <Field label={t("slug")} htmlFor={`${id}-slug`} error={err("slug")} hint={t("slugHint")}>
+          <Input id={`${id}-slug`} name="slug" defaultValue={v.slug ?? article?.slug ?? ""} />
+        </Field>
+        <Field label={t("category")} htmlFor={`${id}-cat`}>
+          <Select id={`${id}-cat`} name="category" defaultValue={v.category ?? article?.category ?? "faq"}>
+            {(["general", "improve", "technique", "faq"] as const).map((c) => (
+              <option key={c} value={c}>
+                {t(`categories.${c}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("status")} htmlFor={`${id}-status`}>
+          <Select id={`${id}-status`} name="status" defaultValue={v.status ?? article?.status ?? "draft"}>
+            <option value="draft">{t("draft")}</option>
+            <option value="validated">{t("validated")}</option>
+          </Select>
+        </Field>
+        <Field label={t("metric")} htmlFor={`${id}-metric`} hint={t("metricHint")} error={err("metric")}>
+          <Input id={`${id}-metric`} name="metric" defaultValue={v.metric ?? article?.metric ?? ""} />
+        </Field>
+        <Field label={t("strokeCategory")} htmlFor={`${id}-sc`}>
+          <Select id={`${id}-sc`} name="strokeCategory" defaultValue={v.strokeCategory ?? article?.stroke_category ?? ""}>
+            <option value="">—</option>
+            {(["attack", "defense", "transition"] as const).map((c) => (
+              <option key={c} value={c}>
+                {tc(c)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <Field label={t("tags")} htmlFor={`${id}-tags`} hint={t("tagsHint")}>
+        <Input id={`${id}-tags`} name="tags" defaultValue={v.tags ?? article?.tags.join(", ") ?? ""} />
+      </Field>
+      <Field label={t("body")} htmlFor={`${id}-body`} error={err("body")}>
+        <Textarea id={`${id}-body`} name="body" rows={10} defaultValue={v.body ?? article?.body ?? ""} />
+      </Field>
+      <div>
+        <SubmitButton>{article ? t("save") : t("create")}</SubmitButton>
       </div>
     </form>
   );

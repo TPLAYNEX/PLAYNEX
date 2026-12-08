@@ -328,7 +328,14 @@
       "sessionMinutes": "Between 15 and 240 minutes.",
       "code": "Lowercase letters, numbers and underscores only.",
       "targets": "Add at least one indicator.",
-      "end": "End must be after start."
+      "end": "End must be after start.",
+      "title": "Check the title.",
+      "body": "Check the text.",
+      "metric": "Invalid measure.",
+      "steps": "Check the steps: one per line.",
+      "positions": "Check the positions (format and ranges).",
+      "tags": "Check the keywords.",
+      "optionalViews": "The required take can't also be optional."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -410,7 +417,9 @@
       "no_methodology": "The methodology isn't available right now.",
       "invalid_json": "That's not valid JSON.",
       "invalid_config": "The configuration isn't valid (see the detail)."
-    }
+    },
+    "vision_not_a_coach": "That account isn't a coach or club.",
+    "vision_coach_not_found": "There's no PLAYNEX account with that email."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -1047,7 +1056,9 @@
         "fun": "Enjoy the game more",
         "injury_prevention": "Avoid injuries"
       },
-      "save": "Save profile"
+      "save": "Save profile",
+      "profileColumn": "Vision profile",
+      "evaluationColumn": "Player evaluation"
     },
     "analyzer": {
       "pageTitle": "New analysis",
@@ -1127,14 +1138,18 @@
         "side_unknown": "From this take it's not possible to tell forehand from backhand. Please choose it.",
         "few_frames": "The player isn't visible enough to tell the stroke. Please choose it."
       },
-      "detectedNote": "Detection is an estimate from body movement (without the ball). It cannot distinguish: {list}.",
+      "detectedNote": "Detection is an estimate from body movement (without the ball). It can't tell wall shots, chiquitas, spin (flat or topspin), rulo, gancho or transition volleys apart: choose the stroke yourself in those cases.",
       "correct": "Is it right? If not, choose the stroke",
       "chooseStroke": "Choose the stroke",
       "keepDetected": "Yes, it's right",
       "pickOne": "Choose one…",
       "candidate": "possible",
       "optionalTitle": "Optional takes",
-      "optionalHelp": "Not needed, but they measure some positions better (e.g. knee bend is clearer from the side)."
+      "optionalHelp": "Not needed, but they measure some positions better (e.g. knee bend is clearer from the side).",
+      "saveQuestion": "What should we do with this analysis?",
+      "saveGlobal": "Add to global analysis",
+      "saveDraft": "Save as draft",
+      "saveHelp": "Drafts are saved but don't count in your global evaluation or change your plan. You can change it later."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1287,7 +1302,31 @@
         "salida_pared": "Off the back wall",
         "bajada_pared": "Wall smash return",
         "saque": "Serve",
-        "resto": "Return"
+        "resto": "Return",
+        "derecha_plana": "Flat forehand (no wall)",
+        "derecha_liftada": "Topspin forehand (no wall)",
+        "reves_plano": "Flat backhand (no wall)",
+        "reves_liftado": "Topspin backhand (no wall)",
+        "salida_pared_derecha": "Forehand off the back wall",
+        "salida_pared_reves": "Backhand off the back wall",
+        "doble_pared_abierta_derecha": "Forehand open double wall",
+        "doble_pared_abierta_reves": "Backhand open double wall",
+        "doble_pared_cerrada_derecha": "Forehand closed double wall",
+        "doble_pared_cerrada_reves": "Backhand closed double wall",
+        "pared_lateral_derecha": "Forehand off the side wall",
+        "pared_lateral_reves": "Backhand off the side wall",
+        "globo_derecha": "Forehand lob",
+        "globo_reves": "Backhand lob",
+        "chiquita_derecha": "Forehand chiquita (no wall)",
+        "chiquita_pared_derecha": "Forehand chiquita off the wall",
+        "chiquita_reves": "Backhand chiquita (no wall)",
+        "chiquita_pared_reves": "Backhand chiquita off the wall",
+        "bajada_pared_derecha": "Forehand wall smash-down",
+        "bajada_pared_reves": "Backhand wall smash-down",
+        "rulo": "Rulo (topspin smash)",
+        "gancho": "Gancho (hook)",
+        "volea_transicion_derecha": "Forehand transition volley",
+        "volea_transicion_reves": "Backhand transition volley"
       },
       "guidesTitle": "Strokes: takes, steps and biomechanical position",
       "guidesHelp": "What players see under “Steps” and “Biomechanical position”, and which takes they are asked for. Applies immediately, no code changes.",
@@ -1301,8 +1340,11 @@
       "guideSteps": "Steps (one per line)",
       "guideStepsHint": "Format: Title | explanation",
       "guidePositions": "Biomechanical position (one per line)",
-      "guidePositionsHint": "Format: Phase | cue | measure | min | max. Measures: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean, contact_lateral (or leave empty for a plain cue).",
-      "guideSave": "Save stroke"
+      "guidePositionsHint": "Format: Phase | cue | measure | min | max | topic. Measures: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean, contact_lateral. “Topic” is the memory article that explains how to improve it (optional).",
+      "guideSave": "Save stroke",
+      "guideCategory": "Family",
+      "guideActive": "Active (shown when choosing a stroke)",
+      "guideInactive": "inactive"
     },
     "guide": {
       "steps": "Steps to execute the stroke",
@@ -1321,7 +1363,125 @@
       "validated": "Ranges reviewed by the PLAYNEX coaching team.",
       "sourceUser": "Stroke chosen by you",
       "sourceCorrected": "Stroke corrected by you",
-      "sourceDetected": "Stroke detected automatically (estimate, reliability {n} %)"
+      "sourceDetected": "Stroke detected automatically (estimate, reliability {n} %)",
+      "skeleton3d": "Your 3D position at impact (drag to rotate; hitting arm in white)",
+      "viewFront": "Front",
+      "viewSide": "Side",
+      "viewBack": "Back",
+      "rotate": "Rotate",
+      "stop": "Stop",
+      "howToImprove": "How to improve it"
+    },
+    "learnToday": "Want to learn today?",
+    "myPlayers": "My players",
+    "generalMethodology": "General methodology",
+    "personalMethodology": "My personal methodology",
+    "noPersonalMethodology": "You don't have a personal methodology yet. Your coach or club can upload it once you link them in “My Vision profile”.",
+    "openFile": "Open file",
+    "categories": {
+      "attack": "Attack",
+      "defense": "Defence",
+      "transition": "Transition",
+      "other": "Other (previous version)"
+    },
+    "global": {
+      "include": "In global",
+      "inGlobal": "Included in your global evaluation",
+      "draft": "Draft (doesn't count in your global evaluation)",
+      "title": "Global evaluation",
+      "help": "Only the analyses you mark as “In global” count. You can change them any time.",
+      "count": "{n} of {total} analyses selected",
+      "analyses": "{n, plural, =0 {no analyses} one {# analysis} other {# analyses}}",
+      "noScore": "no score",
+      "notAnalyzed": "Not analysed yet:"
+    },
+    "learn": {
+      "title": "Want to learn today?",
+      "subtitle": "Ask anything about technique, your strokes or your analysis. Answers come from the PLAYNEX methodology memory and your own data.",
+      "label": "Your question",
+      "placeholder": "For example: how do I improve knee bend when playing off the back wall?",
+      "ask": "Ask",
+      "searching": "Searching…",
+      "suggest1": "How do I hit a bandeja?",
+      "suggest2": "What does “estimated” mean?",
+      "suggest3": "How do I improve knee bend in defence?",
+      "suggest4": "How should I record the video?",
+      "honesty": "For now answers are looked up in the memory (no generative AI). If something isn't there, your question is saved so the coaching team can add it.",
+      "youAsked": "You asked:",
+      "yourData": "Your data on this",
+      "noScore": "no score",
+      "seeAnalysis": "see analysis",
+      "alsoRelated": "You may also like",
+      "notFound": "That isn't in the memory yet. Your question is saved so the coaching team can add it. Try other words (for example, the stroke name).",
+      "recent": "Your recent questions",
+      "errors": {
+        "vision_question_short": "Write a slightly longer question.",
+        "vision_rate_limited": "You've asked a lot in a row. Try again later.",
+        "notLoggedIn": "You need to log in.",
+        "generic": "Something went wrong. Try again."
+      }
+    },
+    "coaches": {
+      "title": "My coach or club",
+      "help": "Link your coach or club so they can upload your personal methodology. You can remove them any time.",
+      "email": "Your coach's or club's email",
+      "emailHint": "They need a PLAYNEX coach or club account.",
+      "add": "Link",
+      "remove": "Remove"
+    },
+    "coach": {
+      "title": "My players",
+      "subtitle": "Upload a personal methodology for each linked player.",
+      "notCoach": "This section is for coach or club accounts.",
+      "items": "{n, plural, =0 {no methodology} one {# item} other {# items}}",
+      "existing": "Uploaded methodology",
+      "none": "Nothing uploaded yet.",
+      "delete": "Delete",
+      "file": "File",
+      "unlink": "Stop coaching this player",
+      "new": "Add methodology",
+      "noPlayers": "No players yet. Each player links you from “My Vision profile” with your email.",
+      "titleField": "Title",
+      "bodyField": "Explanation",
+      "fileField": "File (optional)",
+      "fileHint": "PDF, image or video (max 50 MB)",
+      "add": "Add",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "failed": "Couldn't save.",
+      "titleRequired": "Add a title.",
+      "badFile": "That file type isn't allowed.",
+      "uploadFailed": "Couldn't upload the file."
+    },
+    "memory": {
+      "title": "Methodology memory",
+      "help": "“How to improve it” explanations and “Want to learn today?” answers come from here. Changes apply immediately.",
+      "categories": {
+        "general": "General methodology",
+        "improve": "How to improve (by measure)",
+        "technique": "Technique",
+        "faq": "FAQ"
+      },
+      "draft": "Draft",
+      "validated": "Validated",
+      "delete": "Delete article",
+      "new": "Add article",
+      "unanswered": "Unanswered questions",
+      "unansweredHelp": "Of the last {n} questions, {a} found an answer. These didn't: use them to complete the memory.",
+      "noUnanswered": "No pending questions.",
+      "titleField": "Title",
+      "slug": "Identifier",
+      "slugHint": "Lowercase and dashes, e.g. “shoulder-turn”. Guide points use it as “topic”.",
+      "category": "Type",
+      "status": "Status",
+      "metric": "Measure (optional)",
+      "metricHint": "Only for “How to improve”: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean or contact_lateral.",
+      "strokeCategory": "Stroke family (optional)",
+      "tags": "Keywords",
+      "tagsHint": "Comma-separated. They help find the article.",
+      "body": "Text",
+      "save": "Save article",
+      "create": "Create article"
     }
   }
 }

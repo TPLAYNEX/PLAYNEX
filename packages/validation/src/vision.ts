@@ -71,7 +71,16 @@ export const exerciseSchema = z
   })
   .refine((e) => e.levelMin <= e.levelMax, { path: ["levelMax"], message: "range" });
 
-export const STROKES = ["derecha", "reves", "volea_derecha", "volea_reves", "bandeja", "vibora", "remate", "globo", "salida_pared", "bajada_pared", "saque", "resto"] as const;
+/** Golpes de la metodología (ataque, defensa, transición) más los de la primera versión. */
+export const STROKES = [
+  "volea_derecha", "volea_reves", "remate", "vibora",
+  "derecha_plana", "derecha_liftada", "reves_plano", "reves_liftado", "salida_pared_derecha", "salida_pared_reves",
+  "doble_pared_abierta_derecha", "doble_pared_abierta_reves", "doble_pared_cerrada_derecha", "doble_pared_cerrada_reves",
+  "pared_lateral_derecha", "pared_lateral_reves", "globo_derecha", "globo_reves",
+  "saque", "chiquita_derecha", "chiquita_pared_derecha", "chiquita_reves", "chiquita_pared_reves",
+  "bajada_pared_derecha", "bajada_pared_reves", "rulo", "bandeja", "gancho", "volea_transicion_derecha", "volea_transicion_reves",
+  "derecha", "reves", "globo", "salida_pared", "bajada_pared", "resto",
+] as const;
 
 const VIEWS = ["back", "side", "front", "other"] as const;
 
@@ -89,6 +98,7 @@ export const strokeGuideSchema = z
           phase: z.string().trim().min(2).max(40),
           cue: z.string().trim().min(2).max(200),
           metric: z.string().regex(/^contact_[a-z_]{2,40}$/).optional(),
+          topic: z.string().regex(/^[a-z0-9_-]{2,80}$/).optional(),
           min: z.number().finite().optional(),
           max: z.number().finite().optional(),
         }),
@@ -96,6 +106,28 @@ export const strokeGuideSchema = z
       .min(1)
       .max(20),
     status: z.enum(["draft", "validated"]),
+    category: z.enum(["attack", "defense", "transition", "other"]),
+    active: z.boolean(),
   })
   .refine((g) => !g.optionalViews.includes(g.requiredView), { path: ["optionalViews"], message: "required" })
   .refine((g) => g.positions.every((p) => p.min === undefined || p.max === undefined || p.min <= p.max), { path: ["positions"], message: "range" });
+
+/** Artículo de la memoria de metodología. */
+export const knowledgeArticleSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{2,80}$/),
+  title: z.string().trim().min(2).max(160),
+  category: z.enum(["general", "improve", "technique", "faq"]),
+  metric: z.string().regex(/^contact_[a-z_]{2,40}$/).optional(),
+  strokeCategory: z.enum(["attack", "defense", "transition"]).optional(),
+  tags: z.array(z.string().trim().min(1).max(60)).max(20),
+  body: z.string().trim().min(1).max(20000),
+  status: z.enum(["draft", "validated"]),
+});
+
+/** Metodología personalizada que sube el entrenador a un jugador. */
+export const playerMethodologySchema = z.object({
+  playerId: z.string().uuid(),
+  title: z.string().trim().min(2).max(160),
+  body: z.string().trim().max(20000),
+});

@@ -16,7 +16,6 @@ import {
   contactMetrics,
   detectStroke,
   findContact,
-  NOT_DETECTABLE,
   qualityReport,
   type Calibration,
   type CameraView,
@@ -46,7 +45,8 @@ const BONES: [number, number][] = [
 const EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 const VIEWS: CameraView[] = ["back", "side", "front", "other"];
 
-export type GuideSummary = Pick<StrokeGuide, "stroke" | "required_view" | "optional_views">;
+export type GuideSummary = Pick<StrokeGuide, "stroke" | "category" | "required_view" | "optional_views">;
+const CATEGORIES = ["attack", "defense", "transition"] as const;
 
 type TakeResult = {
   view: CameraView;
@@ -56,6 +56,8 @@ type TakeResult = {
   metrics: Metric[];
   contact: Contact | null;
   detection: StrokeDetection | null;
+  /** Esqueleto 3D en metros en el impacto: [x, y, z, visibilidad] × 33 */
+  pose3d: number[][] | null;
   corners: { x: number; y: number }[];
   duration: number;
   width: number;
@@ -182,12 +184,15 @@ function Take({
       const duration = Math.min(v.duration, MAX_SECONDS);
       const total = Math.max(1, Math.floor(duration * SAMPLE_FPS));
       const frames: PoseFrame[] = [];
+      const world: (number[][] | null)[] = [];
       for (let i = 0; i < total; i++) {
         const time = i / SAMPLE_FPS;
         await seek(v, time);
         const res = landmarker.detectForVideo(v, Math.round(time * 1000) + 1);
         const lm = res.landmarks?.[0]?.map((p) => ({ x: p.x, y: p.y, v: p.visibility ?? 0 })) ?? null;
         frames.push({ t: time, lm });
+        const wl = res.worldLandmarks?.[0];
+        world.push(wl ? wl.map((p, k) => [p.x, p.y, p.z, res.landmarks?.[0]?.[k]?.visibility ?? 0]) : null);
         if (i % 3 === 0) {
           draw(lm);
           setProgress(Math.round(((i + 1) / total) * 100));
@@ -209,7 +214,8 @@ function Take({
       setQuality(q);
       setProgress(100);
       setPhase("done");
-      onResult({ view, file, frames, quality: q, metrics, contact, detection, corners, duration, width, height });
+      const pose3d = contact ? (world[contact.index] ?? null) : null;
+      onResult({ view, file, frames, quality: q, metrics, contact, detection, pose3d, corners, duration, width, height });
     } catch {
       setError("analysisFailed");
       setPhase("ready");
@@ -296,6 +302,7 @@ function Take({
 export function VisionAnalyzer({ userId, guides }: { userId: string; guides: GuideSummary[] }) {
   const t = useTranslations("Vision.analyzer");
   const ts = useTranslations("Vision.admin.strokes");
+  const tc = useTranslations("Vision.categories");
   const router = useRouter();
   const [chosen, setChosen] = useState<Stroke | "">("");
   const [autoView, setAutoView] = useState<CameraView>("back");
@@ -326,7 +333,7 @@ export function VisionAnalyzer({ userId, guides }: { userId: string; guides: Gui
   };
   const setResult = (key: string) => (r: TakeResult | null) => setResults((prev) => ({ ...prev, [key]: r }));
 
-  const save = async () => {
+  const save = async (inGlobal: boolean) => {
     if (!main) return;
     if (!finalStroke) return setError("vision_stroke_required");
     if (!consentOthers) return setError("consentOthers");
@@ -372,7 +379,9 @@ export function VisionAnalyzer({ userId, guides }: { userId: string; guides: Gui
           strokeConfidence: primary && source !== "user" ? (detection?.confidence ?? null) : null,
           takeGroup,
           primary,
+          inGlobal,
         },
+        pose3d: r.pose3d,
         contactT: r.contact?.t ?? null,
         framesAnalyzed: r.quality.frames,
         framesWithPlayer: r.quality.framesWithPlayer,
@@ -404,10 +413,16 @@ export function VisionAnalyzer({ userId, guides }: { userId: string; guides: Gui
         <Field label={t("stroke")} htmlFor="v-stroke" hint={t("strokeHint")}>
           <Select id="v-stroke" value={chosen} onChange={(e) => changeStroke(e.target.value as Stroke | "")} disabled={saving}>
             <option value="">{t("strokeUnknown")}</option>
-            {guides.map((g) => (
-              <option key={g.stroke} value={g.stroke}>
-                {ts(g.stroke as "derecha")}
-              </option>
+            {CATEGORIES.map((c) => (
+              <optgroup key={c} label={tc(c)}>
+                {guides
+                  .filter((g) => g.category === c)
+                  .map((g) => (
+                    <option key={g.stroke} value={g.stroke}>
+                      {ts(g.stroke as "derecha")}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </Select>
         </Field>
@@ -453,18 +468,24 @@ export function VisionAnalyzer({ userId, guides }: { userId: string; guides: Gui
           ) : (
             <p>{t(`detectFail.${detection?.reason ?? "few_frames"}` as "detectFail.no_swing")}</p>
           )}
-          <p className="text-xs text-muted">{t("detectedNote", { list: NOT_DETECTABLE.map((s) => ts(s as "derecha")).join(", ") })}</p>
+          <p className="text-xs text-muted">{t("detectedNote")}</p>
           <Field label={detection?.stroke ? t("correct") : t("chooseStroke")} htmlFor="v-correct">
             <Select id="v-correct" value={correction} onChange={(e) => {
                 setCorrection(e.target.value as Stroke | "");
                 setResults((prev) => ({ main: prev.main ?? null }));
               }} disabled={saving}>
               <option value="">{detection?.stroke ? t("keepDetected") : t("pickOne")}</option>
-              {guides.map((g) => (
-                <option key={g.stroke} value={g.stroke}>
-                  {ts(g.stroke as "derecha")}
-                  {detection?.candidates.includes(g.stroke) ? ` · ${t("candidate")}` : ""}
-                </option>
+              {CATEGORIES.map((c) => (
+                <optgroup key={c} label={tc(c)}>
+                  {guides
+                    .filter((g) => g.category === c)
+                    .map((g) => (
+                      <option key={g.stroke} value={g.stroke}>
+                        {ts(g.stroke as "derecha")}
+                        {detection?.candidates.includes(g.stroke) ? ` · ${t("candidate")}` : ""}
+                      </option>
+                    ))}
+                </optgroup>
               ))}
             </Select>
           </Field>
@@ -499,9 +520,16 @@ export function VisionAnalyzer({ userId, guides }: { userId: string; guides: Gui
               </label>
             ) : null}
           </div>
-          <button type="button" className={buttonClass.primary} onClick={save} disabled={saving}>
-            {saving ? t("saving") : t("save")}
-          </button>
+          <p className="text-sm font-semibold">{t("saveQuestion")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={buttonClass.primary} onClick={() => save(true)} disabled={saving}>
+              {saving ? t("saving") : t("saveGlobal")}
+            </button>
+            <button type="button" className={buttonClass.secondary} onClick={() => save(false)} disabled={saving}>
+              {t("saveDraft")}
+            </button>
+          </div>
+          <p className="text-xs text-muted">{t("saveHelp")}</p>
         </div>
       ) : null}
     </div>

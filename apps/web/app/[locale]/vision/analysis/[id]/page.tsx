@@ -1,12 +1,13 @@
-import { checkPositions, decompressPose, findContact, frameAt } from "@playnex/core";
+import { checkPositions, decompressPose, findContact, frameAt, improvementArticle, strokeCategory } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
 import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
-import { StrokeGuidePanel, type Skeleton } from "@/components/vision/stroke-guide";
-import { strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
+import { GlobalToggle } from "@/components/vision/global-toggle";
+import { StrokeGuidePanel, type ExplainedCheck, type Skeleton } from "@/components/vision/stroke-guide";
+import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
 export default async function AnalysisPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
@@ -24,20 +25,20 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, vision_videos(id, title, camera_view, kind, storage_path, stroke, stroke_source, stroke_confidence, take_group, width, height)")
+    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, pose3d, contact_t, vision_videos(id, title, camera_view, kind, storage_path, stroke, stroke_source, stroke_confidence, take_group, in_global, width, height)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
   const [{ data: metricsData }, { data: evalData }] = await Promise.all([
     supabase.from("vision_metrics").select("*").eq("analysis_id", id),
-    supabase.from("vision_evaluations").select("*, vision_methodologies(name, version)").eq("analysis_id", id).maybeSingle(),
+    supabase.from("vision_evaluations").select("*").eq("analysis_id", id).maybeSingle(),
   ]);
   const metrics = (metricsData ?? []) as StoredMetric[];
-  const ev = evalData as (StoredEvaluation & { vision_methodologies: { name: string; version: number } }) | null;
+  const ev = evalData as StoredEvaluation | null;
   const video = analysis.vision_videos as unknown as {
     id: string; title: string | null; camera_view: string; kind: string; storage_path: string | null;
     stroke: string | null; stroke_source: "user" | "detected" | "corrected" | null; stroke_confidence: number | null;
-    take_group: string | null; width: number | null; height: number | null;
+    take_group: string | null; in_global: boolean; width: number | null; height: number | null;
   };
 
   // Golpe: guía, otras tomas del mismo golpe y posición en el impacto
@@ -57,7 +58,15 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     const cur = best.get(m.code);
     if (!cur || rank(m.kind) > rank(cur.kind) || (rank(m.kind) === rank(cur.kind) && Number(m.confidence) > Number(cur.confidence))) best.set(m.code, m);
   }
-  const checks = guide ? checkPositions(guide.positions, [...best.values()]) : [];
+  // Explicación de cómo mejorar cada punto: sale de la memoria de metodología
+  const articles = guide ? await knowledgeArticles(supabase) : [];
+  const category = video.stroke ? strokeCategory(video.stroke) : null;
+  const checks: ExplainedCheck[] = guide
+    ? checkPositions(guide.positions, [...best.values()]).map((c) => {
+        const a = improvementArticle(articles, c, category);
+        return a ? { ...c, explain: { title: a.title, body: a.body } } : c;
+      })
+    : [];
   let skeleton: Skeleton = null;
   if (analysis.contact_t !== null && analysis.pose) {
     const frames = decompressPose(analysis.pose as { t: number; p: number[] | null }[]);
@@ -65,7 +74,8 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     if (f?.lm) {
       const w = video.width ?? 16;
       const h = video.height ?? 9;
-      skeleton = { points: f.lm, aspect: w / h, arm: findContact(frames, w, h)?.arm ?? null };
+      const world = Array.isArray(analysis.pose3d) && analysis.pose3d.length === 33 ? (analysis.pose3d as number[][]) : null;
+      skeleton = { points: f.lm, aspect: w / h, arm: findContact(frames, w, h)?.arm ?? null, world };
     }
   }
   const quality = analysis.quality as { usable?: boolean; problems?: string[] };
@@ -87,6 +97,10 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       <p className="mt-1 text-sm text-muted">
         {t("meta", { frames: analysis.frames_with_player, total: analysis.frames_analyzed })} · {t(`views.${video.camera_view}` as "views.back")}
       </p>
+
+      <div className="mt-4">
+        <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
+      </div>
 
       {video.stroke ? (
         <Card className="mt-6">
@@ -147,8 +161,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
               </p>
             </div>
             <p className="max-w-xs text-right text-xs text-muted">
-              {t("methodology", { name: ev.vision_methodologies.name, v: ev.vision_methodologies.version })}
-              <br />
               {t("confidence", { n: Math.round(Number(ev.confidence) * 100) })}
             </p>
           </div>
