@@ -39,11 +39,10 @@ export function ClubForm({ locale }: { locale: string }) {
           }}
         />
       </Field>
-      <Field label={t("slug")} htmlFor="slug" error={fieldError("slug")} hint={t("slugHint", { slug: slug || "mi-club" })}>
+      <Field label={t("slugOptional")} htmlFor="slug" error={fieldError("slug")} hint={t("slugHint", { slug: slug || "mi-club" })}>
         <Input
           id="slug"
           name="slug"
-          required
           value={slug}
           onChange={(e) => {
             setSlugTouched(true);
@@ -65,12 +64,22 @@ export function ClubForm({ locale }: { locale: string }) {
           <Input id="city" name="city" required defaultValue={v.city} />
         </Field>
       </div>
+      <div className="grid gap-5 sm:grid-cols-3">
+        <div className="sm:col-span-2">
+          <Field label={t("address")} htmlFor="addressLine" error={fieldError("addressLine")} hint={t("addressHint")}>
+            <Input id="addressLine" name="addressLine" required autoComplete="street-address" defaultValue={v.addressLine} />
+          </Field>
+        </div>
+        <Field label={t("postalCode")} htmlFor="postalCode" error={fieldError("postalCode")}>
+          <Input id="postalCode" name="postalCode" autoComplete="postal-code" defaultValue={v.postalCode} />
+        </Field>
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t("email")} htmlFor="email" error={fieldError("email")}>
           <Input id="email" name="email" type="email" required defaultValue={v.email} />
         </Field>
         <Field label={t("phone")} htmlFor="phone" error={fieldError("phone")}>
-          <Input id="phone" name="phone" type="tel" defaultValue={v.phone} />
+          <Input id="phone" name="phone" type="tel" required autoComplete="tel" defaultValue={v.phone} />
         </Field>
       </div>
       <details className="rounded-xl border border-ink/10 bg-white p-4">

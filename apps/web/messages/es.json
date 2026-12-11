@@ -160,13 +160,17 @@
     "country": "País",
     "city": "Ciudad",
     "email": "Email de contacto del club",
-    "phone": "Teléfono (opcional)",
+    "phone": "Teléfono",
     "billingTitle": "Datos fiscales (opcional, necesarios para cobrar más adelante)",
     "legalName": "Razón social",
     "taxId": "NIF / CIF",
     "reviewNote": "Al enviar, tu club queda pendiente de verificación. Tú serás su propietario en PLAYNEX.",
     "submit": "Registrar club",
-    "submitting": "Registrando…"
+    "submitting": "Registrando…",
+    "slugOptional": "Dirección web (opcional)",
+    "address": "Dirección del club",
+    "addressHint": "Calle y número, o el nombre del polideportivo.",
+    "postalCode": "Código postal (opcional)"
   },
   "Admin": {
     "title": "Administración",
@@ -285,7 +289,7 @@
       "name": "Escribe el nombre del club.",
       "slug": "Usa solo minúsculas, números y guiones (mínimo 3 caracteres).",
       "city": "Escribe la ciudad.",
-      "phone": "Teléfono demasiado largo.",
+      "phone": "Pon un teléfono válido.",
       "legalName": "Razón social demasiado larga.",
       "taxId": "NIF/CIF demasiado largo.",
       "dominantHand": "Elige una opción.",
@@ -768,13 +772,15 @@
       "competitiveHelp": "El resultado ajusta el nivel de los cuatro jugadores.",
       "note": "Nota para los jugadores (opcional)",
       "noteHint": "Por ejemplo: «Traigo bolas nuevas».",
-      "location": "Lugar",
+      "location": "Club",
       "locationHint": "Nombre del club o instalación y ciudad.",
       "date": "Día",
       "time": "Hora",
       "duration": "Duración",
       "minutes": "{n} min",
-      "create": "Crear partido"
+      "create": "Crear partido",
+      "otherPlace": "Otro sitio (escribir)",
+      "otherPlaceName": "Nombre del sitio"
     },
     "result": {
       "title": "Resultado",
@@ -794,7 +800,10 @@
       "winner": "Ganador",
       "notFull": "El partido no llegó a completarse: no se puede anotar resultado."
     },
-    "americanos": "Americanos"
+    "americanos": "Americanos",
+    "pairOf": "Jugador {a} y jugador {b}",
+    "playerN": "Jugador {n}",
+    "joinAs": "Unirme como jugador {n}"
   },
   "Player": {
     "you": "tú",

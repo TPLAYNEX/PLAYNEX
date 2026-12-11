@@ -21,6 +21,10 @@ export default async function NewMatchPage({ params }: { params: Promise<{ local
     supabase.from("profiles").select("time_zone").eq("id", user.id).single(),
   ]);
   const timeZone = profile?.time_zone ?? "Europe/Madrid";
+  const { data: orgs } = await supabase.from("organizations").select("name, venues(city)").eq("status", "active").order("name").limit(300);
+  const clubs = ((orgs ?? []) as unknown as { name: string; venues: { city: string | null }[] }[]).map((o) =>
+    o.venues[0]?.city ? `${o.name} (${o.venues[0].city})` : o.name,
+  );
   const range = defaultLevelRange(Number(myLevel?.level ?? 3));
 
   return (
@@ -35,7 +39,7 @@ export default async function NewMatchPage({ params }: { params: Promise<{ local
           </p>
         </Card>
         {myLevel ? (
-          <ExternalMatchForm defaultMin={range.min} defaultMax={range.max} timeZone={timeZone} minDate={todayIn(timeZone)} />
+          <ExternalMatchForm clubs={clubs} defaultMin={range.min} defaultMax={range.max} timeZone={timeZone} minDate={todayIn(timeZone)} />
         ) : (
           <p className="rounded-xl bg-mist p-4 text-sm">
             {t("needLevel")}{" "}

@@ -160,13 +160,17 @@
     "country": "Country",
     "city": "City",
     "email": "Club contact email",
-    "phone": "Phone (optional)",
+    "phone": "Phone",
     "billingTitle": "Billing details (optional, needed to take payments later)",
     "legalName": "Legal name",
     "taxId": "Tax ID",
     "reviewNote": "Once submitted, your club is pending verification. You will be its owner on PLAYNEX.",
     "submit": "Register club",
-    "submitting": "Registering…"
+    "submitting": "Registering…",
+    "slugOptional": "Web address (optional)",
+    "address": "Club address",
+    "addressHint": "Street and number, or the sports centre's name.",
+    "postalCode": "Postcode (optional)"
   },
   "Admin": {
     "title": "Administration",
@@ -285,7 +289,7 @@
       "name": "Enter the club name.",
       "slug": "Use only lowercase letters, numbers and hyphens (at least 3 characters).",
       "city": "Enter the city.",
-      "phone": "Phone number too long.",
+      "phone": "Enter a valid phone number.",
       "legalName": "Legal name too long.",
       "taxId": "Tax ID too long.",
       "dominantHand": "Choose an option.",
@@ -768,13 +772,15 @@
       "competitiveHelp": "The result adjusts all four players' levels.",
       "note": "Note for players (optional)",
       "noteHint": "For example: “I'll bring new balls”.",
-      "location": "Venue",
+      "location": "Club",
       "locationHint": "Club or facility name and city.",
       "date": "Day",
       "time": "Time",
       "duration": "Duration",
       "minutes": "{n} min",
-      "create": "Create match"
+      "create": "Create match",
+      "otherPlace": "Another place (type it)",
+      "otherPlaceName": "Place name"
     },
     "result": {
       "title": "Result",
@@ -794,7 +800,10 @@
       "winner": "Winner",
       "notFull": "The match never filled up: no result can be added."
     },
-    "americanos": "Americanos"
+    "americanos": "Americanos",
+    "pairOf": "Player {a} and player {b}",
+    "playerN": "Player {n}",
+    "joinAs": "Join as player {n}"
   },
   "Player": {
     "you": "you",

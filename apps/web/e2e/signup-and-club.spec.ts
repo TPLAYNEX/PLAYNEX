@@ -61,8 +61,10 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await page.getByRole("link", { name: "Registrar un club" }).click();
   await expect(page).toHaveURL(/\/es\/clubs\/new$/);
   await page.getByLabel("Nombre del club").fill(clubName);
-  await expect(page.getByLabel("Dirección web")).toHaveValue(clubSlug);
+  await expect(page.getByLabel("Dirección web (opcional)")).toHaveValue(clubSlug);
   await page.getByLabel("Ciudad").fill("Guadix");
+  await page.getByLabel("Dirección del club").fill("Av. Medina Olmos 1");
+  await page.getByLabel("Teléfono").fill("+34 600 000 000");
   await page.getByLabel("Email de contacto del club").fill(`club-${unique}@test.playnex`);
   await page.getByRole("button", { name: "Registrar club" }).click();
 
@@ -324,7 +326,7 @@ test("partido abierto: se completa, se anota el resultado y el nivel cambia", as
   await page.getByRole("link", { name: "Partidos", exact: true }).click();
   await expect(page).toHaveURL(/\/es\/matches$/);
   await page.getByTestId(`match-${matchId}`).getByRole("link", { name: /Ver partido/ }).click();
-  await page.getByRole("button", { name: "Unirme al equipo 2" }).click();
+  await page.getByRole("button", { name: "Unirme como jugador 3" }).click();
   await expect(page.getByText("Completo")).toBeVisible();
   await expect(page.getByTestId("team-2")).toContainText("Dani");
 

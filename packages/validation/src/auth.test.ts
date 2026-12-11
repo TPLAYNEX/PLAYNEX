@@ -65,13 +65,22 @@ describe("alta de club", () => {
     slug: "club-padel-guadix",
     countryCode: "ES",
     city: "Guadix",
+    addressLine: "Av. Medina Olmos 1",
+    postalCode: "",
     email: "info@club.es",
-    phone: "",
+    phone: "+34 600 000 000",
   };
 
   it("acepta un club válido y convierte vacíos en ausentes", () => {
     const parsed = clubSignupSchema.parse(club);
-    expect(parsed.phone).toBeUndefined();
+    expect(parsed.postalCode).toBeUndefined();
+    expect(parsed.phone).toBe("+34 600 000 000");
+  });
+
+  it("la dirección web es opcional; la ubicación y el teléfono, obligatorios", () => {
+    expect(clubSignupSchema.parse({ ...club, slug: "" }).slug).toBeUndefined();
+    expect(clubSignupSchema.safeParse({ ...club, phone: "" }).success).toBe(false);
+    expect(clubSignupSchema.safeParse({ ...club, addressLine: "" }).success).toBe(false);
   });
 
   it("rechaza países no disponibles", () => {

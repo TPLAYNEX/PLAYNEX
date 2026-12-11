@@ -50,11 +50,21 @@ const optionalText = (max: number) =>
 /** Formulario de alta de club: moneda y zona horaria salen del país. */
 export const clubSignupSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  slug: slugSchema,
+  /** Dirección web dentro de PLAYNEX: opcional (si no se pone, sale del nombre). */
+  slug: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? undefined : v))
+    .pipe(slugSchema.optional())
+    .optional(),
   countryCode: z.enum(COUNTRY_CODES),
+  /** Ubicación del club: obligatoria. */
+  addressLine: z.string().trim().min(3).max(200),
+  postalCode: optionalText(20),
   city: z.string().trim().min(2).max(80),
   email: z.string().trim().toLowerCase().pipe(z.email()),
-  phone: optionalText(30),
+  /** Teléfono: obligatorio. */
+  phone: z.string().trim().regex(/^\+?[0-9 ()-]{6,30}$/),
   legalName: optionalText(160),
   taxId: optionalText(30),
 });

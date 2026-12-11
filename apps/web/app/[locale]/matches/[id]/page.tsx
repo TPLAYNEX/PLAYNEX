@@ -46,7 +46,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
     m.players
       .filter((p) => p.team === team)
       .map((p) => p.name)
-      .join(" / ") || t("team", { n: team });
+      .join(" / ") || t("pairOf", { a: team === 1 ? 1 : 3, b: team === 1 ? 2 : 4 });
   const res = m.result;
 
   return (
@@ -102,16 +102,17 @@ export default async function MatchPage({ params, searchParams }: Props) {
           return (
             <Card key={team} data-testid={`team-${team}`}>
               <h2 className="text-sm font-bold uppercase tracking-wider text-muted">
-                {t("team", { n: team })}
+                {t("pairOf", { a: team === 1 ? 1 : 3, b: team === 1 ? 2 : 4 })}
                 {res?.status === "confirmed" && res.winner_team === team ? (
                   <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[10px] text-brand-ink">{tr("winner")}</span>
                 ) : null}
               </h2>
               <ul className="mt-3 space-y-3">
-                {players.map((p) => {
+                {players.map((p, i) => {
                   const ch = change(p.user_id);
                   return (
                     <li key={p.user_id} className="flex items-center justify-between gap-2">
+                      <span className="w-20 shrink-0 text-xs font-bold uppercase text-muted">{t("playerN", { n: (team === 1 ? 1 : 3) + i })}</span>
                       <Link href={`/players/${p.user_id}`} className="font-semibold hover:underline">
                         {p.name}
                         {p.user_id === user.id ? <span className="font-normal text-muted"> ({t("you")})</span> : null}
@@ -127,14 +128,15 @@ export default async function MatchPage({ params, searchParams }: Props) {
                   );
                 })}
                 {Array.from({ length: spots[team] }, (_, i) => (
-                  <li key={`free-${i}`} className="rounded-lg border border-dashed border-ink/20 px-3 py-2 text-sm text-muted">
+                  <li key={`free-${i}`} className="flex items-center gap-2 rounded-lg border border-dashed border-ink/20 px-3 py-2 text-sm text-muted">
+                    <span className="w-20 shrink-0 text-xs font-bold uppercase">{t("playerN", { n: (team === 1 ? 1 : 3) + players.length + i })}</span>
                     {t("freeSpot")}
                   </li>
                 ))}
               </ul>
               {canJoin ? (
                 <div className="mt-4">
-                  <MatchActionButton kind="join" matchId={m.id} team={team} label={t("joinTeam", { n: team })} />
+                  <MatchActionButton kind="join" matchId={m.id} team={team} label={t("joinAs", { n: (team === 1 ? 1 : 3) + players.length })} />
                 </div>
               ) : null}
             </Card>

@@ -181,23 +181,42 @@ export function ExternalMatchForm({
   defaultMax,
   timeZone,
   minDate,
+  clubs,
 }: {
   defaultMin: number;
   defaultMax: number;
   timeZone: string;
   minDate: string;
+  /** Clubes de PLAYNEX para elegir el lugar (nombre ya con la ciudad). */
+  clubs: string[];
 }) {
   const t = useTranslations("Matches.form");
   const [state, action] = useActionState(createExternalMatch, initialFormState);
   const err = useFieldError(state);
   const v = state.values ?? {};
+  const initialPick = v.locationName ? (clubs.includes(v.locationName) ? v.locationName : "__other") : (clubs[0] ?? "__other");
+  const [pick, setPick] = useState(initialPick);
+  const [other, setOther] = useState(initialPick === "__other" ? (v.locationName ?? "") : "");
   return (
     <form action={action} className="space-y-4" noValidate>
       <input type="hidden" name="timeZone" value={timeZone} />
       <FormMessage state={state} />
-      <Field label={t("location")} htmlFor="m-loc" error={err("locationName")} hint={t("locationHint")}>
-        <Input id="m-loc" name="locationName" defaultValue={v.locationName ?? ""} />
+      <input type="hidden" name="locationName" value={pick === "__other" ? other : pick} />
+      <Field label={t("location")} htmlFor="m-loc" error={err("locationName")}>
+        <Select id="m-loc" value={pick} onChange={(e) => setPick(e.target.value)}>
+          {clubs.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+          <option value="__other">{t("otherPlace")}</option>
+        </Select>
       </Field>
+      {pick === "__other" ? (
+        <Field label={t("otherPlaceName")} htmlFor="m-loc-other" hint={t("locationHint")}>
+          <Input id="m-loc-other" value={other} maxLength={120} onChange={(e) => setOther(e.target.value)} />
+        </Field>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={t("date")} htmlFor="m-date" error={err("date")}>
           <Input id="m-date" name="date" type="date" min={minDate} defaultValue={v.date ?? minDate} />
