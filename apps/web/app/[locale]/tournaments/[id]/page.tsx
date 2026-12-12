@@ -9,7 +9,7 @@ import { CategoryDraw } from "@/components/tournament-view";
 import { Badge, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getUser } from "@/lib/auth";
-import { registrationOpen, type TournamentView } from "@/lib/tournaments";
+import { categoryLineValues, registrationOpen, type TournamentView } from "@/lib/tournaments";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -76,10 +76,8 @@ export default async function TournamentPage({ params }: Props) {
                   <p className="text-sm text-muted">
                     {t("categoryLine", {
                       min: nf.format(Number(c.level_min)),
-                      max: nf.format(Number(c.level_max)),
-                      teams: c.teams.length,
-                      max_teams: c.max_teams,
-                      fee: c.entry_fee_cents ? formatMoney(c.entry_fee_cents, c.currency, locale) : t("free"),
+                      level_max: nf.format(Number(c.level_max)),
+                      ...categoryLineValues(c, (x) => formatMoney(x, c.currency, locale), (k, v) => t(k, v)),
                     })}
                   </p>
                 </div>

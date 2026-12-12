@@ -10,7 +10,7 @@ import {
   timeToMinutes,
   type GroupResult,
 } from "@playnex/core";
-import { categorySchema, fieldsWithErrors, parseSetsForm, registerTeamSchema, tournamentSchema } from "@playnex/validation";
+import { categorySchema, drawSchema, fieldsWithErrors, parseSetsForm, registerTeamSchema, tournamentSchema } from "@playnex/validation";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -54,6 +54,7 @@ export async function createTournament(_prev: FormState, formData: FormData): Pr
     .insert({
       organization_id: org.id,
       sport_id: sport!.id,
+      kind: v.kind,
       name: v.name,
       description: v.description ?? null,
       starts_on: v.startsOn,
@@ -99,12 +100,11 @@ export async function addCategory(_prev: FormState, formData: FormData): Promise
     name: v.name,
     level_min: v.levelMin,
     level_max: v.levelMax,
-    max_teams: v.maxTeams,
+    max_teams: v.maxTeams ?? null,
+    min_teams: v.minTeams ?? null,
     entry_fee_cents: v.entryFee,
+    second_entry_fee_cents: v.secondEntryFee ?? null,
     currency: t.organizations.currency,
-    format: v.format,
-    group_size: v.groupSize,
-    qualifiers_per_group: v.qualifiers,
   });
   if (error) return { error: error.code === "42501" ? "forbidden" : "generic", values: keepValues(raw) };
   refresh();
@@ -151,15 +151,28 @@ export async function generateDraw(_prev: FormState, formData: FormData): Promis
   const cat = t?.categories.find((c) => c.id === formData.get("categoryId"));
   if (!t || !cat) return { error: "generic" };
   if (cat.teams.length < 2) return { error: "tournament.not_enough_teams" };
+  if (cat.min_teams !== null && cat.teams.length < cat.min_teams) return { error: "tournament.not_enough_teams" };
+
+  // El organizador elige el formato ahora, con las parejas ya inscritas
+  const parsedDraw = drawSchema.safeParse(formToObject(formData));
+  if (!parsedDraw.success) return { fields: fieldsWithErrors(parsedDraw.error) };
+  const d = parsedDraw.data;
+  const groupSize = d.format === "groups_knockout" ? Math.min(d.groupSize!, cat.teams.length) : cat.group_size;
+  const qualifiers = d.format === "groups_knockout" ? Math.min(d.qualifiers!, groupSize - 1) : Math.min(cat.qualifiers_per_group, cat.group_size - 1);
+  const { error: fErr } = await s.supabase
+    .from("tournament_categories")
+    .update({ format: d.format, group_size: Math.max(2, groupSize), qualifiers_per_group: Math.max(1, qualifiers) })
+    .eq("id", cat.id);
+  if (fErr) return { error: fErr.code === "42501" ? "forbidden" : "generic" };
 
   // Cabezas de serie: por nivel medio de la pareja (y antigüedad de la inscripción)
   const seeded = [...cat.teams].sort((a, b) => b.level - a.level || a.created_at.localeCompare(b.created_at)).map((x) => x.id);
   const draw =
-    cat.format === "league"
+    d.format === "league"
       ? groupsKnockoutDraw(seeded, seeded.length, 0) // liga: un único grupo, todos contra todos
-      : cat.format === "knockout" || seeded.length < 3
+      : d.format === "knockout" || seeded.length < 3
         ? knockoutDraw(seeded.map((team) => ({ team })))
-        : groupsKnockoutDraw(seeded, cat.group_size, cat.qualifiers_per_group);
+        : groupsKnockoutDraw(seeded, Math.max(2, groupSize), Math.max(1, qualifiers));
 
   const { error } = await s.supabase.rpc("save_tournament_draw", { p_category_id: cat.id, p_matches: draw });
   if (error) return { error: tournamentErrorKey(error.message) };

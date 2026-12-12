@@ -323,7 +323,9 @@ test("partido abierto: se completa, se anota el resultado y el nivel cambia", as
 
   // Dani lo encuentra en «Partidos» y completa el equipo 2
   await login(page, dani.email);
-  await page.getByRole("link", { name: "Partidos", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Jugar", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/play$/);
+  await page.getByRole("link", { name: "Ver partidos" }).click();
   await expect(page).toHaveURL(/\/es\/matches$/);
   await page.getByTestId(`match-${matchId}`).getByRole("link", { name: /Ver partido/ }).click();
   await page.getByRole("button", { name: "Unirme como jugador 3" }).click();
@@ -381,15 +383,18 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
   await expect(page).toHaveURL(new RegExp(`/es/club/${clubSlug}/tournaments/[0-9a-f-]{36}$`));
   const tournamentId = page.url().split("/").pop()!;
   await page.getByLabel("Nombre", { exact: true }).fill("3ª");
-  await page.getByLabel("Máximo de parejas").fill("4");
-  await page.getByLabel("Formato").selectOption("knockout");
+  await page.getByLabel("Inscripción por jugador").fill("15");
+  await page.getByLabel("Precio de la 2.ª inscripción (opcional)").fill("10");
+  await page.getByLabel("Máximo de parejas (opcional)").fill("4");
   await page.getByRole("button", { name: "Añadir categoría" }).click();
   await expect(page.getByTestId("category-3ª")).toBeVisible();
+  await expect(page.getByTestId("category-3ª")).toContainText("15,00 € por jugador · 2.ª inscripción: 10,00 € por jugador");
+  await expect(page.getByTestId("category-3ª")).toContainText("Formato: se elige al hacer el cuadro");
   await page.getByRole("button", { name: "Publicar y abrir inscripción" }).click();
   await expect(page.getByText("Inscripción abierta").first()).toBeVisible();
 
   // Carla se inscribe con Inés desde la página pública
-  await page.getByRole("banner").getByRole("link", { name: "Torneos", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Competición", exact: true }).click();
   await page.getByTestId(`tournament-${tournamentId}`).getByRole("link", { name: "Open PLAYNEX" }).click();
   await page.getByLabel("Email de tu pareja").fill(ines.email);
   await page.getByRole("button", { name: "Inscribirnos" }).click();
@@ -405,6 +410,9 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
 
   // Cuadro de 4: semifinales y final, con horario automático
   await page.goto(`/es/club/${clubSlug}/tournaments/${tournamentId}`);
+  // El formato se elige ahora: eliminatoria directa (sin grupos)
+  await page.getByTestId(`draw-${cat!.id}`).getByLabel("Formato").selectOption("knockout");
+  await expect(page.getByTestId(`draw-${cat!.id}`).getByLabel("Parejas por grupo")).toHaveCount(0);
   await page.getByRole("button", { name: "Generar cuadro" }).click();
   await expect(page.getByText("Semifinales")).toBeVisible();
   await expect(page.getByText("Final", { exact: true })).toBeVisible();

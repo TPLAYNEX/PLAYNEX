@@ -2,12 +2,12 @@ import { formatMoney, todayIn } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { deleteCategory, setTournamentStatus, withdrawTeam } from "@/app/actions/tournaments";
-import { CategoryForm, DrawButton, ScheduleForm } from "@/components/tournament-forms";
+import { CategoryForm, DrawButton, DrawForm, ScheduleForm } from "@/components/tournament-forms";
 import { CategoryDraw } from "@/components/tournament-view";
 import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getClubContext } from "@/lib/club";
-import type { TournamentView } from "@/lib/tournaments";
+import { categoryLineValues, type TournamentView } from "@/lib/tournaments";
 
 const NEXT_STATUS: Record<string, string[]> = {
   draft: ["published", "cancelled"],
@@ -79,12 +79,10 @@ export default async function ManageTournamentPage({ params }: { params: Promise
               <p className="text-sm text-muted">
                 {t("categoryLine", {
                   min: nf.format(Number(c.level_min)),
-                  max: nf.format(Number(c.level_max)),
-                  teams: c.teams.length,
-                  max_teams: c.max_teams,
-                  fee: c.entry_fee_cents ? formatMoney(c.entry_fee_cents, c.currency, loc) : t("free"),
+                  level_max: nf.format(Number(c.level_max)),
+                  ...categoryLineValues(c, (x) => formatMoney(x, c.currency, loc), (k, v) => t(k, v)),
                 })}{" "}
-                · {c.format === "knockout" ? t("category.formatKnockout") : c.format === "league" ? t("category.formatLeague") : t("category.formatGroups")}
+                · {c.format === "knockout" ? t("category.formatKnockout") : c.format === "league" ? t("category.formatLeague") : c.format === "groups_knockout" ? t("category.formatGroups") : t("formatPending")}
               </p>
             </div>
             {canManage && !c.draw_generated_at && c.teams.length === 0 ? (
@@ -122,10 +120,11 @@ export default async function ManageTournamentPage({ params }: { params: Promise
           {canManage ? (
             <div className="mt-4 flex flex-wrap gap-3">
               {!c.matches.some((m) => m.status === "played") ? (
-                <DrawButton
-                  kind="draw"
+                <DrawForm
                   tournamentId={tour.id}
                   categoryId={c.id}
+                  teams={c.teams.length}
+                  defaultFormat={c.format ?? (tour.kind === "league" ? "league" : "groups_knockout")}
                   label={c.draw_generated_at ? t("redraw") : t("generateDraw")}
                 />
               ) : null}

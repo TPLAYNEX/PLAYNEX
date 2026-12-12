@@ -32,10 +32,16 @@ export type TournamentCategory = {
   name: string;
   level_min: number;
   level_max: number;
-  max_teams: number;
+  /** Sin límite si es nulo. */
+  max_teams: number | null;
+  min_teams: number | null;
+  /** Precio por jugador. */
   entry_fee_cents: number;
+  /** Precio por jugador de una segunda inscripción en el mismo torneo. */
+  second_entry_fee_cents: number | null;
   currency: string;
-  format: "groups_knockout" | "knockout" | "league";
+  /** Se elige al hacer el cuadro; nulo hasta entonces. */
+  format: "groups_knockout" | "knockout" | "league" | null;
   group_size: number;
   qualifiers_per_group: number;
   draw_generated_at: string | null;
@@ -51,6 +57,8 @@ export type TournamentView = {
   ends_on: string;
   registration_closes_at: string | null;
   status: "draft" | "published" | "in_progress" | "finished" | "cancelled";
+  kind: "tournament" | "league";
+  created_by: string | null;
   organization_id: string;
   club_name: string;
   club_slug: string;
@@ -61,6 +69,10 @@ export type TournamentView = {
 export type TournamentListItem = {
   id: string;
   name: string;
+  kind: "tournament" | "league";
+  registration_open: boolean;
+  min_fee_cents: number | null;
+  currency: string | null;
   starts_on: string;
   ends_on: string;
   status: TournamentView["status"];
@@ -109,6 +121,20 @@ export function registrationOpen(t: TournamentView, c: TournamentCategory, now =
     t.status === "published" &&
     !c.draw_generated_at &&
     (!t.registration_closes_at || new Date(t.registration_closes_at) > now) &&
-    c.teams.length < c.max_teams
+    (c.max_teams === null || c.teams.length < c.max_teams)
   );
+}
+
+/** Datos para la línea de cada categoría: plazas (sin máximo si no hay) y precios por jugador. */
+export function categoryLineValues(
+  c: TournamentCategory,
+  money: (cents: number) => string,
+  t: (key: "free" | "perPlayer" | "secondFee", v?: Record<string, string>) => string,
+) {
+  return {
+    teams: c.teams.length,
+    max: c.max_teams ? `/${c.max_teams}` : "",
+    fee: c.entry_fee_cents ? t("perPlayer", { fee: money(c.entry_fee_cents) }) : t("free"),
+    second: c.second_entry_fee_cents !== null && c.entry_fee_cents ? t("secondFee", { fee: money(c.second_entry_fee_cents) }) : "",
+  };
 }

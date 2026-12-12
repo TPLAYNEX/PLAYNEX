@@ -2,7 +2,7 @@
 
 import { LEVEL_STEPS } from "@playnex/validation";
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   addCategory,
   createTournament,
@@ -27,6 +27,14 @@ export function CreateTournamentForm({ organizationId, minDate }: { organization
       <input type="hidden" name="organizationId" value={organizationId} />
       <div className="sm:col-span-2">
         <FormMessage state={state} />
+      </div>
+      <div className="sm:col-span-2">
+        <Field label={t("kind")} htmlFor="t-kind">
+          <Select id="t-kind" name="kind" defaultValue={v.kind ?? "tournament"}>
+            <option value="tournament">{t("kindTournament")}</option>
+            <option value="league">{t("kindLeague")}</option>
+          </Select>
+        </Field>
       </div>
       <div className="sm:col-span-2">
         <Field label={t("name")} htmlFor="t-name" error={err("name")}>
@@ -88,37 +96,20 @@ export function CategoryForm({ tournamentId }: { tournamentId: string }) {
           ))}
         </Select>
       </Field>
-      <Field label={t("maxTeams")} htmlFor="c-teams" error={err("maxTeams")}>
-        <Input id="c-teams" name="maxTeams" type="number" min={2} max={128} defaultValue={v.maxTeams ?? "16"} />
-      </Field>
       <Field label={t("entryFee")} htmlFor="c-fee" error={err("entryFee")} hint={t("entryFeeHint")}>
-        <Input id="c-fee" name="entryFee" inputMode="decimal" defaultValue={v.entryFee ?? ""} placeholder="20,00" />
+        <Input id="c-fee" name="entryFee" inputMode="decimal" defaultValue={v.entryFee ?? ""} placeholder="15,00" />
       </Field>
-      <Field label={t("format")} htmlFor="c-format">
-        <Select id="c-format" name="format" defaultValue={v.format ?? "groups_knockout"}>
-          <option value="groups_knockout">{t("formatGroups")}</option>
-          <option value="knockout">{t("formatKnockout")}</option>
-          <option value="league">{t("formatLeague")}</option>
-        </Select>
+      <Field label={t("secondEntryFee")} htmlFor="c-fee2" error={err("secondEntryFee")} hint={t("secondEntryFeeHint")}>
+        <Input id="c-fee2" name="secondEntryFee" inputMode="decimal" defaultValue={v.secondEntryFee ?? ""} placeholder="10,00" />
       </Field>
-      <Field label={t("groupSize")} htmlFor="c-gsize">
-        <Select id="c-gsize" name="groupSize" defaultValue={v.groupSize ?? "4"}>
-          {[3, 4, 5, 6].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </Select>
+      <div />
+      <Field label={t("maxTeamsOptional")} htmlFor="c-teams" error={err("maxTeams")} hint={t("optionalHint")}>
+        <Input id="c-teams" name="maxTeams" type="number" min={2} max={128} defaultValue={v.maxTeams ?? ""} />
       </Field>
-      <Field label={t("qualifiers")} htmlFor="c-q">
-        <Select id="c-q" name="qualifiers" defaultValue={v.qualifiers ?? "2"}>
-          {[1, 2, 3, 4].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </Select>
+      <Field label={t("minTeamsOptional")} htmlFor="c-minteams" error={err("minTeams")} hint={t("optionalHint")}>
+        <Input id="c-minteams" name="minTeams" type="number" min={2} max={128} defaultValue={v.minTeams ?? ""} />
       </Field>
+      <p className="self-end text-xs text-muted">{t("formatLater")}</p>
       <div className="sm:col-span-3">
         <SubmitButton>{t("add")}</SubmitButton>
       </div>
@@ -142,7 +133,73 @@ export function RegisterTeamForm({ categoryId }: { categoryId: string }) {
   );
 }
 
-/** Generar cuadro o pasar a la fase final. */
+/**
+ * Hacer el cuadro: el organizador elige ahora el formato. En eliminatoria directa no hay grupos;
+ * en grupos elige cuántas parejas hay en cada grupo y cuántas pasan.
+ */
+export function DrawForm({
+  tournamentId,
+  categoryId,
+  teams,
+  defaultFormat,
+  label,
+}: {
+  tournamentId: string;
+  categoryId: string;
+  teams: number;
+  defaultFormat: "groups_knockout" | "knockout" | "league";
+  label: string;
+}) {
+  const t = useTranslations("Tournaments.draw");
+  const tc = useTranslations("Tournaments.category");
+  const [state, action] = useActionState(generateDraw, initialFormState);
+  const err = useFieldError(state);
+  const [format, setFormat] = useState(defaultFormat);
+  const [size, setSize] = useState(String(Math.min(4, Math.max(2, teams))));
+  const maxSize = Math.max(2, Math.min(16, teams));
+  return (
+    <form action={action} className="w-full space-y-3 rounded-xl bg-mist p-3" data-testid={`draw-${categoryId}`}>
+      <input type="hidden" name="tournamentId" value={tournamentId} />
+      <input type="hidden" name="categoryId" value={categoryId} />
+      <FormMessage state={state} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={t("format")} htmlFor={`f-${categoryId}`}>
+          <Select id={`f-${categoryId}`} name="format" value={format} onChange={(e) => setFormat(e.target.value as typeof format)}>
+            <option value="knockout">{tc("formatKnockout")}</option>
+            <option value="groups_knockout">{tc("formatGroups")}</option>
+            <option value="league">{tc("formatLeague")}</option>
+          </Select>
+        </Field>
+        {format === "groups_knockout" ? (
+          <>
+            <Field label={tc("groupSize")} htmlFor={`gs-${categoryId}`} error={err("groupSize")}>
+              <Select id={`gs-${categoryId}`} name="groupSize" value={size} onChange={(e) => setSize(e.target.value)}>
+                {Array.from({ length: maxSize - 1 }, (_, i) => i + 2).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={tc("qualifiers")} htmlFor={`q-${categoryId}`} error={err("qualifiers")}>
+              <Select id={`q-${categoryId}`} name="qualifiers" defaultValue="1">
+                {Array.from({ length: Number(size) - 1 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted">{t(`help_${format}`, { teams })}</p>
+      <SubmitButton>{label}</SubmitButton>
+    </form>
+  );
+}
+
+/** Pasar a la fase final. */
 export function DrawButton({
   kind,
   tournamentId,

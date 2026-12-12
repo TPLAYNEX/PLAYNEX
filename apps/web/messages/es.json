@@ -11,7 +11,10 @@
     "clubs": "Clubes",
     "tournaments": "Torneos",
     "rankings": "Rankings",
-    "vision": "Vision"
+    "vision": "Vision",
+    "bookings": "Reservas",
+    "play": "Jugar",
+    "competitions": "Competición"
   },
   "Footer": {
     "privacy": "Privacidad",
@@ -339,7 +342,9 @@
       "steps": "Revisa los pasos: una línea por paso.",
       "positions": "Revisa las posiciones (formato y rangos).",
       "tags": "Revisa las palabras clave.",
-      "optionalViews": "La toma obligatoria no puede ser también opcional."
+      "optionalViews": "La toma obligatoria no puede ser también opcional.",
+      "secondEntryFee": "Revisa este dato.",
+      "minTeams": "Revisa este dato."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -852,7 +857,7 @@
     "registrationOpenBadge": "Inscripción abierta",
     "summaryLine": "{categories, plural, one {# categoría} other {# categorías}} · {teams, plural, one {# pareja} other {# parejas}}",
     "closesOn": "La inscripción cierra el {date}.",
-    "categoryLine": "Nivel {min}–{max} · {teams}/{max_teams} parejas · Inscripción: {fee}",
+    "categoryLine": "Nivel {min}–{level_max} · {teams}{max} parejas · Inscripción: {fee}{second}",
     "free": "gratis",
     "registeredAs": "Estás inscrito: {team}",
     "withdrawMine": "Darme de baja",
@@ -880,7 +885,10 @@
       "registrationClosesOn": "Cierre de inscripción (opcional)",
       "registrationHint": "Hasta el final de ese día. Si lo dejas vacío, se cierra al generar el cuadro.",
       "description": "Descripción, premios y normas (opcional)",
-      "create": "Crear torneo"
+      "create": "Crear torneo",
+      "kind": "Tipo de competición",
+      "kindTournament": "Torneo",
+      "kindLeague": "Liga"
     },
     "category": {
       "name": "Nombre",
@@ -888,7 +896,7 @@
       "levelMin": "Nivel mínimo",
       "levelMax": "Nivel máximo",
       "maxTeams": "Máximo de parejas",
-      "entryFee": "Inscripción por pareja",
+      "entryFee": "Inscripción por jugador",
       "entryFeeHint": "Vacío = gratis.",
       "format": "Formato",
       "formatGroups": "Grupos + fase final",
@@ -896,7 +904,13 @@
       "groupSize": "Parejas por grupo",
       "qualifiers": "Pasan por grupo",
       "add": "Añadir categoría",
-      "formatLeague": "Liga (todos contra todos, una jornada por semana)"
+      "formatLeague": "Liga (todos contra todos, una jornada por semana)",
+      "secondEntryFee": "Precio de la 2.ª inscripción (opcional)",
+      "secondEntryFeeHint": "Lo que paga cada jugador si se apunta a otra categoría de este torneo.",
+      "maxTeamsOptional": "Máximo de parejas (opcional)",
+      "minTeamsOptional": "Mínimo de parejas (opcional)",
+      "optionalHint": "Vacío = sin límite.",
+      "formatLater": "El formato (eliminatoria, grupos o liga) se elige después, cuando estén todas las parejas inscritas."
     },
     "register": {
       "partnerEmail": "Email de tu pareja",
@@ -939,8 +953,15 @@
         "early": "Ronda {n}"
       },
       "standings": "Clasificación",
-      "matchday": "Jornada {n}"
-    }
+      "matchday": "Jornada {n}",
+      "format": "Formato",
+      "help_knockout": "Eliminatoria directa con las {teams} parejas: sin grupos.",
+      "help_groups_knockout": "Elige cuántas parejas hay en cada grupo y cuántas pasan a la fase final ({teams} parejas inscritas).",
+      "help_league": "Liga: las {teams} parejas juegan todas contra todas."
+    },
+    "perPlayer": "{fee} por jugador",
+    "secondFee": " · 2.ª inscripción: {fee} por jugador",
+    "formatPending": "Formato: se elige al hacer el cuadro"
   },
   "Americanos": {
     "title": "Americanos",
@@ -1604,5 +1625,37 @@
       "proActive": "Plan Pro: análisis ilimitados.",
       "freeStatus": "Plan gratuito: has analizado {used} de {n} golpes. El plan Pro es ilimitado."
     }
+  },
+  "Competitions": {
+    "title": "Competición",
+    "subtitle": "Torneos y ligas de los clubes de PLAYNEX. Filtra las que tienen la inscripción abierta o las próximas.",
+    "kindLabel": "Tipo",
+    "filterLabel": "Filtro",
+    "kinds": {
+      "tournament": "Torneos",
+      "league": "Ligas"
+    },
+    "filters": {
+      "open": "Inscripción abierta",
+      "upcoming": "Próximos",
+      "all": "Todos"
+    },
+    "none_tournament": "No hay torneos con este filtro.",
+    "none_league": "No hay ligas con este filtro.",
+    "fromFee": "desde {fee} por jugador",
+    "joinLeague": "Apuntarme a la liga",
+    "joinTournament": "Apuntarme al torneo"
+  },
+  "Play": {
+    "title": "Jugar",
+    "subtitle": "Partidos abiertos y americanos: encuentra con quién jugar.",
+    "matchesTitle": "Partidos",
+    "matchesText": "Únete a partidos de tu nivel o crea el tuyo.",
+    "seeMatches": "Ver partidos",
+    "createMatch": "Crear partido",
+    "americanosTitle": "Americanos",
+    "americanosText": "Juega con parejas que cambian en cada ronda.",
+    "seeAmericanos": "Ver americanos",
+    "createAmericano": "Organizar americano"
   }
 }

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** Mapa del sitio para buscadores: páginas públicas, clubes y torneos, en cada idioma. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "https://playnex.tplaynex.workers.dev";
-  const paths = ["", "/clubs", "/tournaments", "/rankings", "/americanos", "/signup", "/legal/privacy", "/legal/terms"];
+  const paths = ["", "/clubs", "/competitions", "/play", "/rankings", "/americanos", "/signup", "/legal/privacy", "/legal/terms"];
 
   try {
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {

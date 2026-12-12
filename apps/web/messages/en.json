@@ -11,7 +11,10 @@
     "clubs": "Clubs",
     "tournaments": "Tournaments",
     "rankings": "Rankings",
-    "vision": "Vision"
+    "vision": "Vision",
+    "bookings": "Bookings",
+    "play": "Play",
+    "competitions": "Competitions"
   },
   "Footer": {
     "privacy": "Privacy",
@@ -339,7 +342,9 @@
       "steps": "Check the steps: one per line.",
       "positions": "Check the positions (format and ranges).",
       "tags": "Check the keywords.",
-      "optionalViews": "The required take can't also be optional."
+      "optionalViews": "The required take can't also be optional.",
+      "secondEntryFee": "Check this value.",
+      "minTeams": "Check this value."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -852,7 +857,7 @@
     "registrationOpenBadge": "Registration open",
     "summaryLine": "{categories, plural, one {# category} other {# categories}} · {teams, plural, one {# team} other {# teams}}",
     "closesOn": "Registration closes on {date}.",
-    "categoryLine": "Level {min}–{max} · {teams}/{max_teams} teams · Entry: {fee}",
+    "categoryLine": "Level {min}–{level_max} · {teams}{max} teams · Entry: {fee}{second}",
     "free": "free",
     "registeredAs": "You're registered: {team}",
     "withdrawMine": "Withdraw",
@@ -880,7 +885,10 @@
       "registrationClosesOn": "Registration deadline (optional)",
       "registrationHint": "Until the end of that day. If empty, it closes when the draw is generated.",
       "description": "Description, prizes and rules (optional)",
-      "create": "Create tournament"
+      "create": "Create tournament",
+      "kind": "Competition type",
+      "kindTournament": "Tournament",
+      "kindLeague": "League"
     },
     "category": {
       "name": "Name",
@@ -888,7 +896,7 @@
       "levelMin": "Minimum level",
       "levelMax": "Maximum level",
       "maxTeams": "Maximum teams",
-      "entryFee": "Entry fee per team",
+      "entryFee": "Entry fee per player",
       "entryFeeHint": "Empty = free.",
       "format": "Format",
       "formatGroups": "Groups + final stage",
@@ -896,7 +904,13 @@
       "groupSize": "Teams per group",
       "qualifiers": "Qualify per group",
       "add": "Add category",
-      "formatLeague": "League (round robin, one matchday a week)"
+      "formatLeague": "League (round robin, one matchday a week)",
+      "secondEntryFee": "2nd entry price (optional)",
+      "secondEntryFeeHint": "What each player pays to enter another category of this tournament.",
+      "maxTeamsOptional": "Max teams (optional)",
+      "minTeamsOptional": "Min teams (optional)",
+      "optionalHint": "Empty = no limit.",
+      "formatLater": "The format (knockout, groups or league) is chosen later, once all teams have registered."
     },
     "register": {
       "partnerEmail": "Your partner's email",
@@ -939,8 +953,15 @@
         "early": "Round {n}"
       },
       "standings": "Standings",
-      "matchday": "Matchday {n}"
-    }
+      "matchday": "Matchday {n}",
+      "format": "Format",
+      "help_knockout": "Straight knockout with the {teams} teams: no groups.",
+      "help_groups_knockout": "Choose how many teams per group and how many go through to the final stage ({teams} teams registered).",
+      "help_league": "League: the {teams} teams all play each other."
+    },
+    "perPlayer": "{fee} per player",
+    "secondFee": " · 2nd entry: {fee} per player",
+    "formatPending": "Format: chosen when making the draw"
   },
   "Americanos": {
     "title": "Americanos",
@@ -1604,5 +1625,37 @@
       "proActive": "Pro plan: unlimited analyses.",
       "freeStatus": "Free plan: you've analysed {used} of {n} strokes. Pro is unlimited."
     }
+  },
+  "Competitions": {
+    "title": "Competitions",
+    "subtitle": "Tournaments and leagues from PLAYNEX clubs. Filter by open registration or upcoming.",
+    "kindLabel": "Type",
+    "filterLabel": "Filter",
+    "kinds": {
+      "tournament": "Tournaments",
+      "league": "Leagues"
+    },
+    "filters": {
+      "open": "Registration open",
+      "upcoming": "Upcoming",
+      "all": "All"
+    },
+    "none_tournament": "No tournaments with this filter.",
+    "none_league": "No leagues with this filter.",
+    "fromFee": "from {fee} per player",
+    "joinLeague": "Join the league",
+    "joinTournament": "Enter the tournament"
+  },
+  "Play": {
+    "title": "Play",
+    "subtitle": "Open matches and americanos: find people to play with.",
+    "matchesTitle": "Matches",
+    "matchesText": "Join matches at your level or create your own.",
+    "seeMatches": "See matches",
+    "createMatch": "Create match",
+    "americanosTitle": "Americanos",
+    "americanosText": "Play with partners that change every round.",
+    "seeAmericanos": "See americanos",
+    "createAmericano": "Organise an americano"
   }
 }
