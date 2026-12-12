@@ -20,6 +20,12 @@ jobs:
       HORAS: ${{ inputs.horas }}
     steps:
       - uses: actions/checkout@v5
+      - name: Cabeceras de la web
+        run: |
+          for u in / /es /es/vision; do echo "== $u"; curl -sI -H "Accept-Language: es-ES,es;q=0.9" -H "User-Agent: Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148" "https://playnex.tplaynex.workers.dev$u" | grep -iE "^(HTTP|location|cache-control|content-type|x-nextjs|age|cf-cache)"; done
+          html=$(curl -s https://playnex.tplaynex.workers.dev/es)
+          echo "== tamaño html: ${#html}"; echo "$html" | grep -o '/_next/static/[^"]*\.js' | head -3 | while read js; do echo "$js $(curl -s -o /dev/null -w '%{http_code}' https://playnex.tplaynex.workers.dev$js)"; done
+          echo "$html" | grep -o '<body[^>]*>' | head -1; echo "$html" | grep -o 'color-scheme[^;"]*' | head -3
       - name: Errores de la web (Cloudflare)
         run: |
           if [ -z "$CF_ACCOUNT" ]; then CF_ACCOUNT=$(curl -s https://api.cloudflare.com/client/v4/accounts -H "Authorization: Bearer $CF_TOKEN" | jq -r '.result[0].id'); fi
