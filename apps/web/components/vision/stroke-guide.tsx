@@ -178,11 +178,6 @@ export function StrokeGuidePanel({
           ) : (
             <p className="text-sm text-muted">{t("noPhoto")}</p>
           )}
-              <figcaption className="mt-1 text-center text-xs text-muted">{skeleton.photoUrl ? t("impactPhoto") : t("skeleton")}</figcaption>
-            </figure>
-          ) : (
-            <p className="text-sm text-muted">{t("noSkeleton")}</p>
-          )}
           <ul className="divide-y divide-ink/10">
             {checks.map((c, i) => (
               <li key={i} className="py-3 text-sm">
