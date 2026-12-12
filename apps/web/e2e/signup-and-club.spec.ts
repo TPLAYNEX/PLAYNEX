@@ -337,7 +337,7 @@ test("partido abierto: se completa, se anota el resultado y el nivel cambia", as
   await page.getByRole("link", { name: "Ver partidos" }).click();
   await expect(page).toHaveURL(/\/es\/matches$/);
   await page.getByTestId(`match-${matchId}`).getByRole("link", { name: /Ver partido/ }).click();
-  await page.getByRole("button", { name: "Unirme como jugador 3" }).click();
+  await page.getByRole("button", { name: "Unirme como jugador 4" }).click();
   await expect(page.getByText("Completo")).toBeVisible();
   await expect(page.getByTestId("team-2")).toContainText("Dani");
 
