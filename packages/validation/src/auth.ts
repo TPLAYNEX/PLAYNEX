@@ -21,7 +21,7 @@ export const signupSchema = z
     email: emailSchema,
     password: passwordSchema,
     /** Nombre de usuario (opcional: si se deja vacío, se genera uno). */
-    username: usernameSchema.optional(),
+    username: usernameSchema,
     birthDate: z.iso.date(),
     acceptTerms: checkbox.refine((v) => v === true),
     acceptPrivacy: checkbox.refine((v) => v === true),

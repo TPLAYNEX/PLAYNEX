@@ -87,3 +87,12 @@ describe("alta de club", () => {
     expect(clubSignupSchema.safeParse({ ...club, countryCode: "ZZ" }).success).toBe(false);
   });
 });
+
+describe("nombre de usuario", () => {
+  it("es opcional al registrarse y se normaliza", async () => {
+    const { usernameSchema } = await import("./username");
+    expect(usernameSchema.safeParse("").success).toBe(true);
+    expect(usernameSchema.safeParse("@Carla_R").data).toBe("carla_r");
+    expect(usernameSchema.safeParse("ab").success).toBe(false);
+  });
+});
