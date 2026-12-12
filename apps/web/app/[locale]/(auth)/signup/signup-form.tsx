@@ -37,6 +37,9 @@ export function SignupForm() {
           <Input id="lastName" name="lastName" autoComplete="family-name" required defaultValue={v.lastName} />
         </Field>
       </div>
+      <Field label={t("username")} htmlFor="username" error={fieldError("username")} hint={t("usernameHint")}>
+        <Input id="username" name="username" autoComplete="username" autoCapitalize="none" placeholder="@usuario" defaultValue={v.username} />
+      </Field>
       <Field label={t("email")} htmlFor="email" error={fieldError("email")}>
         <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={v.email} />
       </Field>

@@ -4,7 +4,7 @@ import { STROKES } from "@playnex/validation";
 import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState } from "react";
 import type { StrokeGuide } from "@playnex/core";
-import { addCoach, addLabel, completeSession, createMethodologyVersion, invitePlayer, setVisionPlan, saveExercise, saveKnowledge, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
+import { addCoach, addLabel, completeSession, createMethodologyVersion, invitePlayer, requestCoach, saveMethodologyName, setVisionPlan, saveExercise, saveKnowledge, saveStrokeGuide, saveVisionProfile } from "@/app/actions/vision";
 import { FormMessage, useFieldError } from "@/components/form-errors";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, Field, Input, Select, Textarea } from "@/components/ui";
@@ -408,8 +408,8 @@ export function InvitePlayerForm() {
   return (
     <form action={action} className="grid gap-3" noValidate>
       <FormMessage state={state} />
-      <Field label={t("inviteEmail")} htmlFor="invite-email" error={err("email")} hint={t("inviteHint")}>
-        <Input id="invite-email" name="email" type="email" autoComplete="off" defaultValue={state.values?.email ?? ""} />
+      <Field label={t("inviteUsername")} htmlFor="invite-username" error={err("username")} hint={t("inviteHint")}>
+        <Input id="invite-username" name="username" autoComplete="off" autoCapitalize="none" placeholder="@usuario" defaultValue={state.values?.username ?? ""} />
       </Field>
       <div>
         <SubmitButton>{t("invite")}</SubmitButton>
@@ -440,6 +440,42 @@ export function VisionPlanForm() {
       <div>
         <SubmitButton>{t("assign")}</SubmitButton>
       </div>
+    </form>
+  );
+}
+
+/** El jugador pide la metodología de un entrenador por su nombre de usuario. */
+export function RequestCoachForm() {
+  const t = useTranslations("Vision.methodology");
+  const [state, action] = useActionState(requestCoach, initialFormState);
+  const err = useFieldError(state);
+  return (
+    <form action={action} className="grid gap-3" noValidate data-testid="request-coach-form">
+      <FormMessage state={state} />
+      <Field label={t("coachUsername")} htmlFor="coach-username" error={err("username")} hint={t("requestHint")}>
+        <Input id="coach-username" name="username" autoComplete="off" autoCapitalize="none" placeholder="@entrenador" defaultValue={state.values?.username ?? ""} />
+      </Field>
+      <div>
+        <SubmitButton>{t("request")}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Nombre de la metodología del entrenador. */
+export function MethodologyNameForm({ initial }: { initial: string }) {
+  const t = useTranslations("Vision.methodology");
+  const [state, action] = useActionState(saveMethodologyName, initialFormState);
+  const err = useFieldError(state);
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" noValidate data-testid="methodology-name-form">
+      <div className="sm:col-span-2">
+        <FormMessage state={state} />
+      </div>
+      <Field label={t("nameLabel")} htmlFor="methodology-name" error={err("name")}>
+        <Input id="methodology-name" name="name" maxLength={60} defaultValue={state.values?.name ?? initial} placeholder={t("namePlaceholder")} />
+      </Field>
+      <SubmitButton variant="secondary">{t("saveName")}</SubmitButton>
     </form>
   );
 }

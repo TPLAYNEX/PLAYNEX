@@ -125,13 +125,15 @@ export async function registerTeam(_prev: FormState, formData: FormData): Promis
   if (!s) return { error: "notLoggedIn" };
   const raw = formToObject(formData);
   const parsed = registerTeamSchema.safeParse(raw);
-  if (!parsed.success) return { fields: ["partnerEmail"], values: keepValues(raw) };
+  if (!parsed.success) return { fields: ["partner"], values: keepValues(raw) };
+  // Tramos marcados = en los que la pareja NO puede jugar
   const slotIds = formData.getAll("slotId").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x));
-  const { error } = await s.supabase.rpc("register_tournament_team_slots", {
+  const { error } = await s.supabase.rpc("register_tournament_team_v2", {
     p_category_id: raw.categoryId,
-    p_partner_email: parsed.data.partnerEmail,
-    p_slot_ids: slotIds,
+    p_partner: parsed.data.partner,
+    p_unavailable_slot_ids: slotIds,
   });
+  if (error?.message?.includes("partner_not_found")) return { fields: ["partnerNotFound"], values: keepValues(raw) };
   if (error) return { error: tournamentErrorKey(error.message), values: keepValues(raw) };
   refresh();
   return { success: "registered" };

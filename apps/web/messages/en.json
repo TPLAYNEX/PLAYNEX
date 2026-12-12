@@ -52,7 +52,9 @@
     "submit": "Create account",
     "submitting": "Creating account…",
     "haveAccount": "Already have an account?",
-    "loginLink": "Log in"
+    "loginLink": "Log in",
+    "username": "Username (optional)",
+    "usernameHint": "Your partner and coach will find you with it. Leave it empty and we'll create one."
   },
   "Login": {
     "title": "Log in to PLAYNEX",
@@ -101,7 +103,9 @@
     "myPlayerCard": "My player card",
     "suspended": "Your account is suspended: you can't book, play matches or enter tournaments.",
     "myCompetitions": "My competitions",
-    "myTasks": "My tasks"
+    "myTasks": "My tasks",
+    "menuProfile": "Profile",
+    "myVision": "My Vision profile"
   },
   "Profile": {
     "displayName": "Public name",
@@ -118,7 +122,9 @@
     "city": "Town / city",
     "province": "Province",
     "region": "Region",
-    "regionHint": "Used for your local, provincial and regional ranking."
+    "regionHint": "Used for your local, provincial and regional ranking.",
+    "username": "Username",
+    "usernameHint": "Used to invite you to tournaments and by your coach to add you."
   },
   "Level": {
     "title": "Your initial level",
@@ -356,7 +362,11 @@
       "province": "Check this value.",
       "region": "Check this value.",
       "assignee": "Choose who the task is for (club member or linked student).",
-      "kind": "Choose technical or tactical."
+      "kind": "Choose technical or tactical.",
+      "username": "Use 3 to 20 lowercase letters, numbers, dot or underscore.",
+      "usernameTaken": "That username is taken. Try another.",
+      "partner": "Enter your partner's username (or email).",
+      "partnerNotFound": "There's no account with that username."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -440,10 +450,11 @@
       "invalid_json": "That's not valid JSON.",
       "invalid_config": "The configuration isn't valid (see the detail)."
     },
-    "vision_not_a_coach": "That account isn't a coach or club.",
+    "vision_not_a_coach": "That account isn't a coach or club account.",
     "vision_coach_not_found": "There's no PLAYNEX account with that email.",
     "vision_player_not_found": "There's no PLAYNEX account with that email.",
-    "notPublished": "Publish the tournament before notifying."
+    "notPublished": "Publish the tournament before notifying.",
+    "vision_username_not_found": "There's no PLAYNEX account with that username."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -465,7 +476,8 @@
     "vision_invited": "Invitation sent. The player will see it on their Vision page.",
     "taskSent": "Task sent. They'll see it in “My tasks” and in their notifications.",
     "notified": "Notification sent inside PLAYNEX.",
-    "notifiedNone": "There's no one new to notify (each person gets a tournament notice only once)."
+    "notifiedNone": "There's no one new to notify (each person gets a tournament notice only once).",
+    "vision_requested": "Request sent. Once the coach accepts, their methodology will apply."
   },
   "NotFound": {
     "title": "Page not found",
@@ -942,10 +954,11 @@
     },
     "register": {
       "partnerEmail": "Your partner's email",
-      "partnerHint": "Your partner needs a PLAYNEX account with their level.",
+      "partnerHint": "Your partner needs a PLAYNEX account with a calculated level.",
       "submit": "Register us",
-      "slots": "Which times can you play?",
-      "slotsHint": "Tick every slot that works for you."
+      "slots": "Which times can you NOT play?",
+      "slotsHint": "Tick only the slots that don't work for you. If all work, tick none.",
+      "partnerUsername": "Your partner's username"
     },
     "result": {
       "games": "Set {set}, team {team} games",
@@ -1605,7 +1618,7 @@
       "notCoach": "The coach area is only for coach or club accounts.",
       "invite": "Invite player",
       "inviteEmail": "Player's email",
-      "inviteHint": "The player has to accept the invitation from their Vision page.",
+      "inviteHint": "The player will see the invitation in Vision and must accept it.",
       "players": "My students",
       "pending": "Pending",
       "noPlayers": "You haven't invited any players yet.",
@@ -1652,7 +1665,8 @@
       "objective": "Stroke objective",
       "objectivePh": "What this stroke is for and what it must achieve",
       "stepJoints": "Step {n}: joints and muscles",
-      "stepJointsPh": "What activates in this step (optional)"
+      "stepJointsPh": "What activates in this step (optional)",
+      "inviteUsername": "Player's username"
     },
     "memory": {
       "title": "Methodology memory",
@@ -1702,7 +1716,28 @@
       "proActive": "Pro plan: unlimited analyses.",
       "freeStatus": "Free plan: you've analysed {used} of {n} strokes. Pro is unlimited."
     },
-    "tutorials": "Tutorials"
+    "tutorials": "Tutorials",
+    "methodology": {
+      "appliedTitle": "Methodology applied",
+      "base": "Base methodology",
+      "baseHelp": "No coach has assigned you their methodology. Your strokes are evaluated with PLAYNEX's base methodology.",
+      "assignedBy": "Assigned by {coach}",
+      "coachDefaultName": "{coach}'s methodology",
+      "customStrokes": "{n, plural, one {1 customised stroke} other {# customised strokes}}",
+      "waitingCoach": "Request sent: waiting for the coach",
+      "waitingYou": "You've been invited: accept it on the Vision page",
+      "requestTitle": "Request a coach's methodology",
+      "coachUsername": "Coach's username",
+      "requestHint": "Ask for their username (shown in their coach area).",
+      "request": "Send request",
+      "nameLabel": "Your methodology's name",
+      "namePlaceholder": "E.g. JJ Pro Academy Method",
+      "saveName": "Save name",
+      "shareUsername": "Students can request your methodology with your username: @{username}",
+      "requestsTitle": "Player requests",
+      "accept": "Accept",
+      "reject": "Decline"
+    }
   },
   "Competitions": {
     "title": "Competitions",
@@ -1796,7 +1831,7 @@
     "notifyHelp": "The notice arrives inside PLAYNEX (notification bell), not by email. “Within 100 km” means players who paid bookings at clubs that close to your venue (venues need their location).",
     "notifyNeedsPublished": "Publish the tournament to notify players.",
     "slotsTitle": "Time slots",
-    "slotsHelp": "When registering, pairs choose which slots they can play, so you can plan the schedule.",
+    "slotsHelp": "When registering, each pair ticks the slots they can NOT play, so you can plan the schedule.",
     "date": "Day",
     "from": "From",
     "to": "To",
@@ -1804,7 +1839,8 @@
     "labelPlaceholder": "E.g. Friday evening",
     "addSlot": "Add slot",
     "delete": "Remove",
-    "canPlay": "Can play"
+    "canPlay": "Can play",
+    "cannotPlay": "Can't play"
   },
   "Notifications": {
     "title": "Notifications",
@@ -1828,5 +1864,51 @@
     "noTitle": "Write a title first.",
     "delete": "Delete",
     "fromCoach": "from your coach"
+  },
+  "Crumbs": {
+    "aria": "Breadcrumb",
+    "back": "Back",
+    "home": "Home",
+    "detail": "Detail",
+    "account": "My account",
+    "bookings": "My bookings",
+    "competitions": "Competition",
+    "level": "My level",
+    "notifications": "Notifications",
+    "password": "Password",
+    "tasks": "Tasks",
+    "admin": "Admin panel",
+    "activity": "Activity",
+    "reports": "Reports",
+    "users": "Users",
+    "label": "Label",
+    "americanos": "Americanos",
+    "new": "New",
+    "club": "Club",
+    "agenda": "Schedule",
+    "courts": "Courts",
+    "prices": "Prices",
+    "settings": "Settings",
+    "team": "Members",
+    "tournaments": "Tournaments",
+    "venue": "Venue",
+    "clubs": "Clubs",
+    "book": "Book",
+    "confirm": "Confirm",
+    "legal": "Legal",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "matches": "Matches",
+    "play": "Play",
+    "players": "Players",
+    "rankings": "Ranking",
+    "report": "Report a problem",
+    "vision": "Vision",
+    "analysis": "Analysis",
+    "coach": "Coach area",
+    "learn": "What do you want to learn today?",
+    "plan": "Plan",
+    "profile": "My Vision profile",
+    "tutorials": "Tutorials"
   }
 }

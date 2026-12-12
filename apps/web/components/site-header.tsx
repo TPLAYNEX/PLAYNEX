@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getUser } from "@/lib/auth";
+import { getPlatformRole, getUser } from "@/lib/auth";
+import { AccountMenu } from "./account-menu";
 import { buttonClass } from "./ui";
 
 export async function SiteHeader() {
@@ -11,11 +12,14 @@ export async function SiteHeader() {
   // Las cuentas de club no ven el ranking (es para jugadores) y no necesitan «Registrar mi club»
   let clubMember = false;
   let unread = 0;
+  let isAdmin = false;
   if (user) {
-    const [{ data: kind }, { count }] = await Promise.all([
+    const [{ data: kind }, { count }, role] = await Promise.all([
       supabase.rpc("my_account_kind"),
       supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+      getPlatformRole(supabase, user.id),
     ]);
+    isAdmin = Boolean(role);
     clubMember = Boolean(((kind ?? []) as { club_member: boolean }[])[0]?.club_member);
     unread = count ?? 0;
   }
@@ -27,7 +31,8 @@ export async function SiteHeader() {
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático del logo */}
           <img src="/brand/playnex-logo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
         </Link>
-        <nav className="flex min-w-0 items-center gap-3 overflow-x-auto text-sm">
+        <nav className="flex min-w-0 items-center gap-3 text-sm">
+          <div className="flex min-w-0 items-center gap-3 overflow-x-auto">
           <Link href="/clubs" className="shrink-0 font-semibold hover:text-petrol">
             {t("bookings")}
           </Link>
@@ -47,6 +52,7 @@ export async function SiteHeader() {
               {t("vision")}
             </Link>
           ) : null}
+          </div>
           <Link href="/" locale={otherLocale} className="font-medium text-muted hover:text-ink">
             {otherLocale.toUpperCase()}
           </Link>
@@ -69,9 +75,7 @@ export async function SiteHeader() {
             </Link>
           ) : null}
           {user ? (
-            <Link href="/account" className={buttonClass.secondary}>
-              {t("account")}
-            </Link>
+            <AccountMenu isAdmin={isAdmin} userId={user.id} />
           ) : (
             <>
               <Link href="/login" className="font-semibold hover:underline">

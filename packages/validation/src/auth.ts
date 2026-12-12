@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { needsGuardianConsent } from "./profile";
+import { usernameSchema } from "./username";
 
 /** Una casilla de formulario HTML llega como "on" o no llega. */
 export const checkbox = z.preprocess((v) => v === "on" || v === true || v === "true", z.boolean());
@@ -19,6 +20,8 @@ export const signupSchema = z
     lastName: z.string().trim().min(1).max(120),
     email: emailSchema,
     password: passwordSchema,
+    /** Nombre de usuario (opcional: si se deja vacío, se genera uno). */
+    username: usernameSchema.optional(),
     birthDate: z.iso.date(),
     acceptTerms: checkbox.refine((v) => v === true),
     acceptPrivacy: checkbox.refine((v) => v === true),

@@ -125,8 +125,8 @@ export function RegisterTeamForm({ categoryId, slots = [] }: { categoryId: strin
     <form action={action} className="space-y-3" noValidate>
       <input type="hidden" name="categoryId" value={categoryId} />
       <FormMessage state={state} />
-      <Field label={t("partnerEmail")} htmlFor={`p-${categoryId}`} error={err("partnerEmail")} hint={t("partnerHint")}>
-        <Input id={`p-${categoryId}`} name="partnerEmail" type="email" autoComplete="off" defaultValue={state.values?.partnerEmail ?? ""} />
+      <Field label={t("partnerUsername")} htmlFor={`p-${categoryId}`} error={err("partner") ?? err("partnerNotFound")} hint={t("partnerHint")}>
+        <Input id={`p-${categoryId}`} name="partner" autoComplete="off" autoCapitalize="none" placeholder="@usuario" defaultValue={state.values?.partner ?? ""} />
       </Field>
       {slots.length ? (
         <fieldset>

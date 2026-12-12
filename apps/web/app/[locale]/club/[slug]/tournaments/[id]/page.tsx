@@ -161,7 +161,7 @@ export default async function ManageTournamentPage({ params }: { params: Promise
                     <span className="mr-2 text-muted">{i + 1}.</span>
                     {team.name} <span className="text-muted">({nf.format(Number(team.level))})</span>
                     {teamSlots.get(team.id)?.length ? (
-                      <span className="block text-xs text-muted">{ta("canPlay")}: {teamSlots.get(team.id)!.join(" | ")}</span>
+                      <span className="block text-xs text-muted">{ta("cannotPlay")}: {teamSlots.get(team.id)!.join(" | ")}</span>
                     ) : null}
                   </span>
                   {canManage && !c.draw_generated_at ? (

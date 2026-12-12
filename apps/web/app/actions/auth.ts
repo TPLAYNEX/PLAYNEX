@@ -43,6 +43,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
         first_name: data.firstName,
         last_name: data.lastName,
         display_name: defaultDisplayName(data.firstName, data.lastName),
+        username: data.username,
         birth_date: data.birthDate,
         locale,
         consents,

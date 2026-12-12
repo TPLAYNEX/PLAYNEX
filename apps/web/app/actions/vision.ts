@@ -656,18 +656,56 @@ export async function respondCoach(formData: FormData) {
   refresh();
 }
 
-/** El entrenador invita a un jugador por email; el jugador lo acepta desde Vision. */
+/** El entrenador invita a un jugador por su nombre de usuario; el jugador lo acepta desde Vision. */
 export async function invitePlayer(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, user } = await getUser();
   if (!user) return { error: "notLoggedIn" };
-  const email = String(formData.get("email") ?? "").trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { fields: ["email"], values: { email } };
-  const { error } = await supabase.rpc("vision_invite_player", { p_email: email });
-  if (error?.message?.includes("not_a_coach")) return { error: "forbidden", values: { email } };
-  if (error?.message?.includes("player_not_found")) return { error: "vision_player_not_found", values: { email } };
-  if (error) return { error: "generic", values: { email } };
+  const username = String(formData.get("username") ?? "").trim().replace(/^@/, "").toLowerCase();
+  if (!USERNAME.test(username)) return { fields: ["username"], values: { username } };
+  const { error } = await supabase.rpc("vision_invite_player", { p_email: username });
+  if (error?.message?.includes("not_a_coach")) return { error: "forbidden", values: { username } };
+  if (error?.message?.includes("player_not_found")) return { error: "vision_username_not_found", values: { username } };
+  if (error) return { error: "generic", values: { username } };
   refresh();
   return { success: "vision_invited" };
+}
+
+const USERNAME = /^[a-z0-9_.]{3,20}$/;
+
+/** El jugador solicita la metodología de un entrenador escribiendo su nombre de usuario. */
+export async function requestCoach(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const username = String(formData.get("username") ?? "").trim().replace(/^@/, "").toLowerCase();
+  if (!USERNAME.test(username)) return { fields: ["username"], values: { username } };
+  const { error } = await supabase.rpc("vision_request_coach", { p_username: username });
+  if (error?.message?.includes("coach_not_found")) return { error: "vision_username_not_found", values: { username } };
+  if (error?.message?.includes("not_a_coach")) return { error: "vision_not_a_coach", values: { username } };
+  if (error) return { error: "generic", values: { username } };
+  refresh();
+  return { success: "vision_requested" };
+}
+
+/** El entrenador acepta o rechaza la solicitud de un jugador. */
+export async function respondPlayer(formData: FormData) {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  const player = String(formData.get("player") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(player)) return;
+  await supabase.rpc("vision_respond_player", { p_player_id: player, p_accept: formData.get("accept") === "1" });
+  refresh();
+}
+
+/** El entrenador pone nombre a su metodología (lo ven sus alumnos). */
+export async function saveMethodologyName(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const name = String(formData.get("name") ?? "").trim();
+  if (name.length < 2 || name.length > 60) return { fields: ["name"], values: { name } };
+  const { error } = await supabase.from("vision_coach_methodologies").upsert({ coach_id: user.id, name }, { onConflict: "coach_id" });
+  if (error) return { error: error.code === "42501" ? "forbidden" : "generic", values: { name } };
+  refresh();
+  return { success: "saved" };
 }
 
 /**

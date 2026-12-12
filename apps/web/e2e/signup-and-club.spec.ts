@@ -271,7 +271,7 @@ async function createPlayer(admin: SupabaseClient, name: string, level: number) 
     email: playerEmail,
     password,
     email_confirm: true,
-    user_metadata: { display_name: name },
+    user_metadata: { display_name: name, username: `${name.toLowerCase()}_${unique}` },
   });
   expect(error).toBeNull();
   const { data: sport } = await admin.from("sports").select("id").eq("code", "padel").single();
@@ -279,7 +279,7 @@ async function createPlayer(admin: SupabaseClient, name: string, level: number) 
     .from("player_sport_profiles")
     .insert({ user_id: data.user!.id, sport_id: sport!.id, level });
   expect(levelError).toBeNull();
-  return { id: data.user!.id, email: playerEmail };
+  return { id: data.user!.id, email: playerEmail, username: `${name.toLowerCase()}_${unique}` };
 }
 
 /** Cliente con la sesión de un jugador (como si usara la app). */
@@ -410,7 +410,7 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
   // Carla se inscribe con Inés desde la página pública
   await page.getByRole("banner").getByRole("link", { name: "Competición", exact: true }).click();
   await page.getByTestId(`tournament-${tournamentId}`).getByRole("link", { name: "Open PLAYNEX" }).click();
-  await page.getByLabel("Email de tu pareja").fill(ines.email);
+  await page.getByLabel("Nombre de usuario de tu pareja").fill(`@${ines.username}`);
   await page.getByRole("button", { name: "Inscribirnos" }).click();
   await expect(page.getByText("Estás inscrito: Carla R. / Ines")).toBeVisible();
 
@@ -634,9 +634,9 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await expect(page.getByTestId("vision-account")).toContainText("Cuenta de entrenador o club");
   await page.getByTestId("vision-coach-area").click();
   await expect(page).toHaveURL(/\/es\/vision\/coach$/);
-  await page.getByLabel("Email del jugador").fill("nadie-existe@playnex.test");
+  await page.getByLabel("Nombre de usuario del jugador").fill("nadie_existe_xyz");
   await page.getByRole("button", { name: "Invitar jugador" }).click();
-  await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese email.")).toBeVisible();
+  await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese nombre de usuario.")).toBeVisible();
   // La posición biomecánica cuenta o no en la nota del golpe (decide el entrenador)
   await expect(page.getByTestId("coach-settings")).toContainText("Incluir la posición biomecánica en la nota del golpe");
   // Metodología personalizada del entrenador: añadir un paso a la víbora

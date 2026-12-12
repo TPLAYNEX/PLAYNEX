@@ -30,7 +30,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const [{ data: profile }, { data: memberships }, { data: level }, platformRole] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name, first_name, country_code, dominant_hand, preferred_side, city, province, region, suspended_at, suspended_reason")
+      .select("username, display_name, first_name, country_code, dominant_hand, preferred_side, city, province, region, suspended_at, suspended_reason")
       .eq("id", user.id)
       .single(),
     supabase
@@ -60,6 +60,37 @@ export default async function AccountPage({ params, searchParams }: Props) {
         ) : null}
         {club === "created" ? <Alert tone="success">{t("clubCreated")}</Alert> : null}
         {levelSaved === "saved" ? <Alert tone="success">{t("levelSaved")}</Alert> : null}
+
+        <div className="flex flex-wrap items-center gap-3" data-testid="account-shortcuts">
+          {platformRole ? (
+            <Link href="/admin" className={buttonClass.primary}>
+              {t("admin")}
+            </Link>
+          ) : null}
+          <Link href="/account/bookings" className={buttonClass.primary}>
+            {t("myBookings")}
+          </Link>
+          <Link href="/account/competitions" className={buttonClass.secondary}>
+            {t("myCompetitions")}
+          </Link>
+          <Link href="/account/tasks" className={buttonClass.secondary}>
+            {t("myTasks")}
+          </Link>
+          <Link href={{ pathname: "/matches", query: { tab: "mine" } }} className={buttonClass.secondary}>
+            {t("myMatches")}
+          </Link>
+          <Link href={`/players/${user.id}`} className={buttonClass.secondary}>
+            {t("myPlayerCard")}
+          </Link>
+          <Link href="/account/password" className={buttonClass.secondary}>
+            {t("changePassword")}
+          </Link>
+          <form action={logout}>
+            <button type="submit" className={buttonClass.secondary}>
+              {t("logout")}
+            </button>
+          </form>
+        </div>
 
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
@@ -116,7 +147,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
           </Card>
         </div>
 
-        <Card>
+        <Card id="perfil">
           <h2 className="text-lg font-bold">{t("profileTitle")}</h2>
           <div className="mt-4">
             <ProfileForm
@@ -126,36 +157,6 @@ export default async function AccountPage({ params, searchParams }: Props) {
           </div>
         </Card>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {platformRole ? (
-            <Link href="/admin" className={buttonClass.primary}>
-              {t("admin")}
-            </Link>
-          ) : null}
-          <Link href="/account/bookings" className={buttonClass.primary}>
-            {t("myBookings")}
-          </Link>
-          <Link href="/account/competitions" className={buttonClass.secondary}>
-            {t("myCompetitions")}
-          </Link>
-          <Link href="/account/tasks" className={buttonClass.secondary}>
-            {t("myTasks")}
-          </Link>
-          <Link href={{ pathname: "/matches", query: { tab: "mine" } }} className={buttonClass.secondary}>
-            {t("myMatches")}
-          </Link>
-          <Link href={`/players/${user.id}`} className={buttonClass.secondary}>
-            {t("myPlayerCard")}
-          </Link>
-          <Link href="/account/password" className={buttonClass.secondary}>
-            {t("changePassword")}
-          </Link>
-          <form action={logout}>
-            <button type="submit" className={buttonClass.secondary}>
-              {t("logout")}
-            </button>
-          </form>
-        </div>
       </div>
     </PageShell>
   );

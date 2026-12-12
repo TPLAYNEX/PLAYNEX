@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { usernameSchema } from "./username";
 
 export const profileUpdateSchema = z.object({
   firstName: z.string().trim().max(80).optional(),
   lastName: z.string().trim().max(120).optional(),
   displayName: z.string().trim().min(2).max(40).optional(),
+  username: usernameSchema.optional(),
   countryCode: z.string().regex(/^[A-Z]{2}$/).optional(),
   locale: z.enum(["es", "en"]).optional(),
   birthDate: z.iso.date().optional(),

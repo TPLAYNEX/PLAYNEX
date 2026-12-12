@@ -85,7 +85,10 @@ export const drawSchema = z
     message: "range",
   });
 
-/** Inscripción: el email de la pareja. */
+/** Inscripción: el nombre de usuario de la pareja (también se admite su email). */
 export const registerTeamSchema = z.object({
-  partnerEmail: z.string().trim().toLowerCase().email(),
+  partner: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim().replace(/^@/, "").toLowerCase() : v),
+    z.union([z.string().regex(/^[a-z0-9_.]{3,20}$/), z.string().email()]),
+  ),
 });

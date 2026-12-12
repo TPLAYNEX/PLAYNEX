@@ -10,6 +10,7 @@ import { Field, Input, Select } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
 
 export type ProfileValues = {
+  username?: string | null;
   display_name?: string | null;
   country_code?: string | null;
   dominant_hand?: string | null;
@@ -36,6 +37,9 @@ export function ProfileForm({ initial, locale }: { initial: ProfileValues; local
       <div className="sm:col-span-2">
         <FormMessage state={state} />
       </div>
+      <Field label={t("username")} htmlFor="username" error={fieldError("username") ?? fieldError("usernameTaken")} hint={t("usernameHint")}>
+        <Input id="username" name="username" autoCapitalize="none" defaultValue={initial.username ?? ""} />
+      </Field>
       <Field label={t("displayName")} htmlFor="displayName" error={fieldError("displayName")} hint={t("displayNameHint")}>
         <Input id="displayName" name="displayName" defaultValue={initial.display_name ?? ""} />
       </Field>

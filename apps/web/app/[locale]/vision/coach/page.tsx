@@ -1,8 +1,8 @@
 import { STROKE_CATEGORIES, type StrokeGuide } from "@playnex/core";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { resetCoachStrokeGuide, saveCoachSettings } from "@/app/actions/vision";
+import { resetCoachStrokeGuide, respondPlayer, saveCoachSettings } from "@/app/actions/vision";
 import { Badge, Card, PageShell } from "@/components/ui";
-import { InvitePlayerForm } from "@/components/vision/forms";
+import { InvitePlayerForm, MethodologyNameForm } from "@/components/vision/forms";
 import { CoachStrokeEditor } from "@/components/vision/stroke-editor";
 import { requireUser } from "@/lib/auth";
 import { canCoach, strokeGuides } from "@/lib/vision";
@@ -29,7 +29,11 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
     );
   }
   const { data: links } = await supabase.rpc("vision_my_coaching");
-  const players = ((links ?? []) as { player_id: string; coach_id: string; player_name: string; status: string }[]).filter((l) => l.coach_id === user.id);
+  const players = ((links ?? []) as { player_id: string; coach_id: string; player_name: string; player_username: string | null; status: string }[]).filter((l) => l.coach_id === user.id);
+  const requests = players.filter((p) => p.status === "requested");
+  const { data: methodology } = await supabase.from("vision_coach_methodologies").select("name").eq("coach_id", user.id).maybeSingle();
+  const { data: me } = await supabase.from("profiles").select("username").eq("id", user.id).single();
+  const tm = await getTranslations("Vision.methodology");
   const guides = (await strokeGuides(supabase)).filter((g) => g.active && g.category !== "other");
   const { data } = await supabase.from("vision_coach_stroke_guides").select("stroke, steps, positions, objective").eq("coach_id", user.id);
   const { data: settings } = await supabase.from("vision_coach_settings").select("include_position").eq("coach_id", user.id).maybeSingle();
@@ -42,6 +46,10 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
         <section className="space-y-4 lg:col-span-2" data-testid="coach-methodology">
           <h2 className="text-xl font-black text-petrol">{t("methodologyTitle")}</h2>
           <p className="text-sm text-muted">{t("methodologyHelp")}</p>
+          <Card>
+            <MethodologyNameForm initial={methodology?.name ?? ""} />
+            <p className="mt-2 text-xs text-muted">{tm("shareUsername", { username: me?.username ?? "" })}</p>
+          </Card>
           <Card data-testid="coach-settings">
             <form action={saveCoachSettings} className="flex flex-wrap items-center justify-between gap-3">
               <label className="flex items-start gap-2 text-sm">
@@ -102,12 +110,33 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
               <InvitePlayerForm />
             </div>
           </Card>
+          {requests.length ? (
+            <Card data-testid="coach-requests">
+              <h3 className="font-bold">{tm("requestsTitle")}</h3>
+              <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                {requests.map((p) => (
+                  <li key={p.player_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="font-semibold">
+                      {p.player_name} {p.player_username ? <span className="font-normal text-muted">@{p.player_username}</span> : null}
+                    </span>
+                    <form action={respondPlayer} className="flex gap-2">
+                      <input type="hidden" name="player" value={p.player_id} />
+                      <button type="submit" name="accept" value="1" className="rounded-lg bg-petrol px-3 py-1 text-xs font-bold text-white">{tm("accept")}</button>
+                      <button type="submit" name="accept" value="0" className="rounded-lg border border-ink/20 px-3 py-1 text-xs font-bold">{tm("reject")}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
           <Card data-testid="coach-players">
-            {players.length ? (
+            {players.filter((p) => p.status !== "requested").length ? (
               <ul className="divide-y divide-ink/10 text-sm">
-                {players.map((p) => (
+                {players.filter((p) => p.status !== "requested").map((p) => (
                   <li key={p.player_id} className="flex items-center justify-between gap-2 py-2">
-                    <span className={p.status === "active" ? "font-semibold" : "text-muted"}>{p.player_name}</span>
+                    <span className={p.status === "active" ? "font-semibold" : "text-muted"}>
+                      {p.player_name} {p.player_username ? <span className="font-normal text-muted">@{p.player_username}</span> : null}
+                    </span>
                     <Badge tone={p.status === "active" ? "success" : "warning"}>{p.status === "active" ? t("linked") : t("pending")}</Badge>
                   </li>
                 ))}

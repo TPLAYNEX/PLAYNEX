@@ -22,6 +22,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
     .from("profiles")
     .update({
       display_name: p.displayName,
+      ...(p.username ? { username: p.username } : {}),
       country_code: p.countryCode ?? null,
       dominant_hand: p.dominantHand ?? null,
       preferred_side: p.preferredSide ?? null,
@@ -31,6 +32,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
     })
     .eq("id", user.id);
 
+  if (error?.code === "23505") return { fields: ["usernameTaken"] };
   if (error) return { error: "generic" };
   revalidatePath("/[locale]/account", "page");
   return { success: "profileSaved" };
