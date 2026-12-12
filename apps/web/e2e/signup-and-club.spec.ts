@@ -123,7 +123,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await expect(page.getByTestId("price-General")).toContainText("20,00");
 
   // Ajustes de reserva
-  await page.getByRole("link", { name: "Reservas" }).click();
+  await page.getByRole("link", { name: "Reservas", exact: true }).nth(1).click(); // la de la cabecera es la primera
   await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/settings$`));
   await page.getByRole("checkbox", { name: "120 min" }).uncheck();
   await page.getByRole("button", { name: "Guardar ajustes" }).click();
