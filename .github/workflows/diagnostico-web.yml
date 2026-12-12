@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Errores de la web (Cloudflare)
         run: |
+          if [ -z "$CF_ACCOUNT" ]; then CF_ACCOUNT=$(curl -s https://api.cloudflare.com/client/v4/accounts -H "Authorization: Bearer $CF_TOKEN" | jq -r '.result[0].id'); fi
           to=$(($(date +%s)*1000)); from=$((to - HORAS*3600000))
           body=$(jq -n --argjson f $from --argjson t $to '{queryId:"diag", timeframe:{from:$f,to:$t}, view:"events", limit:200,
             parameters:{datasets:["cloudflare-workers"], filters:[{key:"$metadata.service",operation:"eq",type:"string",value:"playnex"}]}}')
@@ -30,6 +31,8 @@ jobs:
           echo "== respuesta (resumen)"; jq -c '{success, errors, n: (.result.events.events | length?)}' logs.json || head -c 2000 logs.json
           echo "== errores y avisos"
           jq -r '.result.events.events[]? | select((.["$metadata"].level // "") | test("error|warn")) | [.timestamp, (.["$metadata"].level), (.["$metadata"].message // .["$metadata"].error // "" | tostring)[0:600]] | @tsv' logs.json | head -80
+          echo "== últimas peticiones"
+          jq -r '.result.events.events[]? | [.timestamp, (.["$workers"].outcome // ""), (.["$workers"].event.request.method // ""), (.["$workers"].event.request.url // ""), ((.["$workers"].event.response.status // "")|tostring), ((.["$metadata"].message // "")|tostring)[0:300]] | @tsv' logs.json | head -60
           echo "== peticiones con fallo"
           jq -r '.result.events.events[]? | select((.["$workers"].outcome // "ok") != "ok" or ((.["$workers"].event.response.status // 200) >= 500)) | [.timestamp, (.["$workers"].outcome // ""), (.["$workers"].event.request.url // ""), (.["$workers"].event.response.status // "")|tostring] | @tsv' logs.json | head -40
       - name: Consultas de la cabecera como administradores
