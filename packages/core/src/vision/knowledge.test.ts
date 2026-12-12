@@ -38,7 +38,7 @@ describe("memoria", () => {
 describe("evaluación global", () => {
   it("solo junta lo que se le pasa y separa por familias", () => {
     const g = globalEvaluation([
-      { stroke: "remate", overall: 8, confidence: 1, areas: [{ code: "tecnica", name: "Técnica", score: 8 }] },
+      { stroke: "remate_plano", overall: 8, confidence: 1, areas: [{ code: "tecnica", name: "Técnica", score: 8 }] },
       { stroke: "vibora", overall: 6, confidence: 1, areas: [{ code: "tecnica", name: "Técnica", score: 6 }] },
       { stroke: "derecha_plana", overall: 4, confidence: 0.5, areas: [{ code: "tecnica", name: "Técnica", score: null }] },
     ]);

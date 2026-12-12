@@ -70,7 +70,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
 
   // Panel del club recién creado
   await expect(page).toHaveURL(new RegExp(`/es/club/${clubSlug}\\?created=1$`));
-  await expect(page.getByText("Puesta en marcha: 0 de 4")).toBeVisible();
+  await expect(page.getByText("Puesta en marcha: 1 de 4")).toBeVisible(); // la sede ya tiene dirección
 
   // Sede
   await page.getByRole("link", { name: "Sede y horario" }).click();
