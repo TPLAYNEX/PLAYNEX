@@ -102,11 +102,12 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   // Disponibilidad publicada por el club para la Pista 2 (todos los días, 7:00–23:00)
   const avail = page.getByTestId("court-availability");
   await avail.getByText("Pista 2", { exact: true }).click();
-  for (const day of ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]) await avail.getByLabel(day).check();
-  await avail.getByLabel("Desde").fill("07:00");
-  await avail.getByLabel("Hasta").fill("23:00");
-  await avail.getByRole("button", { name: "Añadir franja" }).click();
-  await expect(avail).toContainText("7 franjas");
+  const court2 = avail.locator("li").filter({ has: page.getByText("Pista 2", { exact: true }) }).first();
+  for (const day of ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]) await court2.getByLabel(day).check();
+  await court2.getByLabel("Desde").fill("07:00");
+  await court2.getByLabel("Hasta").fill("23:00");
+  await court2.getByRole("button", { name: "Añadir franja" }).click();
+  await expect(court2).toContainText("7 franjas");
 
   // Precios: tarifa con error y luego correcta
   await page.getByRole("link", { name: "Precios" }).click();
