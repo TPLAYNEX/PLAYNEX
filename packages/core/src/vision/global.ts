@@ -52,3 +52,41 @@ export function globalEvaluation(items: GlobalInput[]): GlobalEvaluation {
   ) as Record<StrokeCategory, GlobalSummary>;
   return { ...summarize(items), byCategory };
 }
+
+export type EvaluatedIndicatorInput = {
+  analysisId: string;
+  stroke: string | null;
+  indicators: { code: string; name: string; area: string; score: number | null }[];
+};
+
+export type EvaluatedIndicator = {
+  code: string;
+  name: string;
+  /** Media de las notas de ese indicador en los análisis donde se pudo evaluar. */
+  score: number;
+  /** Análisis (y golpe) donde se evaluó, para enlazar a cada uno. */
+  analyses: { analysisId: string; stroke: string | null; score: number }[];
+};
+
+/**
+ * Qué indicadores se han evaluado de verdad en cada área (los «no evaluables» no cuentan),
+ * con los análisis donde se evaluaron. Sirve para explicar de dónde sale la nota de cada área.
+ */
+export function evaluatedIndicatorsByArea(items: EvaluatedIndicatorInput[]): Record<string, EvaluatedIndicator[]> {
+  const byArea = new Map<string, Map<string, EvaluatedIndicator>>();
+  for (const item of items) {
+    for (const ind of item.indicators) {
+      if (ind.score === null || !Number.isFinite(Number(ind.score)) || RETIRED_AREAS.includes(ind.area)) continue;
+      const area = byArea.get(ind.area) ?? new Map<string, EvaluatedIndicator>();
+      const cur = area.get(ind.code) ?? { code: ind.code, name: ind.name, score: 0, analyses: [] };
+      cur.analyses.push({ analysisId: item.analysisId, stroke: item.stroke, score: Number(ind.score) });
+      area.set(ind.code, cur);
+      byArea.set(ind.area, area);
+    }
+  }
+  const out: Record<string, EvaluatedIndicator[]> = {};
+  for (const [areaCode, inds] of byArea) {
+    out[areaCode] = [...inds.values()].map((i) => ({ ...i, score: r2(i.analyses.reduce((s, a) => s + a.score, 0) / i.analyses.length) }));
+  }
+  return out;
+}

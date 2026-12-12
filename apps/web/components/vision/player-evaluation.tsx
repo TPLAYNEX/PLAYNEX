@@ -1,4 +1,4 @@
-import { globalEvaluation, STROKE_CATEGORIES, STROKES_BY_CATEGORY, strokeCategory, type GlobalInput } from "@playnex/core";
+import { evaluatedIndicatorsByArea, globalEvaluation, STROKE_CATEGORIES, STROKES_BY_CATEGORY, strokeCategory, type GlobalInput } from "@playnex/core";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { GlobalToggle } from "@/components/vision/global-toggle";
@@ -14,7 +14,7 @@ type Row = {
   created_at: string;
   vision_analyses: { id: string; vision_evaluations: Ev | Ev[] | null }[];
 };
-type Ev = { overall: number | null; confidence: number; areas: GlobalInput["areas"] };
+type Ev = { overall: number | null; confidence: number; areas: GlobalInput["areas"]; indicators?: { code: string; name: string; area: string; score: number | null }[] };
 
 /**
  * Evaluación del jugador: todos sus análisis por familia (ataque, defensa, transición) y la
@@ -29,7 +29,7 @@ export async function PlayerEvaluation({ supabase, userId, locale }: { supabase:
 
   const { data } = await supabase
     .from("vision_videos")
-    .select("id, stroke, title, in_global, created_at, vision_analyses(id, vision_evaluations(overall, confidence, areas))")
+    .select("id, stroke, title, in_global, created_at, vision_analyses(id, vision_evaluations(overall, confidence, areas, indicators))")
     .eq("user_id", userId)
     .eq("take_primary", true)
     .order("created_at", { ascending: false });
@@ -40,6 +40,9 @@ export async function PlayerEvaluation({ supabase, userId, locale }: { supabase:
   });
   const selected = rows.filter((r) => r.in_global && r.ev);
   const g = globalEvaluation(selected.map((r) => ({ stroke: r.stroke, overall: r.ev!.overall, confidence: Number(r.ev!.confidence), areas: r.ev!.areas ?? [] })));
+  const byArea = evaluatedIndicatorsByArea(
+    selected.filter((r) => r.analysisId).map((r) => ({ analysisId: r.analysisId!, stroke: r.stroke, indicators: r.ev!.indicators ?? [] })),
+  );
   const score = (n: number | null) => (n === null ? "—" : nf.format(n));
   const others = rows.filter((r) => !r.stroke || !strokeCategory(r.stroke));
 
@@ -82,12 +85,41 @@ export async function PlayerEvaluation({ supabase, userId, locale }: { supabase:
         </div>
         {g.areas.length ? (
           <ul className="mt-3 space-y-1 text-sm">
-            {g.areas.map((a) => (
-              <li key={a.code} className="flex justify-between">
-                <span>{a.name}</span>
-                <span className="font-bold">{score(a.score)}</span>
-              </li>
-            ))}
+            {g.areas.map((a) => {
+              const inds = byArea[a.code] ?? [];
+              return (
+                <li key={a.code}>
+                  <details data-testid={`area-${a.code}`}>
+                    <summary className="flex cursor-pointer justify-between gap-2">
+                      <span>
+                        {a.name} <span className="text-xs text-brand-dark underline">{t("indicatorsLink", { n: inds.length })}</span>
+                      </span>
+                      <span className="font-bold">{score(a.score)}</span>
+                    </summary>
+                    {inds.length ? (
+                      <ul className="mt-2 space-y-2 rounded-xl bg-mist p-3 text-xs">
+                        {inds.map((i) => (
+                          <li key={i.code}>
+                            <p className="font-semibold">
+                              {i.name} · {score(i.score)}
+                            </p>
+                            <p className="flex flex-wrap gap-x-3">
+                              {i.analyses.map((x) => (
+                                <Link key={x.analysisId} href={`/vision/analysis/${x.analysisId}#ind-${i.code}`} className="text-brand-dark underline">
+                                  {x.stroke ? ts(x.stroke as "derecha") : t("analysis")} ({score(x.score)})
+                                </Link>
+                              ))}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted">{t("noIndicators")}</p>
+                    )}
+                  </details>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
       </Card>

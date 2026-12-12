@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { globalEvaluation } from "./global";
+import { evaluatedIndicatorsByArea, globalEvaluation } from "./global";
 import { fold, improvementArticle, searchKnowledge, tokens, type KnowledgeArticle } from "./knowledge";
 
 const docs = [
@@ -55,6 +55,21 @@ describe("evaluación global", () => {
       { stroke: "vibora", overall: 6, confidence: 1, areas: [{ code: "tecnica", name: "Técnica", score: 6 }, { code: "desplazamientos", name: "Desplazamientos", score: 3 }] },
     ]);
     expect(g.areas.map((a) => a.code)).toEqual(["tecnica"]);
+  });
+  it("lista los indicadores evaluados por área y dónde se evaluaron", () => {
+    const r = evaluatedIndicatorsByArea([
+      { analysisId: "a1", stroke: "vibora", indicators: [
+        { code: "chain", name: "Cadena cinética", area: "mecanica", score: 8 },
+        { code: "knee_flex", name: "Flexión de piernas", area: "tecnica", score: null },
+        { code: "mobility", name: "Movilidad", area: "desplazamientos", score: 5 },
+      ] },
+      { analysisId: "a2", stroke: "bandeja", indicators: [{ code: "chain", name: "Cadena cinética", area: "mecanica", score: 6 }] },
+    ]);
+    expect(r.mecanica!.length).toBe(1);
+    expect(r.mecanica![0]!.score).toBe(7);
+    expect(r.mecanica![0]!.analyses.length).toBe(2);
+    expect("tecnica" in r).toBe(false);
+    expect("desplazamientos" in r).toBe(false);
   });
   it("vacío", () => {
     expect(globalEvaluation([]).overall).toBeNull();

@@ -1564,7 +1564,10 @@
       "count": "{n} de {total} análisis seleccionados",
       "analyses": "{n, plural, =0 {sin análisis} one {# análisis} other {# análisis}}",
       "noScore": "sin nota",
-      "notAnalyzed": "Sin analizar todavía:"
+      "notAnalyzed": "Sin analizar todavía:",
+      "indicatorsLink": "{n, plural, =0 {sin indicadores evaluados} one {ver 1 indicador evaluado} other {ver # indicadores evaluados}}",
+      "noIndicators": "Ningún indicador de esta área se pudo evaluar en los análisis añadidos.",
+      "analysis": "Análisis"
     },
     "learn": {
       "title": "¿Qué quieres aprender hoy?",

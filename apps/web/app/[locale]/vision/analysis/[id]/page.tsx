@@ -210,13 +210,26 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
             </div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code)).map((a) => (
-              <div key={a.code} className="rounded-xl bg-mist p-3">
-                <p className="text-sm font-semibold">{a.name}</p>
-                <p className="text-2xl font-black">{a.score !== null ? nf.format(Number(a.score)) : <span className="text-base text-muted">{t("notEvaluable")}</span>}</p>
-                <p className="text-xs text-muted">{t("indicatorsCount", { n: a.evaluated, total: a.total })}</p>
-              </div>
-            ))}
+            {ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code)).map((a) => {
+              const inds = (ev.indicators ?? []).filter((i) => i.area === a.code && i.score !== null);
+              return (
+                <div key={a.code} id={`area-${a.code}`} className="rounded-xl bg-mist p-3">
+                  <p className="text-sm font-semibold">{a.name}</p>
+                  <p className="text-2xl font-black">{a.score !== null ? nf.format(Number(a.score)) : <span className="text-base text-muted">{t("notEvaluable")}</span>}</p>
+                  <p className="text-xs text-muted">{t("indicatorsCount", { n: a.evaluated, total: a.total })}</p>
+                  {inds.length ? (
+                    <ul className="mt-2 space-y-1 text-xs">
+                      {inds.map((i) => (
+                        <li key={i.code} id={`ind-${i.code}`} className="flex justify-between gap-2 scroll-mt-24 target:font-bold target:text-brand-dark">
+                          <span>{i.name}</span>
+                          <span className="font-semibold">{nf.format(Number(i.score))}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>

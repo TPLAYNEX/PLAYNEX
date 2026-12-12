@@ -1564,7 +1564,10 @@
       "count": "{n} of {total} analyses selected",
       "analyses": "{n, plural, =0 {no analyses} one {# analysis} other {# analyses}}",
       "noScore": "no score",
-      "notAnalyzed": "Not analysed yet:"
+      "notAnalyzed": "Not analysed yet:",
+      "indicatorsLink": "{n, plural, =0 {no indicators evaluated} one {see 1 evaluated indicator} other {see # evaluated indicators}}",
+      "noIndicators": "No indicator in this area could be evaluated in the added analyses.",
+      "analysis": "Analysis"
     },
     "learn": {
       "title": "What do you want to learn today?",
