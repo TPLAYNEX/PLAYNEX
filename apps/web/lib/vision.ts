@@ -72,11 +72,11 @@ export type StoredMetric = Metric & { analysis_id: string };
 export async function strokeGuides(supabase: DB): Promise<StrokeGuide[]> {
   const { data } = await supabase
     .from("vision_stroke_guides")
-    .select("stroke, name, category, active, sort, required_view, optional_views, steps, positions, status, sports!inner(code)")
+    .select("stroke, name, category, active, sort, required_view, optional_views, steps, positions, status, objective, sports!inner(code)")
     .eq("sports.code", "padel")
     .order("sort");
-  return ((data ?? []) as unknown as StrokeGuide[]).map(({ stroke, name, category, active, required_view, optional_views, steps, positions, status }) => ({
-    stroke, name, category, active, required_view, optional_views, steps, positions, status,
+  return ((data ?? []) as unknown as StrokeGuide[]).map(({ stroke, name, category, active, required_view, optional_views, steps, positions, status, objective }) => ({
+    stroke, name, category, active, required_view, optional_views, steps, positions, status, objective,
   }));
 }
 
@@ -101,8 +101,13 @@ export async function knowledgeDocs(supabase: DB): Promise<SearchDoc[]> {
         id: g.stroke,
         kind: "stroke" as const,
         title: g.name,
-        text: [...g.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.detail}`), ...g.positions.map((p) => `• ${p.phase}: ${p.cue}`)].join("\n"),
-        tags: [g.name],
+        // El objetivo va primero: «¿Qué quieres aprender hoy?» lo usa para explicar para qué sirve cada golpe
+        text: [
+          ...(g.objective ? [`Objetivo: ${g.objective}`] : []),
+          ...g.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.detail}${s.joints ? ` (Mecánica: ${s.joints})` : ""}`),
+          ...g.positions.map((p) => `• ${p.phase}: ${p.cue}`),
+        ].join("\n"),
+        tags: [g.name, "objetivo"],
       })),
   ];
 }

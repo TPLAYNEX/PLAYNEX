@@ -248,7 +248,7 @@ export function StrokeGuideForm({ guide }: { guide: StrokeGuide }) {
   const [state, action] = useActionState(saveStrokeGuide, initialFormState);
   const err = useFieldError(state);
   const v = state.values ?? {};
-  const stepsText = guide.steps.map((s) => (s.detail ? `${s.title} | ${s.detail}` : s.title)).join("\n");
+  const stepsText = guide.steps.map((s) => [s.title, s.detail, s.joints ?? ""].join(" | ").replace(/( \| )+$/, "")).join("\n");
   const posText = guide.positions
     .map((p) => [p.phase, p.cue, p.metric ?? "", p.min ?? "", p.max ?? "", p.topic ?? ""].join(" | ").replace(/( \| )+$/, ""))
     .join("\n");
@@ -301,6 +301,9 @@ export function StrokeGuideForm({ guide }: { guide: StrokeGuide }) {
           ))}
         </div>
       </fieldset>
+      <Field label={t("guideObjective")} htmlFor={`${id}-obj`}>
+        <Textarea id={`${id}-obj`} name="objective" rows={3} defaultValue={v.objective ?? guide.objective ?? ""} />
+      </Field>
       <Field label={t("guideSteps")} htmlFor={`${id}-steps`} error={err("steps")} hint={t("guideStepsHint")}>
         <Textarea id={`${id}-steps`} name="steps" rows={8} defaultValue={v.steps ?? stepsText} />
       </Field>

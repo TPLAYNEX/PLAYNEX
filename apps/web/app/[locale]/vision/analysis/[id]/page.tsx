@@ -25,7 +25,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, pose3d, contact_t, timeline, hits, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, stroke_source, stroke_confidence, take_group, in_global, width, height)")
+    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, impact_frame_path, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, stroke_source, stroke_confidence, take_group, in_global, width, height)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
@@ -47,7 +47,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   const { data: customRows } = video.stroke
     ? await supabase.rpc("vision_custom_guide", { p_player_id: video.user_id, p_stroke: video.stroke })
     : { data: null };
-  const custom = ((customRows ?? []) as { coach_name: string; steps: unknown; positions: unknown }[])[0] ?? null;
+  const custom = ((customRows ?? []) as { coach_name: string; steps: unknown; positions: unknown; objective: string | null }[])[0] ?? null;
   const guide = baseGuide && custom ? { ...baseGuide, steps: custom.steps as typeof baseGuide.steps, positions: custom.positions as typeof baseGuide.positions } : baseGuide;
   type TakeRow = { id: string; camera_view: string; take_primary: boolean; vision_analyses: { id: string }[] };
   let takes: TakeRow[] = [];
@@ -78,6 +78,12 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       })
     : [];
   const posSummary = positionScore(checks);
+  // Foto del momento del golpe (enlace temporal)
+  let photoUrl: string | null = null;
+  if (analysis.impact_frame_path) {
+    const { data: signed } = await supabase.storage.from("vision-frames").createSignedUrl(analysis.impact_frame_path as string, 3600);
+    photoUrl = signed?.signedUrl ?? null;
+  }
   let skeleton: Skeleton = null;
   let movementPath: { t: number; x: number; y: number }[] = [];
   const unitOf: Record<string, string> = { swing_preparation_s: "s", swing_speed: "×/s", swing_amplitude: "×", swing_follow: "×", swing_transfer: "×" };
@@ -87,8 +93,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     if (f?.lm) {
       const w = video.width ?? 16;
       const h = video.height ?? 9;
-      const world = Array.isArray(analysis.pose3d) && analysis.pose3d.length === 33 ? (analysis.pose3d as number[][]) : null;
-      skeleton = { points: f.lm, aspect: w / h, arm: findContact(frames, w, h)?.arm ?? null, world };
+      skeleton = { points: f.lm, aspect: w / h, arm: findContact(frames, w, h)?.arm ?? null, photoUrl };
       // Movimiento: trayectoria de la muñeca alrededor del golpe representativo
       const cs = findContacts(frames, w, h);
       const rep = cs.reduce<(typeof cs)[number] | null>((a, c) => (!a || Math.abs(c.t - Number(analysis.contact_t)) < Math.abs(a.t - Number(analysis.contact_t)) ? c : a), null);
@@ -100,7 +105,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     ? { metrics: swing.map((m) => ({ code: m.code, value: m.value === null ? null : Number(m.value), unit: unitOf[m.code] ?? "", kind: m.kind })), path: movementPath }
     : null;
   const strokeNote = strokeScore(ev?.overall === null || ev?.overall === undefined ? null : Number(ev.overall), pos.enabled ? posSummary.score : null, pos.enabled && pos.include_in_score);
-  const seconds = (Array.isArray(analysis.timeline) ? analysis.timeline : []) as { s: number; visible: number; hits: number; knee: number | null }[];
   const quality = analysis.quality as { usable?: boolean; problems?: string[] };
   // Avisos informativos (ya no hay duración ni calidad mínimas)
   const notices = (quality.problems ?? []).filter((p) => p !== "too_short");
@@ -125,23 +129,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
         <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
       </div>
 
-      {seconds.length ? (
-        <Card className="mt-6" data-testid="vision-timeline">
-          <h2 className="font-bold">{tg("videoGeneral")}</h2>
-          <p className="mt-1 text-sm text-muted">
-            {tg("videoSummary", { seconds: seconds.length, hits: analysis.hits ?? 0, visible: Math.round((seconds.reduce((a, x) => a + x.visible, 0) / seconds.length) * 100) })}
-          </p>
-          <div className="mt-4 flex h-24 items-end gap-px overflow-x-auto" role="img" aria-label={tg("timelineLabel")}>
-            {seconds.map((x) => (
-              <div key={x.s} className="flex min-w-[6px] flex-1 flex-col items-center justify-end" title={`${x.s}s · ${Math.round(x.visible * 100)} %${x.hits ? ` · ${x.hits}` : ""}`}>
-                {x.hits ? <span className="mb-0.5 h-2 w-2 rounded-full bg-brand" /> : null}
-                <div className="w-full rounded-t bg-petrol/70" style={{ height: `${Math.max(2, x.visible * 80)}px` }} />
-              </div>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-muted">{tg("timelineLegend")}</p>
-        </Card>
-      ) : null}
 
       {video.stroke ? (
         <Card className="mt-6">
@@ -183,7 +170,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
                 ? tg("strokeScoreWithPosition", { base: ev?.overall === null || ev?.overall === undefined ? "—" : nf.format(Number(ev.overall)), position: nf.format(posSummary.score) })
                 : custom
                   ? tg("strokeScoreCoach")
-                  : tg("strokeScoreBase")}
+                  : null}
             </p>
           </div>
           {custom ? <p className="mt-2 rounded-xl bg-brand/15 p-2 text-xs font-semibold">{tg("customByCoach", { name: custom.coach_name })}</p> : null}
@@ -195,6 +182,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
                 skeleton={skeleton}
                 draft={guide.status === "draft"}
                 positionEnabled={pos.enabled}
+                objective={custom?.objective || guide.objective}
                 movement={movement}
               />
             </div>

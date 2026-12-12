@@ -2,7 +2,7 @@
 
 import type { GuideStep, PositionCheck } from "@playnex/core";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Badge, cn } from "@/components/ui";
 
 const BONES: [number, number][] = [
@@ -15,129 +15,13 @@ export type Skeleton = {
   points: { x: number; y: number; v: number }[];
   aspect: number;
   arm: "left" | "right" | null;
-  /** 3D en metros (MediaPipe world landmarks): [x, y, z, visibilidad] × 33. */
-  world: number[][] | null;
+  /** Foto del momento del golpe (enlace temporal). */
+  photoUrl: string | null;
 } | null;
 
 export type ExplainedCheck = PositionCheck & { explain?: { title: string; body: string } };
 
-/** Esqueleto en 3D: se gira arrastrando con el dedo o con los botones de vista. */
-function Skeleton3D({ world, arm, label }: { world: number[][]; arm: "left" | "right" | null; label: string }) {
-  const t = useTranslations("Vision.guide");
-  // Empieza enderezado y visto desde la misma posición que la cámara del vídeo
-  const [theta, setTheta] = useState(0);
-  const [auto, setAuto] = useState(false);
-  const drag = useRef<{ x: number; theta: number } | null>(null);
-
-  useEffect(() => {
-    if (!auto) return;
-    let raf = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      setTheta((x) => x + ((now - last) / 1000) * 0.6);
-      last = now;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [auto]);
-
-  const phi = theta === 0 ? 0 : 0.25; // como en el vídeo: sin inclinar; al girar, un poco desde arriba
-  const visible = (i: number) => (world[i]?.[3] ?? 0) >= 0.3;
-  const proj = (i: number) => {
-    const [x = 0, y = 0, z = 0] = world[i] ?? [];
-    const x1 = x * Math.cos(theta) + z * Math.sin(theta);
-    const z1 = -x * Math.sin(theta) + z * Math.cos(theta);
-    const y2 = y * Math.cos(phi) - z1 * Math.sin(phi);
-    const depth = y * Math.sin(phi) + z1 * Math.cos(phi);
-    const s = 3 / (3 + depth);
-    return { x: x1 * s, y: y2 * s, depth, s };
-  };
-  const pts = world.map((_, i) => proj(i));
-  const feetY = Math.max(...[27, 28, 29, 30, 31, 32].filter(visible).map((i) => world[i]![1]!), 0.9);
-  const hit = arm === "left" ? [11, 13, 15] : arm === "right" ? [12, 14, 16] : [];
-  const bones = BONES.filter(([a, b]) => visible(a) && visible(b)).sort(
-    ([a1, b1], [a2, b2]) => pts[a2]!.depth + pts[b2]!.depth - (pts[a1]!.depth + pts[b1]!.depth),
-  );
-  // Suelo: elipse a la altura de los pies, proyectada con la misma cámara
-  const floor = Array.from({ length: 24 }, (_, k) => {
-    const a = (k / 24) * Math.PI * 2;
-    const x = 0.6 * Math.cos(a);
-    const z = 0.6 * Math.sin(a);
-    const x1 = x * Math.cos(theta) + z * Math.sin(theta);
-    const z1 = -x * Math.sin(theta) + z * Math.cos(theta);
-    const y2 = feetY * Math.cos(phi) - z1 * Math.sin(phi);
-    const s = 3 / (3 + feetY * Math.sin(phi) + z1 * Math.cos(phi));
-    return `${x1 * s},${y2 * s}`;
-  }).join(" ");
-  const head = visible(0) ? pts[0]! : null;
-
-  const views: [string, number][] = [
-    [t("viewVideo"), 0],
-    [t("viewSide"), Math.PI / 2],
-    [t("viewOpposite"), Math.PI],
-  ];
-
-  return (
-    <div>
-      <svg
-        viewBox="-1.1 -1.05 2.2 2.2"
-        className="mx-auto h-72 w-full max-w-sm touch-none select-none rounded-xl bg-ink"
-        role="img"
-        aria-label={label}
-        onPointerDown={(e) => {
-          setAuto(false);
-          drag.current = { x: e.clientX, theta };
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          if (drag.current) setTheta(drag.current.theta + (e.clientX - drag.current.x) / 80);
-        }}
-        onPointerUp={() => (drag.current = null)}
-      >
-        <polygon points={floor} fill="#0d4c5a" opacity={0.6} />
-        {bones.map(([a, b]) => {
-          const p = pts[a]!;
-          const q = pts[b]!;
-          const isHit = hit.includes(a) && hit.includes(b);
-          return (
-            <line
-              key={`${a}-${b}`}
-              x1={p.x}
-              y1={p.y}
-              x2={q.x}
-              y2={q.y}
-              stroke={isHit ? "#f5faf9" : "#2bd4c4"}
-              strokeWidth={0.045 * ((p.s + q.s) / 2)}
-              strokeLinecap="round"
-            />
-          );
-        })}
-        {head ? <circle cx={head.x} cy={head.y} r={0.08 * head.s} fill="#2bd4c4" /> : null}
-      </svg>
-      <div className="mt-2 flex flex-wrap justify-center gap-2 text-xs">
-        {views.map(([name, a]) => (
-          <button
-            key={name}
-            type="button"
-            className="rounded-full bg-mist px-3 py-1 font-semibold hover:bg-mist/70"
-            onClick={() => {
-              setAuto(false);
-              setTheta(a);
-            }}
-          >
-            {name}
-          </button>
-        ))}
-        <button type="button" className="rounded-full bg-mist px-3 py-1 font-semibold hover:bg-mist/70" onClick={() => setAuto((x) => !x)}>
-          {auto ? t("stop") : t("rotate")}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** Esqueleto plano (análisis antiguos, sin datos 3D). */
+/** Esqueleto plano (análisis sin foto del golpe). */
 function Skeleton2D({ s, label }: { s: NonNullable<Skeleton>; label: string }) {
   const vis = s.points.filter((p) => p.v >= 0.5);
   const xs = vis.map((p) => p.x * s.aspect);
@@ -206,6 +90,7 @@ export function StrokeGuidePanel({
   draft,
   positionEnabled,
   movement,
+  objective,
 }: {
   steps: GuideStep[];
   checks: ExplainedCheck[];
@@ -213,6 +98,7 @@ export function StrokeGuidePanel({
   draft: boolean;
   positionEnabled: boolean;
   movement: Movement;
+  objective?: string | null;
 }) {
   const t = useTranslations("Vision.guide");
   const tm = useTranslations("Vision.metrics");
@@ -230,6 +116,12 @@ export function StrokeGuidePanel({
 
   return (
     <div data-testid="vision-guide">
+      {objective ? (
+        <div className="mb-4 rounded-xl border border-brand/40 bg-brand/10 p-3 text-sm" data-testid="stroke-objective">
+          <p className="text-xs font-bold uppercase tracking-wider text-petrol">{t("objective")}</p>
+          <p className="mt-1">{objective}</p>
+        </div>
+      ) : null}
       <div role="tablist" className={cn("grid gap-2", tabs.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {tabs.map((k) => (
           <button
@@ -279,6 +171,11 @@ export function StrokeGuidePanel({
               <span>
                 <span className="block font-semibold">{s.title}</span>
                 {s.detail ? <span className="block text-sm text-muted">{s.detail}</span> : null}
+                {s.joints ? (
+                  <span className="mt-1 block rounded-lg bg-mist px-2 py-1 text-xs">
+                    <b>{t("mechanics")}:</b> {s.joints}
+                  </span>
+                ) : null}
               </span>
             </li>
           ))}
@@ -287,8 +184,13 @@ export function StrokeGuidePanel({
         <div className="mt-4 space-y-4" role="tabpanel">
           {skeleton ? (
             <figure>
-              {skeleton.world ? <Skeleton3D world={skeleton.world} arm={skeleton.arm} label={t("skeleton3d")} /> : <Skeleton2D s={skeleton} label={t("skeleton")} />}
-              <figcaption className="mt-1 text-center text-xs text-muted">{skeleton.world ? t("skeleton3d") : t("skeleton")}</figcaption>
+              {skeleton.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- foto privada con enlace temporal
+                <img src={skeleton.photoUrl} alt={t("impactPhoto")} className="mx-auto w-full max-w-md rounded-xl" data-testid="impact-photo" />
+              ) : (
+                <Skeleton2D s={skeleton} label={t("skeleton")} />
+              )}
+              <figcaption className="mt-1 text-center text-xs text-muted">{skeleton.photoUrl ? t("impactPhoto") : t("skeleton")}</figcaption>
             </figure>
           ) : (
             <p className="text-sm text-muted">{t("noSkeleton")}</p>

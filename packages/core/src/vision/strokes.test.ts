@@ -57,12 +57,12 @@ describe("golpes", () => {
   });
 
   it("volea: recorrido corto delante del cuerpo", () => {
-    expect(detectStroke(swing({ from: { x: 0.62, y: 0.42 }, to: { x: 0.72, y: 0.4 }, follow: { x: 0.72, y: 0.4 } }), size).stroke).toBe("volea_derecha");
+    expect(detectStroke(swing({ from: { x: 0.62, y: 0.42 }, to: { x: 0.72, y: 0.4 }, follow: { x: 0.72, y: 0.4 } }), size).stroke).toBe("volea_cortada_derecha");
   });
 
   it("remate: brazo estirado muy por encima de la cabeza", () => {
     const d = detectStroke(swing({ from: { x: 0.6, y: 0.3 }, to: { x: 0.58, y: 0.08 }, elbow: { x: 0.57, y: 0.21 } }), size);
-    expect(d.stroke).toBe("remate");
+    expect(d.stroke).toBe("remate_plano");
     expect(d.candidates).toContain("bandeja");
   });
 
@@ -115,10 +115,11 @@ describe("golpes", () => {
 
   it("familias de golpes", () => {
     expect(strokeCategory("vibora")).toBe("attack");
+    expect(strokeCategory("globo_rapido_reves")).toBe("defense");
     expect(strokeCategory("doble_pared_cerrada_reves")).toBe("defense");
     expect(strokeCategory("gancho")).toBe("transition");
     expect(strokeCategory("resto")).toBeNull();
-    expect(STROKE_CODES).toHaveLength(30);
+    expect(STROKE_CODES).toHaveLength(42);
     expect(NOT_DETECTABLE).toContain("chiquita_pared_reves");
   });
 

@@ -27,11 +27,22 @@ const MEASURES = [
  * Editor de un golpe para la metodología del entrenador: añadir, corregir, quitar u ordenar
  * los pasos para ejecutar el golpe y los puntos de la posición biomecánica.
  */
-export function CoachStrokeEditor({ stroke, steps: initialSteps, positions: initialPositions }: { stroke: string; steps: GuideStep[]; positions: GuidePosition[] }) {
+export function CoachStrokeEditor({
+  stroke,
+  steps: initialSteps,
+  positions: initialPositions,
+  objective: initialObjective,
+}: {
+  stroke: string;
+  steps: GuideStep[];
+  positions: GuidePosition[];
+  objective: string;
+}) {
   const t = useTranslations("Vision.coach");
   const tm = useTranslations("Vision.metrics");
   const [state, action] = useActionState(saveCoachStrokeGuide, initialFormState);
   const [steps, setSteps] = useState<GuideStep[]>(initialSteps);
+  const [objective, setObjective] = useState(initialObjective);
   // Mínimo y máximo se editan como texto (para poder escribir «-0,5» sin que se borre)
   type Row = GuidePosition & { minS: string; maxS: string };
   const [positions, setPositions] = useState<Row[]>(initialPositions.map((p) => ({ ...p, minS: p.min?.toString() ?? "", maxS: p.max?.toString() ?? "" })));
@@ -56,7 +67,28 @@ export function CoachStrokeEditor({ stroke, steps: initialSteps, positions: init
     <form action={action} className="space-y-4">
       <FormMessage state={state} />
       <input type="hidden" name="stroke" value={stroke} />
-      <input type="hidden" name="steps" value={JSON.stringify(steps.filter((s) => s.title.trim()).map((s) => ({ title: s.title.trim(), detail: s.detail.trim() })))} />
+      <input
+        type="hidden"
+        name="steps"
+        value={JSON.stringify(
+          steps.filter((s) => s.title.trim()).map((s) => ({ title: s.title.trim(), detail: s.detail.trim(), ...(s.joints?.trim() ? { joints: s.joints.trim() } : {}) })),
+        )}
+      />
+      <input type="hidden" name="objective" value={objective} />
+      <div>
+        <label htmlFor={`${id}-obj`} className="font-semibold">
+          {t("objective")}
+        </label>
+        <textarea
+          id={`${id}-obj`}
+          value={objective}
+          maxLength={1500}
+          rows={3}
+          onChange={(e) => setObjective(e.target.value)}
+          placeholder={t("objectivePh")}
+          className="mt-1 block w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-brand"
+        />
+      </div>
       <input
         type="hidden"
         name="positions"
@@ -84,6 +116,7 @@ export function CoachStrokeEditor({ stroke, steps: initialSteps, positions: init
               <Input aria-label={t("stepTitle", { n: i + 1 })} value={s.title} maxLength={80} onChange={(e) => setStep(i, { title: e.target.value })} placeholder={t("stepTitlePh")} />
             </div>
             <Input aria-label={t("stepDetail", { n: i + 1 })} value={s.detail} maxLength={400} onChange={(e) => setStep(i, { detail: e.target.value })} placeholder={t("stepDetailPh")} />
+            <Input aria-label={t("stepJoints", { n: i + 1 })} value={s.joints ?? ""} maxLength={400} onChange={(e) => setStep(i, { joints: e.target.value })} placeholder={t("stepJointsPh")} />
             <div className="flex gap-1">
               <button type="button" className={small} onClick={() => setSteps((xs) => move(xs, i, -1))} aria-label={t("up")}>↑</button>
               <button type="button" className={small} onClick={() => setSteps((xs) => move(xs, i, 1))} aria-label={t("down")}>↓</button>

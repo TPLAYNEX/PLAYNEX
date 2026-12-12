@@ -15,12 +15,17 @@ export const STROKE_CATEGORIES = ["attack", "defense", "transition"] as const;
 export type StrokeCategory = (typeof STROKE_CATEGORIES)[number];
 
 export const STROKES_BY_CATEGORY: Record<StrokeCategory, readonly string[]> = {
-  attack: ["volea_derecha", "volea_reves", "remate", "vibora"],
+  attack: [
+    "volea_cortada_derecha", "volea_cortada_reves", "volea_plana_derecha", "volea_plana_reves",
+    "volea_bloqueo_derecha", "volea_bloqueo_reves", "volea_reja_derecha", "volea_reja_reves",
+    "remate_plano", "remate_liftado", "remate_por_tres", "remate_por_cuatro", "vibora", "dejada",
+  ],
   defense: [
     "derecha_plana", "derecha_liftada", "reves_plano", "reves_liftado",
     "salida_pared_derecha", "salida_pared_reves",
     "doble_pared_abierta_derecha", "doble_pared_abierta_reves", "doble_pared_cerrada_derecha", "doble_pared_cerrada_reves",
-    "pared_lateral_derecha", "pared_lateral_reves", "globo_derecha", "globo_reves",
+    "pared_lateral_derecha", "pared_lateral_reves",
+    "globo_alto_derecha", "globo_alto_reves", "globo_rapido_derecha", "globo_rapido_reves",
   ],
   transition: [
     "saque", "chiquita_derecha", "chiquita_pared_derecha", "chiquita_reves", "chiquita_pared_reves",
@@ -31,7 +36,10 @@ export const STROKES_BY_CATEGORY: Record<StrokeCategory, readonly string[]> = {
 /** Golpes activos, en el orden de la metodología. */
 export const STROKE_CODES: readonly string[] = [...STROKES_BY_CATEGORY.attack, ...STROKES_BY_CATEGORY.defense, ...STROKES_BY_CATEGORY.transition];
 /** Golpes de la primera versión (siguen existiendo en análisis antiguos). */
-export const LEGACY_STROKES = ["derecha", "reves", "globo", "salida_pared", "bajada_pared", "resto"] as const;
+export const LEGACY_STROKES = [
+  "derecha", "reves", "globo", "salida_pared", "bajada_pared", "resto",
+  "volea_derecha", "volea_reves", "remate", "globo_derecha", "globo_reves",
+] as const;
 export type Stroke = string;
 
 export function strokeCategory(stroke: string): StrokeCategory | null {
@@ -45,7 +53,8 @@ export function strokeCategory(stroke: string): StrokeCategory | null {
  * La detección propone la variante básica y el jugador corrige.
  */
 export const NOT_DETECTABLE: string[] = [
-  ...STROKES_BY_CATEGORY.defense.filter((s) => /pared|liftad/.test(s)),
+  ...STROKES_BY_CATEGORY.attack.filter((s) => !["vibora", "remate_plano"].includes(s)),
+  ...STROKES_BY_CATEGORY.defense.filter((s) => /pared|liftad|rapido/.test(s)),
   ...STROKES_BY_CATEGORY.transition.filter((s) => s !== "saque" && s !== "bandeja"),
 ];
 
@@ -59,7 +68,7 @@ export type StrokeDetection = {
   reason: "ok" | "no_swing" | "side_unknown" | "few_frames";
 };
 
-export type GuideStep = { title: string; detail: string };
+export type GuideStep = { title: string; detail: string; joints?: string };
 export type GuidePosition = {
   phase: string;
   cue: string;
@@ -70,6 +79,7 @@ export type GuidePosition = {
   /** Explicación del entrenador de cómo corregirlo (tiene prioridad sobre la memoria base). */
   improve?: string;
 };
+/** Paso para ejecutar el golpe y la mecánica: qué articulaciones y músculos se activan en ese paso. */
 export type StrokeGuide = {
   stroke: Stroke;
   name: string;
@@ -80,6 +90,8 @@ export type StrokeGuide = {
   steps: GuideStep[];
   positions: GuidePosition[];
   status: "draft" | "validated";
+  /** Objetivo del golpe: para qué sirve y qué tiene que conseguir. */
+  objective?: string | null;
 };
 
 const MIN_VIS = 0.5;
@@ -198,8 +210,8 @@ export function detectStroke(
   const conf = (base: number) => round(Math.min(0.6, base * x.visibility), 2);
 
   if (x.aboveHead) {
-    const candidates: Stroke[] = ["bandeja", "vibora", "remate", "rulo", "gancho"];
-    if (x.elbow >= 150 && x.height >= 0.9) return { stroke: "remate", candidates, confidence: conf(0.55), contact, reason: "ok" };
+    const candidates: Stroke[] = ["bandeja", "vibora", "remate_plano", "remate_liftado", "remate_por_tres", "remate_por_cuatro", "rulo", "gancho"];
+    if (x.elbow >= 150 && x.height >= 0.9) return { stroke: "remate_plano", candidates, confidence: conf(0.55), contact, reason: "ok" };
     if (x.lateral !== null && x.lateral > 0.45) return { stroke: "vibora", candidates, confidence: conf(0.45), contact, reason: "ok" };
     return { stroke: "bandeja", candidates, confidence: conf(0.45), contact, reason: "ok" };
   }
@@ -209,13 +221,13 @@ export function detectStroke(
       ? { stroke: x.side! > 0 ? pair[0] : pair[1], candidates: [...pair, ...extra], confidence: conf(base), contact, reason: "ok" }
       : { stroke: null, candidates: [...pair, ...extra], confidence: 0, contact, reason: "side_unknown" };
   if (x.height < -0.8) {
-    if (x.staticBefore) return { stroke: "saque", candidates: ["saque", "globo_derecha", "globo_reves", "chiquita_derecha", "chiquita_reves"], confidence: conf(0.4), contact, reason: "ok" };
-    if (x.followHigh) return pick(["globo_derecha", "globo_reves"], ["derecha_liftada", "reves_liftado"], 0.45);
+    if (x.staticBefore) return { stroke: "saque", candidates: ["saque", "globo_alto_derecha", "globo_alto_reves", "chiquita_derecha", "chiquita_reves"], confidence: conf(0.4), contact, reason: "ok" };
+    if (x.followHigh) return pick(["globo_alto_derecha", "globo_alto_reves"], ["globo_rapido_derecha", "globo_rapido_reves", "derecha_liftada", "reves_liftado"], 0.45);
   }
   const volley = x.depth !== null ? x.depth > 6.5 : x.amplitude < 1.6;
   const base = x.depth !== null ? 0.55 : 0.4;
   return volley
-    ? pick(["volea_derecha", "volea_reves"], ["volea_transicion_derecha", "volea_transicion_reves"], base)
+    ? pick(["volea_cortada_derecha", "volea_cortada_reves"], ["volea_plana_derecha", "volea_plana_reves", "volea_bloqueo_derecha", "volea_bloqueo_reves", "volea_transicion_derecha", "volea_transicion_reves"], base)
     : pick(["derecha_plana", "reves_plano"], ["derecha_liftada", "reves_liftado", "chiquita_derecha", "chiquita_reves"], base);
 }
 

@@ -633,11 +633,11 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese email.")).toBeVisible();
   // La posición biomecánica cuenta o no en la nota del golpe (decide el entrenador)
   await expect(page.getByTestId("coach-settings")).toContainText("Incluir la posición biomecánica en la nota del golpe");
-  // Metodología personalizada del entrenador: añadir un paso al remate
+  // Metodología personalizada del entrenador: añadir un paso a la víbora
   const methodology = page.getByTestId("coach-methodology");
   await methodology.getByText("Ataque", { exact: true }).click();
-  await methodology.getByText("Remate", { exact: true }).click();
-  const remate = methodology.locator("li").filter({ has: page.getByText("Remate", { exact: true }) });
+  await methodology.getByText("Víbora", { exact: true }).click();
+  const remate = methodology.locator("li").filter({ has: page.getByText("Víbora", { exact: true }) });
   await remate.getByRole("button", { name: "+ Añadir paso" }).click();
   await remate.getByPlaceholder("Título del paso").last().fill("Mirar la pelota hasta el impacto");
   await remate.getByRole("button", { name: "Guardar golpe" }).click();

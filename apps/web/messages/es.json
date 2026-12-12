@@ -1172,7 +1172,7 @@
         "estimatedExplain": "Estimado: hay datos, pero desde este ángulo de cámara o con esta visibilidad no se puede medir con precisión.",
         "not_evaluableExplain": "No evaluable: desde este vídeo no se puede saber. No se inventa ningún valor."
       },
-      "consentOthers": "Tengo permiso de todas las personas que aparecen en el vídeo.",
+      "consentOthers": "Tengo permiso de las demás personas que aparecen en el vídeo. Se guarda una foto del momento del golpe para tu informe.",
       "keepVideo": "Guardar también el vídeo en mi cuenta (privado; si no, solo se guardan los datos).",
       "consentTraining": "Permito usar este vídeo para entrenar los modelos de PLAYNEX Vision (puedes retirarlo cuando quieras).",
       "save": "Guardar y ver mi evaluación",
@@ -1310,6 +1310,10 @@
       "swing_transfer": {
         "name": "Transferencia del peso",
         "explain": "Cuánto se desplaza tu cadera hacia el lado del golpe mientras golpeas, en «largos de tronco». Positivo = pasas el peso hacia el golpe (bien); negativo = te echas hacia atrás."
+      },
+      "swing_chain": {
+        "name": "Cadena cinética",
+        "explain": "Si las articulaciones se activan en orden, de dentro afuera: cadera → tronco y hombros → codo → muñeca. Se mira en qué momento llega cada una a su máxima velocidad antes del impacto. 100 % = todo en orden; una cadena bien encadenada da más potencia con menos esfuerzo y menos riesgo de lesión."
       }
     },
     "report": {
@@ -1449,10 +1453,27 @@
         "chiquita_pared_reves": "Chiquita de revés con pared",
         "bajada_pared_derecha": "Bajada de pared de derecha",
         "bajada_pared_reves": "Bajada de pared de revés",
-        "rulo": "Rulo",
+        "rulo": "Rulo a la reja",
         "gancho": "Gancho",
         "volea_transicion_derecha": "Volea de derecha de transición",
-        "volea_transicion_reves": "Volea de revés de transición"
+        "volea_transicion_reves": "Volea de revés de transición",
+        "volea_cortada_derecha": "Volea cortada de ataque de derecha",
+        "volea_plana_derecha": "Volea plana de ataque de derecha (chancletazo)",
+        "volea_bloqueo_derecha": "Volea de bloqueo de derecha",
+        "volea_reja_derecha": "Volea a la reja de derecha",
+        "volea_cortada_reves": "Volea cortada de ataque de revés",
+        "volea_plana_reves": "Volea plana de ataque de revés (chancletazo)",
+        "volea_bloqueo_reves": "Volea de bloqueo de revés",
+        "volea_reja_reves": "Volea a la reja de revés",
+        "remate_plano": "Remate plano (10–15 m del cristal de fondo)",
+        "remate_liftado": "Remate liftado (15 m hasta el cristal de fondo)",
+        "remate_por_tres": "Remate por tres metros",
+        "remate_por_cuatro": "Remate por cuatro metros",
+        "dejada": "Dejada",
+        "globo_alto_derecha": "Globo alto de derecha",
+        "globo_rapido_derecha": "Globo rápido de derecha",
+        "globo_alto_reves": "Globo alto de revés",
+        "globo_rapido_reves": "Globo rápido de revés"
       },
       "guidesTitle": "Golpes: tomas, pasos y posición biomecánica",
       "guidesHelp": "Lo que ve el jugador en «Pasos para ejecutar el golpe» y «Posición biomecánica», y qué tomas se le piden. Se aplica al momento, sin tocar código.",
@@ -1464,13 +1485,14 @@
       "guideDraft": "Borrador",
       "guideValidated": "Validado",
       "guideSteps": "Pasos (uno por línea)",
-      "guideStepsHint": "Formato: Título | explicación",
+      "guideStepsHint": "Formato: Título | explicación | articulaciones y músculos que se activan (opcional)",
       "guidePositions": "Posición biomecánica (una por línea)",
       "guidePositionsHint": "Formato: Fase | indicación | medida | mínimo | máximo | tema. Medidas: contact_knee_flexion, contact_elbow_angle, contact_height, contact_trunk_lean, contact_lateral. «Tema» es el identificador del artículo de la memoria que explica cómo mejorarlo (opcional).",
       "guideSave": "Guardar golpe",
       "guideCategory": "Familia",
       "guideActive": "Activo (aparece al elegir golpe)",
-      "guideInactive": "inactivo"
+      "guideInactive": "inactivo",
+      "guideObjective": "Objetivo del golpe"
     },
     "guide": {
       "steps": "Pasos para ejecutar el golpe",
@@ -1511,7 +1533,10 @@
       "strokeScore": "Nota del golpe",
       "strokeScoreBase": "Evaluación del vídeo con la metodología base de PLAYNEX.",
       "strokeScoreCoach": "Evaluación del vídeo con la metodología de tu entrenador.",
-      "strokeScoreWithPosition": "Evaluación del vídeo ({base}) con la posición biomecánica ({position}) incluida: 60 % / 40 %."
+      "strokeScoreWithPosition": "Evaluación del vídeo ({base}) con la posición biomecánica ({position}) incluida: 60 % / 40 %.",
+      "objective": "Objetivo del golpe",
+      "mechanics": "Mecánica",
+      "impactPhoto": "Momento del golpe"
     },
     "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",
@@ -1615,7 +1640,11 @@
       "includePositionHelp": "Si lo marcas, la nota del golpe de tus alumnos (y la tuya) combina la evaluación del vídeo (60 %) con la posición biomecánica (40 %). Si no, la posición se muestra pero no cuenta.",
       "saveSettings": "Guardar",
       "improve": "Cómo corregirlo",
-      "improvePh": "Cómo corregirlo, con tus palabras (opcional; si lo dejas vacío se usa la memoria base)"
+      "improvePh": "Cómo corregirlo, con tus palabras (opcional; si lo dejas vacío se usa la memoria base)",
+      "objective": "Objetivo del golpe",
+      "objectivePh": "Para qué sirve este golpe y qué tiene que conseguir",
+      "stepJoints": "Paso {n}: articulaciones y músculos",
+      "stepJointsPh": "Qué se activa en este paso (opcional)"
     },
     "memory": {
       "title": "Memoria de metodología",

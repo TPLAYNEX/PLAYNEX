@@ -75,7 +75,7 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
                             <Badge tone={o ? "success" : "neutral"}>{o ? t("custom") : t("base")}</Badge>
                           </summary>
                           <div className="mt-3 space-y-2">
-                            <CoachStrokeEditor stroke={g.stroke} steps={o?.steps ?? g.steps} positions={o?.positions ?? g.positions} />
+                            <CoachStrokeEditor stroke={g.stroke} steps={o?.steps ?? g.steps} positions={o?.positions ?? g.positions} objective={o?.objective ?? g.objective ?? ""} />
                             {o ? (
                               <form action={resetCoachStrokeGuide}>
                                 <input type="hidden" name="stroke" value={g.stroke} />

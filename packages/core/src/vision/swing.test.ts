@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
 import { findContacts } from "./strokes";
-import { positionScore, strokeScore, swingMetrics, wristPath } from "./swing";
+import { mergeTakeMetrics, positionScore, strokeScore, swingMetrics, wristPath } from "./swing";
 
 /** Golpe: la muñeca va atrás (preparación), impacta rápido en t = 1 y termina hacia delante; la cadera avanza. */
 function hit(): PoseFrame[] {
@@ -44,7 +44,14 @@ describe("movimiento del golpe", () => {
     expect(get("swing_speed").value).toBeGreaterThan(5);
     expect(get("swing_follow").value).toBeGreaterThan(0);
     expect(get("swing_transfer").value).toBeGreaterThan(0); // la cadera avanza hacia el golpe
+    expect(get("swing_chain").value === null).toBe(false);
     expect(wristPath(frames, cs[0]!).some((p) => p.t === 0)).toBe(true);
+  });
+  it("las tomas se complementan con una media", () => {
+    const m = (value: number | null, kind: "measured" | "estimated" | "not_evaluable", confidence = 1) => ({ code: "x", value, unit: "°", kind, confidence, frames: 1 });
+    expect(mergeTakeMetrics([[m(30, "measured")], [m(60, "estimated")]])[0]!.value).toBe(40); // 30·2 + 60·1 / 3
+    expect(mergeTakeMetrics([[m(null, "not_evaluable", 0)], [m(50, "estimated", 0.5)]])[0]!.value).toBe(50);
+    expect(mergeTakeMetrics([[m(30, "measured")], [m(60, "estimated")]])[0]!.note).toBe("Media de 2 tomas");
   });
   it("sin golpes: no evaluable", () => {
     expect(swingMetrics([], [], 1000, 1000).every((m) => m.kind === "not_evaluable")).toBe(true);

@@ -120,3 +120,16 @@
   terminación y transferencia del peso (media de todos los golpes) + trayectoria de la muñeca.
   Se pueden usar como medidas con rango en la metodología del entrenador.
 - **3D** empieza enderezado y visto como en el vídeo («Como en el vídeo»).
+
+## Objetivos, mecánica del golpe y tomas complementarias (diciembre 2026)
+
+- **Objetivo de cada golpe** (`vision_stroke_guides.objective`, editable también en la metodología del
+  entrenador). Nuevas variantes por objetivo: voleas cortada/plana (chancletazo)/de bloqueo/a la reja,
+  remates plano/liftado/por tres/por cuatro, globos alto/rápido y dejada (42 golpes activos).
+- **Mecánica por paso**: cada paso indica qué articulaciones y músculos se activan, en orden.
+- **Metodología v2**: sin «Biomecánica y equilibrio»; área «Mecánica del golpe» con cadena cinética
+  (`swing_chain`: cadera → tronco → codo → muñeca), preparación, transferencia y terminación.
+- **Tomas complementarias**: una sola evaluación por golpe con la media de las tomas (`mergeTakeMetrics`).
+- **Foto del momento del golpe** (bucket privado `vision-frames`) en lugar del muñeco 3D. Se quitó la
+  «Evaluación general del vídeo» y el texto «Evaluación del vídeo con la metodología base».
+- «¿Qué quieres aprender hoy?» busca también en los objetivos y la mecánica de cada golpe.

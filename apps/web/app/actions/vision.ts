@@ -77,6 +77,12 @@ export type AnalysisPayload = {
   };
   /** Esqueleto 3D (metros) en el momento del impacto: 33 puntos [x, y, z, visibilidad]. */
   pose3d: number[][] | null;
+  /** Foto del momento del golpe (ya subida por el navegador a «vision-frames/<usuario>/<vídeo>.jpg»). */
+  impactFramePath: string | null;
+  /** Medidas de todas las tomas juntas (media): con ellas se hace la única evaluación del golpe. */
+  evaluationMetrics:
+    | { code: string; value: number | null; unit: string; kind: "measured" | "estimated" | "not_evaluable"; confidence: number; frames: number; note?: string }[]
+    | null;
   /** Análisis segundo a segundo de todo el vídeo. */
   timeline: { s: number; visible: number; hits: number; knee: number | null }[] | null;
   /** Golpes encontrados en el vídeo. */
@@ -157,6 +163,8 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
         ? p.timeline.map((x) => ({ s: Number(x.s) || 0, visible: Number(x.visible) || 0, hits: Number(x.hits) || 0, knee: x.knee === null ? null : Number(x.knee) }))
         : null,
       hits: Number.isInteger(p.hits) && p.hits! >= 0 ? p.hits : null,
+      impact_frame_path:
+        p.impactFramePath && p.impactFramePath === `${user.id}/${p.video.videoId}.jpg` ? p.impactFramePath : null,
       contact_t: p.contactT !== null && Number.isFinite(p.contactT) && p.contactT >= 0 ? Math.round(p.contactT * 100) / 100 : null,
     })
     .select("id")
@@ -176,9 +184,14 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
   }));
   await supabase.from("vision_metrics").insert(metrics);
 
-  // Evaluación con la versión vigente de la metodología
+  // Una sola evaluación por golpe: en la toma principal, con las medidas de todas las tomas juntas
+  if (!p.video.primary) {
+    refresh();
+    return { id: analysis.id };
+  }
+  const source = Array.isArray(p.evaluationMetrics) && p.evaluationMetrics.length ? p.evaluationMetrics.slice(0, 80) : p.metrics;
   const ev = evaluate(
-    p.metrics.map((m) => ({ ...m, value: m.kind === "not_evaluable" ? null : m.value })),
+    source.map((m) => ({ ...m, value: m.kind === "not_evaluable" ? null : m.value })),
     config,
   );
   const { data: evaluation } = await supabase
@@ -425,7 +438,7 @@ export async function saveStrokeGuide(_prev: FormState, formData: FormData): Pro
     name: raw.name,
     requiredView: raw.requiredView,
     optionalViews: formData.getAll("optionalViews").map(String).filter((v) => v !== raw.requiredView),
-    steps: parseLines(String(raw.steps ?? "")).map(([title = "", ...rest]) => ({ title, detail: rest.join(" | ") })),
+    steps: parseLines(String(raw.steps ?? "")).map(([title = "", detail = "", joints]) => ({ title, detail, ...(joints ? { joints } : {}) })),
     positions: parseLines(String(raw.positions ?? "")).map(([phase = "", cue = "", metric, min, max, topic]) => ({
       phase,
       cue,
@@ -434,6 +447,7 @@ export async function saveStrokeGuide(_prev: FormState, formData: FormData): Pro
       max: num(max),
       topic: topic || undefined,
     })),
+    objective: String(raw.objective ?? "").trim() || undefined,
     status: raw.status === "validated" ? "validated" : "draft",
   });
   if (!parsed.success) return { fields: fieldsWithErrors(parsed.error), values: keepValues(raw) };
@@ -447,6 +461,7 @@ export async function saveStrokeGuide(_prev: FormState, formData: FormData): Pro
       steps: g.steps,
       positions: g.positions,
       status: g.status,
+      objective: g.objective ?? null,
       category: g.category,
       active: g.active,
       updated_by: user.id,
@@ -669,12 +684,17 @@ export async function saveCoachStrokeGuide(_prev: FormState, formData: FormData)
       return null;
     }
   };
-  const parsed = coachStrokeGuideSchema.safeParse({ stroke: formData.get("stroke"), steps: json("steps"), positions: json("positions") });
+  const parsed = coachStrokeGuideSchema.safeParse({
+    stroke: formData.get("stroke"),
+    objective: String(formData.get("objective") ?? "").trim() || undefined,
+    steps: json("steps"),
+    positions: json("positions"),
+  });
   if (!parsed.success) return { fields: fieldsWithErrors(parsed.error) };
   const g = parsed.data;
   const { error } = await supabase
     .from("vision_coach_stroke_guides")
-    .upsert({ coach_id: user.id, stroke: g.stroke, steps: g.steps, positions: g.positions }, { onConflict: "coach_id,stroke" });
+    .upsert({ coach_id: user.id, stroke: g.stroke, steps: g.steps, positions: g.positions, objective: g.objective ?? null }, { onConflict: "coach_id,stroke" });
   if (error) return { error: error.code === "42501" ? "forbidden" : "generic" };
   refresh();
   return { success: "saved" };

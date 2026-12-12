@@ -2,8 +2,8 @@
 begin;
 select plan(16);
 
-select is((select count(*)::int from public.vision_stroke_guides where active), 30, '30 golpes activos');
-select is((select count(*)::int from public.vision_stroke_guides where active and category = 'attack'), 4, '4 golpes de ataque');
+select is((select count(*)::int from public.vision_stroke_guides where active), 42, '42 golpes activos');
+select is((select count(*)::int from public.vision_stroke_guides where active and category = 'attack'), 14, '14 golpes de ataque');
 select ok(not (select active from public.vision_stroke_guides where stroke = 'resto'), 'el resto antiguo queda inactivo');
 select ok((select count(*) from public.vision_knowledge where category = 'general') >= 5, 'la memoria tiene metodología general');
 select ok(exists (select 1 from public.vision_knowledge where metric = 'contact_knee_flexion' and stroke_category = 'defense'), 'hay explicación de cómo mejorar por medida y familia');

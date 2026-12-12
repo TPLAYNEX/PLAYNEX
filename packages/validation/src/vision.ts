@@ -73,12 +73,16 @@ export const exerciseSchema = z
 
 /** Golpes de la metodología (ataque, defensa, transición) más los de la primera versión. */
 export const STROKES = [
-  "volea_derecha", "volea_reves", "remate", "vibora",
+  "volea_cortada_derecha", "volea_cortada_reves", "volea_plana_derecha", "volea_plana_reves",
+  "volea_bloqueo_derecha", "volea_bloqueo_reves", "volea_reja_derecha", "volea_reja_reves",
+  "remate_plano", "remate_liftado", "remate_por_tres", "remate_por_cuatro", "vibora", "dejada",
   "derecha_plana", "derecha_liftada", "reves_plano", "reves_liftado", "salida_pared_derecha", "salida_pared_reves",
   "doble_pared_abierta_derecha", "doble_pared_abierta_reves", "doble_pared_cerrada_derecha", "doble_pared_cerrada_reves",
-  "pared_lateral_derecha", "pared_lateral_reves", "globo_derecha", "globo_reves",
+  "pared_lateral_derecha", "pared_lateral_reves", "globo_alto_derecha", "globo_alto_reves", "globo_rapido_derecha", "globo_rapido_reves",
   "saque", "chiquita_derecha", "chiquita_pared_derecha", "chiquita_reves", "chiquita_pared_reves",
   "bajada_pared_derecha", "bajada_pared_reves", "rulo", "bandeja", "gancho", "volea_transicion_derecha", "volea_transicion_reves",
+  // Golpes de versiones anteriores (siguen en análisis antiguos)
+  "volea_derecha", "volea_reves", "remate", "globo_derecha", "globo_reves",
   "derecha", "reves", "globo", "salida_pared", "bajada_pared", "resto",
 ] as const;
 
@@ -91,7 +95,7 @@ export const strokeGuideSchema = z
     name: z.string().trim().min(2).max(80),
     requiredView: z.enum(VIEWS),
     optionalViews: z.array(z.enum(VIEWS)).max(3),
-    steps: z.array(z.object({ title: z.string().trim().min(2).max(80), detail: z.string().trim().max(400) })).min(1).max(15),
+    steps: z.array(z.object({ title: z.string().trim().min(2).max(80), detail: z.string().trim().max(400), joints: z.string().trim().max(400).optional() })).min(1).max(15),
     positions: z
       .array(
         z.object({
@@ -106,6 +110,7 @@ export const strokeGuideSchema = z
       .min(1)
       .max(20),
     status: z.enum(["draft", "validated"]),
+    objective: z.string().trim().max(1500).optional(),
     category: z.enum(["attack", "defense", "transition", "other"]),
     active: z.boolean(),
   })
@@ -135,7 +140,8 @@ export const playerMethodologySchema = z.object({
 /** Metodología personalizada de un golpe del entrenador (pasos y posición biomecánica). */
 export const coachStrokeGuideSchema = z.object({
   stroke: z.enum(STROKES),
-  steps: z.array(z.object({ title: z.string().trim().min(2).max(80), detail: z.string().trim().max(400) })).min(1).max(15),
+  objective: z.string().trim().max(1500).optional(),
+  steps: z.array(z.object({ title: z.string().trim().min(2).max(80), detail: z.string().trim().max(400), joints: z.string().trim().max(400).optional() })).min(1).max(15),
   positions: z
     .array(
       z.object({

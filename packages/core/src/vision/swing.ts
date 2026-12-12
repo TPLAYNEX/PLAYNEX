@@ -20,7 +20,7 @@ function around(frames: PoseFrame[], c: Contact, w: number) {
   return frames.filter((f) => f.lm && Math.abs(f.t - c.t) <= Math.max(BEFORE, AFTER) && f.t >= c.t - BEFORE && f.t <= c.t + AFTER && (f.lm[w]?.v ?? 0) >= MIN_VIS) as Full[];
 }
 
-export type SwingPhase = { preparation: number | null; speed: number; amplitude: number; follow: number; transfer: number | null };
+export type SwingPhase = { preparation: number | null; speed: number; amplitude: number; follow: number; transfer: number | null; chain: number | null };
 
 /** Fases de un golpe. */
 export function swingOf(frames: PoseFrame[], c: Contact, width: number, height: number): SwingPhase | null {
@@ -51,12 +51,52 @@ export function swingOf(frames: PoseFrame[], c: Contact, width: number, height: 
   const dir = far ? Math.sign(hit.x - P(far, w).x) || 1 : 1;
   const transfer = first && first !== at ? ((hipAt(at).x - hipAt(first).x) * dir) / torso : null;
   return {
+    chain: chainOf(frames, c, width, height),
     preparation: far && far !== at ? round(c.t - far.t, 2) : null,
     speed: c.peakSpeed,
     amplitude: round(path(win), 2),
     follow: round(path(after), 2),
     transfer: transfer === null ? null : round(transfer, 2),
   };
+}
+
+/**
+ * Cadena cinética: en un buen golpe se activan las articulaciones de dentro afuera y en orden
+ * (cadera → tronco/hombros → codo → muñeca). Se mira cuándo alcanza su velocidad máxima cada una
+ * en el segundo anterior al impacto y qué parte de las 3 parejas va en orden. 0–100 %.
+ */
+export function chainOf(frames: PoseFrame[], c: Contact, width: number, height: number): number | null {
+  const s = c.arm === "left" ? LM.lShoulder : LM.rShoulder;
+  const e = c.arm === "left" ? LM.lElbow : LM.rElbow;
+  const w = c.arm === "left" ? LM.lWrist : LM.rWrist;
+  const win = frames.filter((f) => f.lm && f.t >= c.t - 0.8 && f.t <= c.t + 0.05) as Full[];
+  if (win.length < 3) return null;
+  const P = (f: Full, i: number): Point => ({ x: f.lm[i]!.x * width, y: f.lm[i]!.y * height });
+  const joints: ((f: Full) => Point)[] = [
+    (f) => mid(P(f, LM.lHip), P(f, LM.rHip)),
+    (f) => mid(P(f, LM.lShoulder), P(f, LM.rShoulder)),
+    (f) => P(f, e),
+    (f) => P(f, w),
+  ];
+  const visible = (f: Full) => [LM.lHip, LM.rHip, LM.lShoulder, LM.rShoulder, s, e, w].every((i) => (f.lm[i]?.v ?? 0) >= MIN_VIS);
+  const ok = win.filter(visible);
+  if (ok.length < 3) return null;
+  const peaks = joints.map((J) => {
+    let best = -1;
+    let bestT = c.t;
+    for (let k = 1; k < ok.length; k++) {
+      const dt = ok[k]!.t - ok[k - 1]!.t;
+      if (dt <= 0) continue;
+      const v = dist(J(ok[k]!), J(ok[k - 1]!)) / dt;
+      if (v > best) {
+        best = v;
+        bestT = ok[k]!.t;
+      }
+    }
+    return bestT;
+  });
+  const inOrder = [0, 1, 2].filter((i) => peaks[i]! <= peaks[i + 1]!).length;
+  return round((inOrder / 3) * 100, 0);
 }
 
 /** Medidas del movimiento del golpe: media de todos los golpes del vídeo. */
@@ -77,6 +117,7 @@ export function swingMetrics(frames: PoseFrame[], contacts: Contact[], width: nu
     m("swing_amplitude", "×", phases.map((p) => p.amplitude)),
     m("swing_follow", "×", phases.map((p) => p.follow)),
     m("swing_transfer", "×", phases.map((p) => p.transfer)),
+    m("swing_chain", "%", phases.map((p) => p.chain)),
   ];
 }
 
@@ -106,4 +147,28 @@ export function strokeScore(base: number | null, position: number | null, includ
   if (!includePosition || position === null) return base;
   if (base === null) return position;
   return round(base * (1 - POSITION_SHARE) + position * POSITION_SHARE, 2);
+}
+
+/**
+ * Las tomas de espaldas y de frente COMPLEMENTAN a la de lado: para cada medida se hace la media
+ * de las tomas que la tienen (las medidas pesan el doble que las estimadas, y cada una según su
+ * fiabilidad). Lo que solo se ve desde un ángulo sale de ese ángulo.
+ */
+export function mergeTakeMetrics(takes: Metric[][]): Metric[] {
+  const codes = [...new Set(takes.flat().map((m) => m.code))];
+  return codes.map((code) => {
+    const all = takes.map((ms) => ms.find((m) => m.code === code)).filter((m): m is Metric => Boolean(m));
+    const valid = all.filter((m) => m.value !== null && m.kind !== "not_evaluable");
+    if (!valid.length) return all[0]!;
+    const w = (m: Metric) => (m.kind === "measured" ? 2 : 1) * Math.max(0.05, m.confidence);
+    const ws = valid.reduce((a, m) => a + w(m), 0);
+    return {
+      ...valid[0]!,
+      value: round(valid.reduce((a, m) => a + m.value! * w(m), 0) / ws, 2),
+      kind: valid.some((m) => m.kind === "measured") ? "measured" : "estimated",
+      confidence: round(Math.max(...valid.map((m) => m.confidence)), 3),
+      frames: valid.reduce((a, m) => a + m.frames, 0),
+      note: valid.length > 1 ? `Media de ${valid.length} tomas` : valid[0]!.note,
+    };
+  });
 }

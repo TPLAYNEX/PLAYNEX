@@ -18,6 +18,7 @@ import {
   detectStroke,
   findContacts,
   levelFrames,
+  mergeTakeMetrics,
   levelFromLine,
   qualityReport,
   swingMetrics,
@@ -71,12 +72,44 @@ type TakeResult = {
   contact: Contact | null;
   detection: StrokeDetection;
   pose3d: number[][] | null;
+  /** Foto del momento del golpe (fotograma del impacto con el esqueleto encima). */
+  impactJpeg: Blob | null;
   timeline: SecondSummary[];
   corners: { x: number; y: number }[];
   duration: number;
   width: number;
   height: number;
 };
+
+/**
+ * Foto del momento del golpe: el fotograma del vídeo con el esqueleto encima, enderezada igual que
+ * el análisis (máx. 720 px de ancho, JPEG).
+ */
+async function snapshot(v: HTMLVideoElement, lm: { x: number; y: number; v: number }[] | null): Promise<Blob | null> {
+  const scale = Math.min(1, 720 / (v.videoWidth || 720));
+  const w = Math.round((v.videoWidth || 720) * scale);
+  const h = Math.round((v.videoHeight || 405) * scale);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.drawImage(v, 0, 0, w, h);
+  if (lm) {
+    ctx.lineWidth = Math.max(2, w / 200);
+    ctx.strokeStyle = "#2bd4c4";
+    for (const [a, b] of BONES) {
+      const p = lm[a];
+      const q = lm[b];
+      if (!p || !q || p.v < 0.5 || q.v < 0.5) continue;
+      ctx.beginPath();
+      ctx.moveTo(p.x * w, p.y * h);
+      ctx.lineTo(q.x * w, q.y * h);
+      ctx.stroke();
+    }
+  }
+  return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/jpeg", 0.82));
+}
 
 type TakeHandle = { analyze: (onProgress: (p: number) => void) => Promise<TakeResult | null> };
 
@@ -262,9 +295,11 @@ function Take({
           // Movimiento del golpe: preparación, velocidad, amplitud, terminación y transferencia del peso
           ...swingMetrics(frames, contacts, width, height),
         ];
+        let impactJpeg: Blob | null = null;
         if (contact) {
           await seek(v, contact.t);
           draw(frames[contact.index]?.lm ?? null);
+          impactJpeg = await snapshot(v, frames[contact.index]?.lm ?? null);
         }
         onProgress(100);
         return {
@@ -277,6 +312,7 @@ function Take({
           contact,
           detection: detectStroke(frames, { width, height, calibration }),
           pose3d: contact ? (world[contact.index] ?? null) : null,
+          impactJpeg,
           timeline: timeline(frames, contacts, width, height),
           corners: levelCorners,
           duration,
@@ -437,6 +473,8 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
     setError(null);
     const takeGroup = crypto.randomUUID();
     const ordered = [main, ...results.filter((r) => r !== main)];
+    // Las tomas de espaldas y de frente complementan a la de lado: una sola evaluación con la media
+    const combined = mergeTakeMetrics(results.map((r) => r.metrics));
     let mainId: string | null = null;
     for (const r of ordered) {
       const videoId = crypto.randomUUID();
@@ -455,7 +493,15 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         }
       }
       const primary = r === main;
+      let impactFramePath: string | null = null;
+      if (primary && r.impactJpeg) {
+        const path = `${userId}/${videoId}.jpg`;
+        const { error: fErr } = await createClient().storage.from("vision-frames").upload(path, r.impactJpeg, { contentType: "image/jpeg" });
+        if (!fErr) impactFramePath = path;
+      }
       const res = await saveAnalysis({
+        impactFramePath,
+        evaluationMetrics: primary ? combined : null,
         video: {
           kind: "training",
           cameraView: r.view,
@@ -474,7 +520,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
           primary,
           inGlobal,
         },
-        pose3d: r.pose3d,
+        pose3d: null,
         contactT: r.contact?.t ?? null,
         timeline: r.timeline,
         hits: r.contacts.length,
