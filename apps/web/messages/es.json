@@ -14,7 +14,9 @@
     "vision": "Vision",
     "bookings": "Reservas",
     "play": "Jugar",
-    "competitions": "Competición"
+    "competitions": "Competición",
+    "registerClub": "Registrar mi club",
+    "notifications": "Avisos"
   },
   "Footer": {
     "privacy": "Privacidad",
@@ -98,7 +100,8 @@
     "myMatches": "Mis partidos",
     "myPlayerCard": "Mi ficha de jugador",
     "suspended": "Tu cuenta está suspendida y no puedes reservar, jugar partidos ni inscribirte en torneos.",
-    "myCompetitions": "Mis competiciones"
+    "myCompetitions": "Mis competiciones",
+    "myTasks": "Mis tareas"
   },
   "Profile": {
     "displayName": "Nombre público",
@@ -169,9 +172,9 @@
     "city": "Ciudad",
     "email": "Email de contacto del club",
     "phone": "Teléfono",
-    "billingTitle": "Datos fiscales (opcional, necesarios para cobrar más adelante)",
-    "legalName": "Razón social",
-    "taxId": "NIF / CIF",
+    "billingTitle": "Datos fiscales (opcional por ahora)",
+    "legalName": "Razón social (opcional)",
+    "taxId": "NIF / CIF (opcional)",
     "reviewNote": "Al enviar, tu club queda pendiente de verificación. Tú serás su propietario en PLAYNEX.",
     "submit": "Registrar club",
     "submitting": "Registrando…",
@@ -351,7 +354,9 @@
       "secondEntryFee": "Revisa este dato.",
       "minTeams": "Revisa este dato.",
       "province": "Revisa este dato.",
-      "region": "Revisa este dato."
+      "region": "Revisa este dato.",
+      "assignee": "Elige a quién va la tarea (miembro del club o alumno vinculado).",
+      "kind": "Elige si es técnica o táctica."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -409,7 +414,8 @@
       "court_unavailable": "Esa pista no es de este club.",
       "forbidden": "No tienes permiso para esto.",
       "not_enough_teams": "Hacen falta al menos 2 parejas.",
-      "groups_unfinished": "Faltan resultados de la fase de grupos."
+      "groups_unfinished": "Faltan resultados de la fase de grupos.",
+      "slots_required": "Marca al menos un tramo horario en el que podáis jugar."
     },
     "americano": {
       "americano_closed": "El americano ya ha empezado.",
@@ -436,7 +442,8 @@
     },
     "vision_not_a_coach": "Esa cuenta no es de entrenador ni de club.",
     "vision_coach_not_found": "No hay ninguna cuenta de PLAYNEX con ese email.",
-    "vision_player_not_found": "No hay ninguna cuenta de PLAYNEX con ese email."
+    "vision_player_not_found": "No hay ninguna cuenta de PLAYNEX con ese email.",
+    "notPublished": "Publica el torneo antes de avisar."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -455,7 +462,10 @@
     "scheduled": "Horarios repartidos.",
     "roundsGenerated": "Rondas generadas. ¡A jugar!",
     "reportSent": "Aviso enviado. Gracias: lo revisaremos lo antes posible.",
-    "vision_invited": "Invitación enviada. El jugador la verá en su página de Vision."
+    "vision_invited": "Invitación enviada. El jugador la verá en su página de Vision.",
+    "taskSent": "Tarea enviada. La persona la verá en «Mis tareas» y en sus avisos.",
+    "notified": "Aviso enviado dentro de PLAYNEX.",
+    "notifiedNone": "No hay nadie nuevo a quien avisar (cada persona recibe el aviso de un torneo una sola vez)."
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -493,9 +503,10 @@
       "courts": "Pistas",
       "prices": "Precios",
       "settings": "Reservas",
-      "team": "Equipo",
+      "team": "Miembros",
       "agenda": "Agenda",
-      "tournaments": "Torneos"
+      "tournaments": "Torneos",
+      "tasks": "Equipo"
     },
     "summary": {
       "created": "Club registrado. Configúralo mientras lo verificamos: cuando esté listo, aparecerá para los jugadores.",
@@ -605,16 +616,15 @@
       "subtitle": "Cómo podrán reservar los jugadores cuando se activen las reservas.",
       "durations": "Duraciones que se pueden reservar",
       "minutes": "{n} min",
-      "step": "Las reservas empiezan cada",
-      "stepHint": "Con 30 min: 09:00, 09:30, 10:00…",
-      "maxAdvance": "Antelación máxima (días)",
+      "maxAdvance": "Antelación máxima (días, opcional)",
       "minAdvance": "Antelación mínima (minutos)",
       "minAdvanceHint": "0 = se puede reservar hasta el último momento.",
       "freeCancel": "Cancelación gratuita hasta (horas antes)",
       "freeCancelHint": "Antes de ese plazo se devuelve el 100 %.",
       "lateRefund": "Devolución si cancela más tarde (%)",
       "lateRefundHint": "0 = no se devuelve nada.",
-      "save": "Guardar ajustes"
+      "save": "Guardar ajustes",
+      "maxAdvanceHint": "Vacío = sin límite."
     },
     "team": {
       "title": "Equipo ({count})",
@@ -933,7 +943,9 @@
     "register": {
       "partnerEmail": "Email de tu pareja",
       "partnerHint": "Tu pareja necesita una cuenta en PLAYNEX con su nivel calculado.",
-      "submit": "Inscribirnos"
+      "submit": "Inscribirnos",
+      "slots": "¿En qué horarios podéis jugar?",
+      "slotsHint": "Marca todos los tramos que os vengan bien."
     },
     "result": {
       "games": "Set {set}, juegos de la pareja {team}",
@@ -1096,9 +1108,8 @@
     "editProfile": "Mi perfil Vision",
     "completeProfile": "Completar mi perfil",
     "newAnalysis": "Nuevo análisis",
-    "honesty": "Vision solo te enseña lo que de verdad puede medir en tu vídeo, e indica si cada dato está medido, estimado o no se puede evaluar. Las puntuaciones son orientativas mientras la metodología se valida con jugadores reales.",
+    "honesty": "Vision solo te enseña lo que de verdad puede medir en tu vídeo, e indica si cada dato está medido, estimado o no se puede evaluar.",
     "lastEvaluation": "Última evaluación",
-    "confidence": "Fiabilidad {n} %",
     "notEvaluable": "No evaluable",
     "viewReport": "Ver informe",
     "noEvaluations": "Todavía no tienes análisis. Graba unos minutos de entrenamiento para empezar.",
@@ -1209,7 +1220,7 @@
         "other": "Cualquier ángulo en el que se vea al jugador entero. Algunas medidas no se podrán calcular."
       },
       "detectedTitle": "Golpe detectado",
-      "detected": "Parece {stroke} (estimación, fiabilidad {n} %). Compruébalo y corrígelo si no es correcto.",
+      "detected": "Parece {stroke}. Es una estimación: compruébalo y corrígelo si no es correcto.",
       "detectFail": {
         "no_swing": "No se ha encontrado ningún golpe en el vídeo. Elige tú el golpe.",
         "side_unknown": "Desde esta toma no se distingue si es de derecha o de revés. Elige tú el golpe.",
@@ -1328,24 +1339,17 @@
       "lowQuality": "Avisos sobre el vídeo: no impiden el análisis, pero algunas medidas pueden ser menos precisas.",
       "overall": "Evaluación general",
       "methodology": "Metodología: {name} (v{v})",
-      "confidence": "Fiabilidad {n} %",
       "indicatorsCount": "{n} de {total} indicadores evaluados",
       "strengths": "Puntos fuertes",
       "issues": "Lo que más conviene trabajar",
       "none": "Nada destacable con este vídeo.",
-      "disclaimer": "Puntuaciones orientativas: la escala aún no está validada científicamente.",
       "evidence": "Datos en los que se basa",
       "metric": "Medida",
       "value": "Valor",
       "type": "Tipo",
-      "confidenceShort": "Fiab.",
-      "tech": "Modelo {model} {mv} · algoritmo {av}",
       "video": "Vídeo",
       "delete": "Borrar este análisis y su vídeo",
-      "notEvaluable": "No evaluable",
-      "evidenceHelp": "Pulsa + en cada dato para ver qué significa.",
-      "reliabilityExplain": "Fiabilidad {n} %: depende de cuántos fotogramas tienen al jugador bien visible y de lo nítidos que son.",
-      "weightReduced": "Como es una estimación con fiabilidad baja (menos del 40 %), este dato cuenta solo un {n} % en la evaluación."
+      "notEvaluable": "No evaluable"
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -1511,7 +1515,7 @@
       "validated": "Rangos revisados por el equipo técnico de PLAYNEX.",
       "sourceUser": "Golpe elegido por ti",
       "sourceCorrected": "Golpe corregido por ti",
-      "sourceDetected": "Golpe detectado automáticamente (estimación, fiabilidad {n} %)",
+      "sourceDetected": "Golpe detectado automáticamente (estimación)",
       "skeleton3d": "Tu posición en 3D en el impacto (arrastra para girar; brazo que golpea en blanco)",
       "viewFront": "De frente",
       "viewSide": "De lado",
@@ -1536,7 +1540,8 @@
       "strokeScoreWithPosition": "Evaluación del vídeo ({base}) con la posición biomecánica ({position}) incluida: 60 % / 40 %.",
       "objective": "Objetivo del golpe",
       "mechanics": "Mecánica",
-      "impactPhoto": "Momento del golpe"
+      "impactPhoto": "Momento del golpe",
+      "noPhoto": "Este análisis no tiene foto del momento del golpe (se hizo con una versión anterior)."
     },
     "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",
@@ -1693,7 +1698,8 @@
       "coach": "Cuenta de entrenador o club: análisis ilimitados y posición biomecánica.",
       "proActive": "Plan Pro: análisis ilimitados.",
       "freeStatus": "Plan gratuito: has analizado {used} de {n} golpes. El plan Pro es ilimitado."
-    }
+    },
+    "tutorials": "Tutoriales"
   },
   "Competitions": {
     "title": "Competición",
@@ -1738,5 +1744,86 @@
     "noneOrganized": "No organizas ninguna competición. Se crean desde el panel de tu club.",
     "noneEntered": "Todavía no te has inscrito en ninguna.",
     "findOne": "Ver competiciones"
+  },
+  "Team": {
+    "title": "Equipo",
+    "subtitle": "Envía tareas técnicas o tácticas a los miembros del club o a tus alumnos vinculados en Vision.",
+    "assignee": "Para",
+    "choose": "Elige una persona",
+    "member": "miembro del club",
+    "student": "alumno",
+    "kind": "Tipo de tarea",
+    "technical": "Técnica",
+    "tactical": "Táctica",
+    "taskTitle": "Tarea",
+    "titlePlaceholder": "Ej.: 30 bandejas cruzadas al cristal lateral",
+    "taskBody": "Explicación (opcional)",
+    "dueOn": "Para cuándo (opcional)",
+    "send": "Enviar tarea",
+    "sent": "Tareas enviadas",
+    "noTasks": "Todavía no se ha enviado ninguna tarea.",
+    "noRecipients": "Aún no hay a quién enviar tareas: añade miembros al club o invita alumnos desde el área entrenador de Vision.",
+    "onlyCoaches": "Solo el entrenador, el propietario o el gestor del club pueden enviar tareas.",
+    "onlyCoachesPlatform": "Para enviar tareas tienes que ser entrenador, propietario o gestor de este club.",
+    "someone": "Alguien",
+    "due": "para el {date}",
+    "pending": "Pendiente",
+    "done": "Hecha",
+    "delete": "Borrar",
+    "myTitle": "Mis tareas",
+    "mySubtitle": "Lo que te ha mandado tu entrenador para trabajar.",
+    "myEmpty": "No tienes tareas.",
+    "markDone": "Marcar como hecha",
+    "markPending": "Volver a pendiente"
+  },
+  "TournamentAdmin": {
+    "title": "Administración del torneo",
+    "imageTitle": "Imagen del torneo (opcional)",
+    "imageHelp": "JPG, PNG o WebP de hasta 3 MB. Se ve en la página del torneo.",
+    "uploadImage": "Subir imagen",
+    "changeImage": "Cambiar imagen",
+    "removeImage": "Quitar imagen",
+    "uploading": "Subiendo…",
+    "imageSaved": "Imagen guardada.",
+    "imageError": "No se pudo guardar la imagen. Inténtalo de nuevo.",
+    "imageTooBig": "La imagen pesa más de 3 MB.",
+    "notifyTitle": "Avisar a jugadores",
+    "notifyClub": "Avisar a socios y jugadores del club",
+    "notifyNearby": "Avisar a jugadores a menos de 100 km",
+    "notifyHelp": "El aviso llega dentro de PLAYNEX (campana de avisos), no por correo. «A menos de 100 km» son los jugadores que han pagado reservas en clubes a esa distancia de tu sede (hace falta que las sedes tengan su ubicación).",
+    "notifyNeedsPublished": "Publica el torneo para poder avisar.",
+    "slotsTitle": "Tramos horarios",
+    "slotsHelp": "Las parejas eligen al apuntarse en qué tramos pueden jugar. Así puedes cuadrar los horarios.",
+    "date": "Día",
+    "from": "Desde",
+    "to": "Hasta",
+    "label": "Nombre (opcional)",
+    "labelPlaceholder": "Ej.: Viernes tarde",
+    "addSlot": "Añadir tramo",
+    "delete": "Quitar",
+    "canPlay": "Puede jugar"
+  },
+  "Notifications": {
+    "title": "Avisos",
+    "markRead": "Marcar todo como leído",
+    "task": "Tarea del entrenador",
+    "tournament": "Torneo",
+    "new": "nuevo",
+    "empty": "No tienes avisos."
+  },
+  "Tutorials": {
+    "title": "Tutoriales",
+    "subtitle": "Tus vídeos de referencia para cada golpe. Si eres entrenador, tus alumnos vinculados también los ven.",
+    "paidOnly": "Los tutoriales son para perfiles de pago (Pro, entrenadores y clubes). Pide al equipo PLAYNEX que active tu plan.",
+    "count": "{n, plural, =0 {sin vídeos} one {1 vídeo} other {# vídeos}}",
+    "videoTitle": "Título del vídeo",
+    "upload": "Subir vídeo",
+    "uploading": "Subiendo… no cierres la página.",
+    "saved": "Vídeo guardado.",
+    "error": "No se pudo subir el vídeo. Inténtalo de nuevo.",
+    "tooBig": "El vídeo pesa más de 200 MB.",
+    "noTitle": "Escribe primero un título.",
+    "delete": "Borrar",
+    "fromCoach": "de tu entrenador"
   }
 }

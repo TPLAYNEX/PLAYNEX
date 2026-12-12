@@ -50,6 +50,12 @@ describe("evaluación global", () => {
     expect(g.overall).toBe(6.4); // (8 + 6 + 4·0,5) / 2,5
     expect(g.areas[0]!.score).toBe(7);
   });
+  it("no muestra el área retirada «Desplazamientos»", () => {
+    const g = globalEvaluation([
+      { stroke: "vibora", overall: 6, confidence: 1, areas: [{ code: "tecnica", name: "Técnica", score: 6 }, { code: "desplazamientos", name: "Desplazamientos", score: 3 }] },
+    ]);
+    expect(g.areas.map((a) => a.code)).toEqual(["tecnica"]);
+  });
   it("vacío", () => {
     expect(globalEvaluation([]).overall).toBeNull();
   });

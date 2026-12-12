@@ -105,6 +105,7 @@ const KNOWN = [
 
 export function tournamentErrorKey(message: string | undefined): string {
   if (message?.includes("account_suspended")) return "accountSuspended";
+  if (message?.includes("slots_required")) return "tournament.slots_required";
   const hit = KNOWN.find((k) => message?.includes(k));
   return hit ? `tournament.${hit}` : "generic";
 }
@@ -137,4 +138,16 @@ export function categoryLineValues(
     fee: c.entry_fee_cents ? t("perPlayer", { fee: money(c.entry_fee_cents) }) : t("free"),
     second: c.second_entry_fee_cents !== null && c.entry_fee_cents ? t("secondFee", { fee: money(c.second_entry_fee_cents) }) : "",
   };
+}
+
+export type Slot = { id: string; label: string | null; starts_at: string; ends_at: string };
+
+/** Texto de cada tramo horario en la hora del club: «sáb 26 dic · 17:00–21:00 · Tarde». */
+export function slotText(slots: Slot[], locale: string, timeZone: string): { id: string; text: string }[] {
+  const day = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone });
+  const hour = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  return slots.map((s) => ({
+    id: s.id,
+    text: `${day.format(new Date(s.starts_at))} · ${hour.format(new Date(s.starts_at))}–${hour.format(new Date(s.ends_at))}${s.label ? ` · ${s.label}` : ""}`,
+  }));
 }

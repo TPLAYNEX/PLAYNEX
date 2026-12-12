@@ -138,6 +138,9 @@ export default async function AccountPage({ params, searchParams }: Props) {
           <Link href="/account/competitions" className={buttonClass.secondary}>
             {t("myCompetitions")}
           </Link>
+          <Link href="/account/tasks" className={buttonClass.secondary}>
+            {t("myTasks")}
+          </Link>
           <Link href={{ pathname: "/matches", query: { tab: "mine" } }} className={buttonClass.secondary}>
             {t("myMatches")}
           </Link>

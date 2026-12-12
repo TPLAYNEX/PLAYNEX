@@ -1,3 +1,4 @@
+import { RETIRED_AREAS } from "@playnex/core";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -50,6 +51,11 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
           <Link href="/vision/learn" className={buttonClass.secondary} data-testid="vision-learn-link">
             {t("learnToday")}
           </Link>
+          {account?.unlimited ? (
+            <Link href="/vision/tutorials" className={buttonClass.secondary} data-testid="vision-tutorials-link">
+              {t("tutorials")}
+            </Link>
+          ) : null}
           {coach ? (
             <Link href="/vision/coach" className={buttonClass.secondary} data-testid="vision-coach-area">
               {t("coachArea")}
@@ -108,9 +114,9 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
           {last ? (
             <>
               <p className="mt-2 text-5xl font-black text-petrol">{last.overall !== null ? nf.format(Number(last.overall)) : "—"}<span className="text-lg text-muted"> /10</span></p>
-              <p className="text-xs text-muted">{t("confidence", { n: Math.round(Number(last.confidence) * 100) })} · {df.format(new Date(last.created_at))}</p>
+              <p className="text-xs text-muted">{df.format(new Date(last.created_at))}</p>
               <ul className="mt-3 space-y-1 text-sm">
-                {last.areas.map((a) => (
+                {last.areas.filter((a) => !RETIRED_AREAS.includes(a.code)).map((a) => (
                   <li key={a.code} className="flex justify-between">
                     <span>{a.name}</span>
                     <span className="font-bold">{a.score !== null ? nf.format(Number(a.score)) : t("notEvaluable")}</span>

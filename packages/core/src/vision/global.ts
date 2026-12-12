@@ -13,6 +13,9 @@ export type GlobalInput = {
   areas: Pick<AreaResult, "code" | "name" | "score">[];
 };
 
+/** Áreas que ya no se evalúan. */
+export const RETIRED_AREAS: readonly string[] = ["desplazamientos"];
+
 export type GlobalSummary = { overall: number | null; confidence: number; count: number; areas: { code: string; name: string; score: number | null }[] };
 export type GlobalEvaluation = GlobalSummary & { byCategory: Record<StrokeCategory, GlobalSummary> };
 
@@ -25,7 +28,8 @@ function summarize(items: GlobalInput[]): GlobalSummary {
   const overall = wsum ? r2(valid.reduce((a, i) => a + Number(i.overall) * w(i), 0) / wsum) : null;
   const areaMap = new Map<string, { name: string; sum: number; wsum: number }>();
   for (const i of items) {
-    for (const a of i.areas) {
+    // «Desplazamientos» ya no forma parte de la evaluación (metodología v3); se ignora en análisis antiguos
+    for (const a of i.areas.filter((x) => !RETIRED_AREAS.includes(x.code))) {
       const cur = areaMap.get(a.code) ?? { name: a.name, sum: 0, wsum: 0 };
       if (a.score !== null && Number.isFinite(Number(a.score))) {
         cur.sum += Number(a.score) * w(i);

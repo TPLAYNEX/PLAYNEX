@@ -40,6 +40,8 @@ describe("ajustes de reserva", () => {
   it("valida duraciones y límites", () => {
     const ok = parseBookingSettings({ dur60: "on", dur90: "on", slotStepMinutes: "30", maxAdvanceDays: "14", minAdvanceMinutes: "0", freeCancelHours: "24", lateCancelRefundPercent: "0" });
     expect(ok.ok && ok.settings.durations).toEqual([60, 90]);
+    const noMax = parseBookingSettings({ dur60: "on", slotStepMinutes: "30", maxAdvanceDays: "", minAdvanceMinutes: "0", freeCancelHours: "24", lateCancelRefundPercent: "0" });
+    expect(noMax.ok && noMax.settings.maxAdvanceDays).toBe(null);
     const bad = parseBookingSettings({ slotStepMinutes: "7", maxAdvanceDays: "14", minAdvanceMinutes: "0", freeCancelHours: "24", lateCancelRefundPercent: "150" });
     expect(bad.ok).toBe(false);
   });

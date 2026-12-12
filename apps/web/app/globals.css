@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
-/* Identidad visual de PLAYNEX — propuesta «Teselas» (ver docs/marca.md). */
+/* Identidad visual de PLAYNEX — fondo blanco y verde claro (dic 2026, ver docs/marca.md). */
 @theme {
-  --color-ink: #0a1f24; /* texto principal: petróleo casi negro */
-  --color-petrol: #0d4c5a; /* azul petróleo de la marca */
-  --color-paper: #f5faf9; /* fondo general */
-  --color-mist: #e8f3f2; /* bruma: fondos suaves */
-  --color-brand: #2bd4c4; /* turquesa: acentos y botones destacados */
-  --color-brand-dark: #0e9e92; /* turquesa oscuro: texto/acentos sobre blanco */
-  --color-brand-ink: #0a1f24; /* texto sobre turquesa */
-  --color-muted: #4f6670;
+  --color-ink: #0b1f17; /* texto principal: verde casi negro */
+  --color-petrol: #0c7a47; /* verde intenso: títulos y botones principales */
+  --color-paper: #ffffff; /* fondo general: blanco */
+  --color-mist: #ecfdf3; /* verde muy claro: fondos suaves */
+  --color-brand: #5eea9a; /* verde claro: acentos y botones destacados */
+  --color-brand-dark: #0b7d48; /* verde oscuro: texto/acentos sobre blanco */
+  --color-brand-ink: #0b1f17; /* texto sobre verde claro */
+  --color-muted: #4b6358;
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -18,7 +18,12 @@ html {
 }
 
 body {
-  background: var(--color-paper);
+  /* Fondo blanco con un halo verde claro arriba: aspecto de app moderna */
+  background:
+    radial-gradient(60rem 22rem at 15% -6rem, rgb(94 234 154 / 0.22), transparent 70%),
+    radial-gradient(40rem 18rem at 95% -4rem, rgb(12 122 71 / 0.10), transparent 70%),
+    var(--color-paper);
+  background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

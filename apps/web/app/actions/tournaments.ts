@@ -126,9 +126,11 @@ export async function registerTeam(_prev: FormState, formData: FormData): Promis
   const raw = formToObject(formData);
   const parsed = registerTeamSchema.safeParse(raw);
   if (!parsed.success) return { fields: ["partnerEmail"], values: keepValues(raw) };
-  const { error } = await s.supabase.rpc("register_tournament_team", {
+  const slotIds = formData.getAll("slotId").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x));
+  const { error } = await s.supabase.rpc("register_tournament_team_slots", {
     p_category_id: raw.categoryId,
     p_partner_email: parsed.data.partnerEmail,
+    p_slot_ids: slotIds,
   });
   if (error) return { error: tournamentErrorKey(error.message), values: keepValues(raw) };
   refresh();

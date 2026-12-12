@@ -277,7 +277,7 @@ export type SettingsValues = {
   durations: number[];
   slot_step_minutes: number;
   min_advance_minutes: number;
-  max_advance_days: number;
+  max_advance_days: number | null;
   free_cancel_hours: number;
   late_cancel_refund_percent: number;
 };
@@ -303,15 +303,9 @@ export function BookingSettingsForm({ organizationId, settings }: { organization
         {err("durations") ? <p className="mt-1 text-sm text-red-600">{err("durations")}</p> : null}
       </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label={t("step")} htmlFor="s-step" hint={t("stepHint")}>
-          <Select id="s-step" name="slotStepMinutes" defaultValue={String(settings.slot_step_minutes)}>
-            <option value="15">{t("minutes", { n: 15 })}</option>
-            <option value="30">{t("minutes", { n: 30 })}</option>
-            <option value="60">{t("minutes", { n: 60 })}</option>
-          </Select>
-        </Field>
-        <Field label={t("maxAdvance")} htmlFor="s-max" error={err("maxAdvanceDays")}>
-          <Input id="s-max" name="maxAdvanceDays" type="number" min={1} max={365} defaultValue={settings.max_advance_days} />
+        <input type="hidden" name="slotStepMinutes" value={String(settings.slot_step_minutes)} />
+        <Field label={t("maxAdvance")} htmlFor="s-max" error={err("maxAdvanceDays")} hint={t("maxAdvanceHint")}>
+          <Input id="s-max" name="maxAdvanceDays" type="number" min={1} max={365} defaultValue={settings.max_advance_days ?? ""} />
         </Field>
         <Field label={t("minAdvance")} htmlFor="s-min" error={err("minAdvanceMinutes")} hint={t("minAdvanceHint")}>
           <Input id="s-min" name="minAdvanceMinutes" type="number" min={0} max={10080} defaultValue={settings.min_advance_minutes} />

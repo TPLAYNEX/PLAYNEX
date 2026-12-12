@@ -117,7 +117,7 @@ export function CategoryForm({ tournamentId }: { tournamentId: string }) {
   );
 }
 
-export function RegisterTeamForm({ categoryId }: { categoryId: string }) {
+export function RegisterTeamForm({ categoryId, slots = [] }: { categoryId: string; slots?: { id: string; text: string }[] }) {
   const t = useTranslations("Tournaments.register");
   const [state, action] = useActionState(registerTeam, initialFormState);
   const err = useFieldError(state);
@@ -128,6 +128,20 @@ export function RegisterTeamForm({ categoryId }: { categoryId: string }) {
       <Field label={t("partnerEmail")} htmlFor={`p-${categoryId}`} error={err("partnerEmail")} hint={t("partnerHint")}>
         <Input id={`p-${categoryId}`} name="partnerEmail" type="email" autoComplete="off" defaultValue={state.values?.partnerEmail ?? ""} />
       </Field>
+      {slots.length ? (
+        <fieldset>
+          <legend className="text-sm font-semibold">{t("slots")}</legend>
+          <p className="text-xs text-muted">{t("slotsHint")}</p>
+          <div className="mt-2 grid gap-1 text-sm">
+            {slots.map((s) => (
+              <label key={s.id} className="flex items-center gap-2">
+                <input type="checkbox" name="slotId" value={s.id} className="h-4 w-4 accent-petrol" />
+                {s.text}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <SubmitButton>{t("submit")}</SubmitButton>
     </form>
   );

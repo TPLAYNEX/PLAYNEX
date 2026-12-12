@@ -14,7 +14,9 @@
     "vision": "Vision",
     "bookings": "Bookings",
     "play": "Play",
-    "competitions": "Competitions"
+    "competitions": "Competitions",
+    "registerClub": "Register my club",
+    "notifications": "Notifications"
   },
   "Footer": {
     "privacy": "Privacy",
@@ -98,7 +100,8 @@
     "myMatches": "My matches",
     "myPlayerCard": "My player card",
     "suspended": "Your account is suspended: you can't book, play matches or enter tournaments.",
-    "myCompetitions": "My competitions"
+    "myCompetitions": "My competitions",
+    "myTasks": "My tasks"
   },
   "Profile": {
     "displayName": "Public name",
@@ -169,9 +172,9 @@
     "city": "City",
     "email": "Club contact email",
     "phone": "Phone",
-    "billingTitle": "Billing details (optional, needed to take payments later)",
-    "legalName": "Legal name",
-    "taxId": "Tax ID",
+    "billingTitle": "Billing details (optional for now)",
+    "legalName": "Legal name (optional)",
+    "taxId": "Tax ID (optional)",
     "reviewNote": "Once submitted, your club is pending verification. You will be its owner on PLAYNEX.",
     "submit": "Register club",
     "submitting": "Registering…",
@@ -351,7 +354,9 @@
       "secondEntryFee": "Check this value.",
       "minTeams": "Check this value.",
       "province": "Check this value.",
-      "region": "Check this value."
+      "region": "Check this value.",
+      "assignee": "Choose who the task is for (club member or linked student).",
+      "kind": "Choose technical or tactical."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -409,7 +414,8 @@
       "court_unavailable": "That court doesn't belong to this club.",
       "forbidden": "You don't have permission for this.",
       "not_enough_teams": "At least 2 teams are needed.",
-      "groups_unfinished": "Some group-stage results are missing."
+      "groups_unfinished": "Some group-stage results are missing.",
+      "slots_required": "Tick at least one time slot you can play."
     },
     "americano": {
       "americano_closed": "The americano has already started.",
@@ -436,7 +442,8 @@
     },
     "vision_not_a_coach": "That account isn't a coach or club.",
     "vision_coach_not_found": "There's no PLAYNEX account with that email.",
-    "vision_player_not_found": "There's no PLAYNEX account with that email."
+    "vision_player_not_found": "There's no PLAYNEX account with that email.",
+    "notPublished": "Publish the tournament before notifying."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -455,7 +462,10 @@
     "scheduled": "Schedule built.",
     "roundsGenerated": "Rounds generated. Let's play!",
     "reportSent": "Report sent. Thanks: we'll review it as soon as possible.",
-    "vision_invited": "Invitation sent. The player will see it on their Vision page."
+    "vision_invited": "Invitation sent. The player will see it on their Vision page.",
+    "taskSent": "Task sent. They'll see it in “My tasks” and in their notifications.",
+    "notified": "Notification sent inside PLAYNEX.",
+    "notifiedNone": "There's no one new to notify (each person gets a tournament notice only once)."
   },
   "NotFound": {
     "title": "Page not found",
@@ -493,9 +503,10 @@
       "courts": "Courts",
       "prices": "Prices",
       "settings": "Bookings",
-      "team": "Team",
+      "team": "Members",
       "agenda": "Schedule",
-      "tournaments": "Tournaments"
+      "tournaments": "Tournaments",
+      "tasks": "Team"
     },
     "summary": {
       "created": "Club registered. Set it up while we verify it: once ready, players will see it.",
@@ -605,16 +616,15 @@
       "subtitle": "How players will book once bookings go live.",
       "durations": "Bookable durations",
       "minutes": "{n} min",
-      "step": "Bookings start every",
-      "stepHint": "With 30 min: 09:00, 09:30, 10:00…",
-      "maxAdvance": "Max days in advance",
+      "maxAdvance": "Maximum advance (days, optional)",
       "minAdvance": "Min notice (minutes)",
       "minAdvanceHint": "0 = bookable until the last minute.",
       "freeCancel": "Free cancellation up to (hours before)",
       "freeCancelHint": "Before that, 100% is refunded.",
       "lateRefund": "Refund for later cancellations (%)",
       "lateRefundHint": "0 = no refund.",
-      "save": "Save settings"
+      "save": "Save settings",
+      "maxAdvanceHint": "Empty = no limit."
     },
     "team": {
       "title": "Team ({count})",
@@ -933,7 +943,9 @@
     "register": {
       "partnerEmail": "Your partner's email",
       "partnerHint": "Your partner needs a PLAYNEX account with their level.",
-      "submit": "Register us"
+      "submit": "Register us",
+      "slots": "Which times can you play?",
+      "slotsHint": "Tick every slot that works for you."
     },
     "result": {
       "games": "Set {set}, team {team} games",
@@ -1096,9 +1108,8 @@
     "editProfile": "My Vision profile",
     "completeProfile": "Complete my profile",
     "newAnalysis": "New analysis",
-    "honesty": "Vision only shows what it can really measure in your video, and marks every figure as measured, estimated or not assessable. Scores are indicative while the methodology is validated with real players.",
+    "honesty": "Vision only shows you what it can really measure in your video, and says whether each value is measured, estimated or not evaluable.",
     "lastEvaluation": "Latest evaluation",
-    "confidence": "Reliability {n}%",
     "notEvaluable": "Not assessable",
     "viewReport": "View report",
     "noEvaluations": "No analyses yet. Record a few minutes of training to start.",
@@ -1209,7 +1220,7 @@
         "other": "Any angle where the whole player is visible. Some measurements won't be available."
       },
       "detectedTitle": "Detected stroke",
-      "detected": "It looks like {stroke} (estimate, reliability {n} %). Check it and correct it if needed.",
+      "detected": "It looks like {stroke}. It's an estimate: check it and correct it if needed.",
       "detectFail": {
         "no_swing": "No stroke was found in the video. Please choose it.",
         "side_unknown": "From this take it's not possible to tell forehand from backhand. Please choose it.",
@@ -1328,24 +1339,17 @@
       "lowQuality": "Notes about the video: they don't block the analysis, but some measurements may be less precise.",
       "overall": "Overall evaluation",
       "methodology": "Methodology: {name} (v{v})",
-      "confidence": "Reliability {n}%",
       "indicatorsCount": "{n} of {total} indicators assessed",
       "strengths": "Strengths",
       "issues": "What to work on first",
       "none": "Nothing notable in this video.",
-      "disclaimer": "Indicative scores: the scale isn't scientifically validated yet.",
       "evidence": "Data behind it",
       "metric": "Measure",
       "value": "Value",
       "type": "Type",
-      "confidenceShort": "Rel.",
-      "tech": "Model {model} {mv} · algorithm {av}",
       "video": "Video",
       "delete": "Delete this analysis and its video",
-      "notEvaluable": "Not assessable",
-      "evidenceHelp": "Tap + on each item to see what it means.",
-      "reliabilityExplain": "Reliability {n} %: depends on how many frames show the player clearly and how sharp they are.",
-      "weightReduced": "As it's a low-reliability estimate (under 40 %), this item counts only {n} % in the evaluation."
+      "notEvaluable": "Not assessable"
     },
     "plan": {
       "title": "Your training plan",
@@ -1511,7 +1515,7 @@
       "validated": "Ranges reviewed by the PLAYNEX coaching team.",
       "sourceUser": "Stroke chosen by you",
       "sourceCorrected": "Stroke corrected by you",
-      "sourceDetected": "Stroke detected automatically (estimate, reliability {n} %)",
+      "sourceDetected": "Stroke detected automatically (estimate)",
       "skeleton3d": "Your 3D position at impact (drag to rotate; hitting arm in white)",
       "viewFront": "Front",
       "viewSide": "Side",
@@ -1536,7 +1540,8 @@
       "strokeScoreWithPosition": "Video evaluation ({base}) with the biomechanical position ({position}) included: 60 % / 40 %.",
       "objective": "Stroke objective",
       "mechanics": "Mechanics",
-      "impactPhoto": "Moment of impact"
+      "impactPhoto": "Moment of impact",
+      "noPhoto": "This analysis has no photo of the moment of impact (made with an earlier version)."
     },
     "learnToday": "What do you want to learn today?",
     "myPlayers": "My players",
@@ -1693,7 +1698,8 @@
       "coach": "Coach or club account: unlimited analyses and biomechanical position.",
       "proActive": "Pro plan: unlimited analyses.",
       "freeStatus": "Free plan: you've analysed {used} of {n} strokes. Pro is unlimited."
-    }
+    },
+    "tutorials": "Tutorials"
   },
   "Competitions": {
     "title": "Competitions",
@@ -1738,5 +1744,86 @@
     "noneOrganized": "You don't organise any competitions. Create them from your club panel.",
     "noneEntered": "You haven't entered any yet.",
     "findOne": "See competitions"
+  },
+  "Team": {
+    "title": "Team",
+    "subtitle": "Send technical or tactical tasks to club members or to your linked Vision students.",
+    "assignee": "To",
+    "choose": "Choose a person",
+    "member": "club member",
+    "student": "student",
+    "kind": "Task type",
+    "technical": "Technical",
+    "tactical": "Tactical",
+    "taskTitle": "Task",
+    "titlePlaceholder": "E.g. 30 cross-court bandejas to the side glass",
+    "taskBody": "Explanation (optional)",
+    "dueOn": "Due date (optional)",
+    "send": "Send task",
+    "sent": "Tasks sent",
+    "noTasks": "No tasks sent yet.",
+    "noRecipients": "No one to send tasks to yet: add club members or invite students from the Vision coach area.",
+    "onlyCoaches": "Only the club's coach, owner or manager can send tasks.",
+    "onlyCoachesPlatform": "To send tasks you must be a coach, owner or manager of this club.",
+    "someone": "Someone",
+    "due": "due {date}",
+    "pending": "Pending",
+    "done": "Done",
+    "delete": "Delete",
+    "myTitle": "My tasks",
+    "mySubtitle": "What your coach has sent you to work on.",
+    "myEmpty": "You have no tasks.",
+    "markDone": "Mark as done",
+    "markPending": "Back to pending"
+  },
+  "TournamentAdmin": {
+    "title": "Tournament admin",
+    "imageTitle": "Tournament image (optional)",
+    "imageHelp": "JPG, PNG or WebP up to 3 MB. Shown on the tournament page.",
+    "uploadImage": "Upload image",
+    "changeImage": "Change image",
+    "removeImage": "Remove image",
+    "uploading": "Uploading…",
+    "imageSaved": "Image saved.",
+    "imageError": "Couldn't save the image. Please try again.",
+    "imageTooBig": "The image is larger than 3 MB.",
+    "notifyTitle": "Notify players",
+    "notifyClub": "Notify club members and players",
+    "notifyNearby": "Notify players within 100 km",
+    "notifyHelp": "The notice arrives inside PLAYNEX (notification bell), not by email. “Within 100 km” means players who paid bookings at clubs that close to your venue (venues need their location).",
+    "notifyNeedsPublished": "Publish the tournament to notify players.",
+    "slotsTitle": "Time slots",
+    "slotsHelp": "When registering, pairs choose which slots they can play, so you can plan the schedule.",
+    "date": "Day",
+    "from": "From",
+    "to": "To",
+    "label": "Name (optional)",
+    "labelPlaceholder": "E.g. Friday evening",
+    "addSlot": "Add slot",
+    "delete": "Remove",
+    "canPlay": "Can play"
+  },
+  "Notifications": {
+    "title": "Notifications",
+    "markRead": "Mark all as read",
+    "task": "Coach task",
+    "tournament": "Tournament",
+    "new": "new",
+    "empty": "You have no notifications."
+  },
+  "Tutorials": {
+    "title": "Tutorials",
+    "subtitle": "Your reference videos for each stroke. If you're a coach, your linked students see them too.",
+    "paidOnly": "Tutorials are for paid profiles (Pro, coaches and clubs). Ask the PLAYNEX team to activate your plan.",
+    "count": "{n, plural, =0 {no videos} one {1 video} other {# videos}}",
+    "videoTitle": "Video title",
+    "upload": "Upload video",
+    "uploading": "Uploading… don't close the page.",
+    "saved": "Video saved.",
+    "error": "Couldn't upload the video. Please try again.",
+    "tooBig": "The video is larger than 200 MB.",
+    "noTitle": "Write a title first.",
+    "delete": "Delete",
+    "fromCoach": "from your coach"
   }
 }

@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Omit<LayoutProps, "children">
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0d4c5a",
+  themeColor: "#0c7a47",
 };
 
 export default async function LocaleLayout({ children, params }: LayoutProps) {

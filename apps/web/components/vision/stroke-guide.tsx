@@ -5,9 +5,6 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge, cn } from "@/components/ui";
 
-const BONES: [number, number][] = [
-  [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32], [27, 29], [28, 30],
-];
 const UNIT: Record<string, string> = { contact_height: "×", contact_lateral: "×" };
 
 export type Skeleton = {
@@ -21,64 +18,54 @@ export type Skeleton = {
 
 export type ExplainedCheck = PositionCheck & { explain?: { title: string; body: string } };
 
-/** Esqueleto plano (análisis sin foto del golpe). */
-function Skeleton2D({ s, label }: { s: NonNullable<Skeleton>; label: string }) {
-  const vis = s.points.filter((p) => p.v >= 0.5);
-  const xs = vis.map((p) => p.x * s.aspect);
-  const ys = vis.map((p) => p.y);
-  const pad = 0.08;
-  const minX = Math.min(...xs) - pad;
-  const minY = Math.min(...ys) - pad;
-  const w = Math.max(...xs) - minX + pad;
-  const h = Math.max(...ys) - minY + pad;
-  const arm = s.arm === "left" ? [11, 13, 15] : s.arm === "right" ? [12, 14, 16] : [];
-  return (
-    <svg viewBox={`${minX} ${minY} ${w} ${h}`} className="mx-auto h-64 w-full max-w-xs rounded-xl bg-ink" role="img" aria-label={label}>
-      {BONES.map(([a, b]) => {
-        const p = s.points[a];
-        const q = s.points[b];
-        if (!p || !q || p.v < 0.5 || q.v < 0.5) return null;
-        const hit = arm.includes(a) && arm.includes(b);
-        return <line key={`${a}-${b}`} x1={p.x * s.aspect} y1={p.y} x2={q.x * s.aspect} y2={q.y} stroke={hit ? "#f5faf9" : "#2bd4c4"} strokeWidth={h / 60} strokeLinecap="round" />;
-      })}
-      {s.points[0] && s.points[0].v >= 0.5 ? <circle cx={s.points[0].x * s.aspect} cy={s.points[0].y} r={h / 30} fill="#2bd4c4" /> : null}
-    </svg>
-  );
-}
-
 export type Movement = {
   metrics: { code: string; value: number | null; unit: string; kind: string }[];
   /** Trayectoria de la muñeca que golpea (t relativo al impacto) y el esqueleto en el impacto. */
   path: { t: number; x: number; y: number }[];
 } | null;
 
-/** Trayectoria de la muñeca sobre el esqueleto en el impacto: preparación, impacto y terminación. */
+/**
+ * Trayectoria de la muñeca (preparación discontinua, impacto y terminación) dibujada sobre la foto
+ * del momento del golpe; sin foto, solo la trayectoria.
+ */
 function MovementView({ movement, skeleton, label }: { movement: NonNullable<Movement>; skeleton: Skeleton; label: string }) {
   const aspect = skeleton?.aspect ?? 16 / 9;
-  const pts = [...movement.path.map((p) => ({ x: p.x * aspect, y: p.y })), ...(skeleton ? skeleton.points.filter((p) => p.v >= 0.5).map((p) => ({ x: p.x * aspect, y: p.y })) : [])];
-  if (!pts.length) return null;
-  const pad = 0.06;
-  const minX = Math.min(...pts.map((p) => p.x)) - pad;
-  const minY = Math.min(...pts.map((p) => p.y)) - pad;
-  const w = Math.max(...pts.map((p) => p.x)) - minX + pad;
-  const h = Math.max(...pts.map((p) => p.y)) - minY + pad;
   const line = (ps: { x: number; y: number }[]) => ps.map((p) => `${p.x * aspect},${p.y}`).join(" ");
   const before = movement.path.filter((p) => p.t <= 0);
   const after = movement.path.filter((p) => p.t >= 0);
   const hit = movement.path.find((p) => p.t === 0) ?? before.at(-1);
+  const sw = 0.008;
+  const overlay = (
+    <>
+      <polyline points={line(before)} fill="none" stroke="#ffffff" strokeWidth={sw} strokeDasharray={`${sw * 3} ${sw * 2}`} strokeLinecap="round" />
+      <polyline points={line(after)} fill="none" stroke="#3ddc97" strokeWidth={sw * 1.4} strokeLinecap="round" />
+      {hit ? <circle cx={hit.x * aspect} cy={hit.y} r={sw * 2.5} fill="#3ddc97" stroke="#ffffff" strokeWidth={sw / 2} /> : null}
+    </>
+  );
+  if (skeleton?.photoUrl) {
+    return (
+      <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-xl">
+        {/* eslint-disable-next-line @next/next/no-img-element -- foto privada con enlace temporal */}
+        <img src={skeleton.photoUrl} alt={label} className="block w-full" />
+        <svg viewBox={`0 0 ${aspect} 1`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={label}>
+          {overlay}
+        </svg>
+      </div>
+    );
+  }
+  const xs = movement.path.map((p) => p.x * aspect);
+  const ys = movement.path.map((p) => p.y);
+  const pad = 0.05;
+  const minX = Math.min(...xs) - pad;
+  const minY = Math.min(...ys) - pad;
   return (
-    <svg viewBox={`${minX} ${minY} ${w} ${h}`} className="mx-auto h-64 w-full max-w-sm rounded-xl bg-ink" role="img" aria-label={label}>
-      {skeleton
-        ? BONES.map(([a, b]) => {
-            const p = skeleton.points[a];
-            const q = skeleton.points[b];
-            if (!p || !q || p.v < 0.5 || q.v < 0.5) return null;
-            return <line key={`${a}-${b}`} x1={p.x * aspect} y1={p.y} x2={q.x * aspect} y2={q.y} stroke="#4f6670" strokeWidth={h / 80} strokeLinecap="round" />;
-          })
-        : null}
-      <polyline points={line(before)} fill="none" stroke="#f5faf9" strokeWidth={h / 70} strokeDasharray={`${h / 40} ${h / 60}`} strokeLinecap="round" />
-      <polyline points={line(after)} fill="none" stroke="#2bd4c4" strokeWidth={h / 60} strokeLinecap="round" />
-      {hit ? <circle cx={hit.x * aspect} cy={hit.y} r={h / 30} fill="#2bd4c4" stroke="#f5faf9" strokeWidth={h / 150} /> : null}
+    <svg
+      viewBox={`${minX} ${minY} ${Math.max(...xs) - minX + pad} ${Math.max(...ys) - minY + pad}`}
+      className="mx-auto h-56 w-full max-w-sm rounded-xl bg-ink"
+      role="img"
+      aria-label={label}
+    >
+      {overlay}
     </svg>
   );
 }
@@ -182,14 +169,15 @@ export function StrokeGuidePanel({
         </ol>
       ) : (
         <div className="mt-4 space-y-4" role="tabpanel">
-          {skeleton ? (
+          {skeleton?.photoUrl ? (
             <figure>
-              {skeleton.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- foto privada con enlace temporal
-                <img src={skeleton.photoUrl} alt={t("impactPhoto")} className="mx-auto w-full max-w-md rounded-xl" data-testid="impact-photo" />
-              ) : (
-                <Skeleton2D s={skeleton} label={t("skeleton")} />
-              )}
+              {/* eslint-disable-next-line @next/next/no-img-element -- foto privada con enlace temporal */}
+              <img src={skeleton.photoUrl} alt={t("impactPhoto")} className="mx-auto w-full max-w-md rounded-xl" data-testid="impact-photo" />
+              <figcaption className="mt-1 text-center text-xs text-muted">{t("impactPhoto")}</figcaption>
+            </figure>
+          ) : (
+            <p className="text-sm text-muted">{t("noPhoto")}</p>
+          )}
               <figcaption className="mt-1 text-center text-xs text-muted">{skeleton.photoUrl ? t("impactPhoto") : t("skeleton")}</figcaption>
             </figure>
           ) : (

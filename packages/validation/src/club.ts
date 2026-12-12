@@ -88,7 +88,7 @@ export function parseBookingSettings(form: Record<string, string>) {
   const durations = BOOKING_DURATIONS.filter((d) => form[`dur${d}`] === "on");
   const schema = z.object({
     slotStepMinutes: z.coerce.number().int().refine((n) => [15, 30, 60].includes(n)),
-    maxAdvanceDays: z.coerce.number().int().min(1).max(365),
+    maxAdvanceDays: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.coerce.number().int().min(1).max(365).nullable()),
     minAdvanceMinutes: z.coerce.number().int().min(0).max(10080),
     freeCancelHours: z.coerce.number().int().min(0).max(168),
     lateCancelRefundPercent: z.coerce.number().int().min(0).max(100),

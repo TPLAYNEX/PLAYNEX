@@ -11,7 +11,7 @@ import { CategoryDraw } from "@/components/tournament-view";
 import { Badge, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getUser } from "@/lib/auth";
-import { categoryLineValues, registrationOpen, type TournamentView } from "@/lib/tournaments";
+import { categoryLineValues, registrationOpen, slotText, type Slot, type TournamentView } from "@/lib/tournaments";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -38,6 +38,12 @@ export default async function TournamentPage({ params }: Props) {
   const df = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const supabase = await createClient();
   const organizer = await canOrganize(supabase, user?.id ?? null, tour.organization_id);
+  const [{ data: imgRow }, { data: slotRows }] = await Promise.all([
+    supabase.from("tournaments").select("image_path").eq("id", tour.id).maybeSingle(),
+    supabase.from("tournament_time_slots").select("id, label, starts_at, ends_at").eq("tournament_id", tour.id).order("starts_at"),
+  ]);
+  const imageUrl = imgRow?.image_path ? supabase.storage.from("tournament-images").getPublicUrl(imgRow.image_path).data.publicUrl : null;
+  const slots = slotText((slotRows ?? []) as Slot[], locale, tour.time_zone);
   const closes = tour.registration_closes_at
     ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: tour.time_zone }).format(new Date(tour.registration_closes_at))
     : null;
@@ -48,6 +54,10 @@ export default async function TournamentPage({ params }: Props) {
         ← {t("backToCompetitions")}
       </Link>
       {organizer ? <TournamentTabs id={tour.id} clubSlug={tour.club_slug} active="info" kind={tour.kind} /> : null}
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- imagen pública subida por el club
+        <img src={imageUrl} alt={tour.name} className="mt-4 max-h-80 w-full rounded-2xl object-cover" data-testid="tournament-image" />
+      ) : null}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-petrol">{tour.name}</h1>
@@ -104,7 +114,7 @@ export default async function TournamentPage({ params }: Props) {
               ) : open ? (
                 <div className="mt-4 max-w-md">
                   {user ? (
-                    <RegisterTeamForm categoryId={c.id} />
+                    <RegisterTeamForm categoryId={c.id} slots={slots} />
                   ) : (
                     <Link href={{ pathname: "/login", query: { next: `/${locale}/tournaments/${tour.id}` } }} className="font-bold text-petrol underline">
                       {t("loginToRegister")}

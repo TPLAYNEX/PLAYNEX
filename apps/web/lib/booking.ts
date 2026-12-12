@@ -71,7 +71,7 @@ export async function loadBookingClub(supabase: Supabase, slug: string) {
       durations: number[];
       slot_step_minutes: number;
       min_advance_minutes: number;
-      max_advance_days: number;
+      max_advance_days: number | null;
       free_cancel_hours: number;
       late_cancel_refund_percent: number;
     },
@@ -84,10 +84,10 @@ export async function loadBookingClub(supabase: Supabase, slug: string) {
   };
 }
 
-/** Días que se pueden elegir (hoy + antelación máxima, como mucho 14). */
+/** Días que se pueden elegir (hoy + antelación máxima, como mucho 14; sin antelación máxima, 14). */
 export function bookableDates(club: NonNullable<BookingClub>, now = new Date()): string[] {
   const today = todayIn(club.org.time_zone, now);
-  const days = Math.min(club.settings.max_advance_days, 14);
+  const days = Math.min(club.settings.max_advance_days ?? 14, 14);
   return Array.from({ length: days + 1 }, (_, i) => addDays(today, i));
 }
 
@@ -117,7 +117,7 @@ export async function dayAvailability(
     durations: club.settings.durations,
   });
   const earliest = new Date(now.getTime() + club.settings.min_advance_minutes * 60000);
-  const latest = new Date(now.getTime() + club.settings.max_advance_days * 86400000);
+  const latest = new Date(now.getTime() + (club.settings.max_advance_days ?? 365) * 86400000);
 
   return club.courts.map((court) => {
     const courtBusy = ((busy ?? []) as { court_id: string; starts_at: string; ends_at: string }[])

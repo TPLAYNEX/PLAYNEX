@@ -7,7 +7,7 @@ export function cn(...classes: (string | false | null | undefined)[]) {
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-2xl border border-ink/10 bg-white p-6", className)} {...props} />;
+  return <div className={cn("rounded-2xl border border-brand/30 bg-white p-6 shadow-[0_8px_30px_-12px_rgb(12_122_71/0.18)]", className)} {...props} />;
 }
 
 export function Label({ className, ...props }: ComponentProps<"label">) {
@@ -85,7 +85,7 @@ export const buttonClass = {
   secondary:
     "inline-flex items-center justify-center rounded-xl border border-ink/15 bg-white px-4 py-2.5 text-sm font-bold transition hover:border-ink disabled:opacity-50",
   brand:
-    "inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:brightness-95",
+    "inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_6px_20px_-6px_rgb(94_234_154/0.9)] transition hover:brightness-95",
 };
 
 export function PageShell({ title, subtitle, children, wide }: { title: string; subtitle?: string; children: ReactNode; wide?: boolean }) {

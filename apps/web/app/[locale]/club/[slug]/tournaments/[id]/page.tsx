@@ -8,7 +8,9 @@ import { CategoryDraw } from "@/components/tournament-view";
 import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getClubContext } from "@/lib/club";
-import { categoryLineValues, type TournamentView } from "@/lib/tournaments";
+import { categoryLineValues, slotText, type Slot, type TournamentView } from "@/lib/tournaments";
+import { deleteTournamentSlot } from "@/app/actions/team";
+import { TournamentImageForm, TournamentNotifyForm, TournamentSlotForm } from "@/components/team-forms";
 
 const NEXT_STATUS: Record<string, string[]> = {
   draft: ["published", "cancelled"],
@@ -37,6 +39,20 @@ export default async function ManageTournamentPage({ params }: { params: Promise
     .eq("is_active", true)
     .order("sort_order")
     .order("name");
+  const [{ data: imgRow }, { data: slotRows }, { data: teamSlotRows }] = await Promise.all([
+    supabase.from("tournaments").select("image_path").eq("id", tour.id).maybeSingle(),
+    supabase.from("tournament_time_slots").select("id, label, starts_at, ends_at").eq("tournament_id", tour.id).order("starts_at"),
+    supabase.from("tournament_team_slots").select("team_id, slot_id"),
+  ]);
+  const imageUrl = imgRow?.image_path ? supabase.storage.from("tournament-images").getPublicUrl(imgRow.image_path).data.publicUrl : null;
+  const slots = slotText((slotRows ?? []) as Slot[], loc, tour.time_zone);
+  const slotById = new Map(slots.map((s) => [s.id, s.text]));
+  const teamSlots = new Map<string, string[]>();
+  for (const r of (teamSlotRows ?? []) as { team_id: string; slot_id: string }[]) {
+    const txt = slotById.get(r.slot_id);
+    if (txt) teamSlots.set(r.team_id, [...(teamSlots.get(r.team_id) ?? []), txt]);
+  }
+  const ta = await getTranslations("TournamentAdmin");
   const pendingWithTeams = tour.categories.some((c) => c.matches.some((m) => m.status === "pending"));
 
   return (
@@ -73,6 +89,45 @@ export default async function ManageTournamentPage({ params }: { params: Promise
       </div>
       {tour.status === "draft" ? <p className="rounded-xl bg-mist p-3 text-sm">{t("draftHelp")}</p> : null}
 
+      {canManage ? (
+        <Card data-testid="tournament-admin">
+          <h3 className="text-lg font-bold">{ta("title")}</h3>
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
+            <section>
+              <h4 className="font-semibold">{ta("imageTitle")}</h4>
+              <p className="mb-2 text-xs text-muted">{ta("imageHelp")}</p>
+              {imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- imagen pública subida por el club
+                <img src={imageUrl} alt={tour.name} className="mb-2 max-h-40 rounded-xl object-cover" />
+              ) : null}
+              <TournamentImageForm tournamentId={tour.id} organizationId={org.id} hasImage={Boolean(imageUrl)} />
+            </section>
+            <section>
+              <h4 className="font-semibold">{ta("notifyTitle")}</h4>
+              {tour.status === "published" ? <TournamentNotifyForm tournamentId={tour.id} /> : <p className="text-sm text-muted">{ta("notifyNeedsPublished")}</p>}
+            </section>
+          </div>
+          <section className="mt-6">
+            <h4 className="font-semibold">{ta("slotsTitle")}</h4>
+            <p className="mb-2 text-xs text-muted">{ta("slotsHelp")}</p>
+            {slots.length ? (
+              <ul className="mb-3 divide-y divide-ink/10 text-sm" data-testid="tournament-slots">
+                {slots.map((s) => (
+                  <li key={s.id} className="flex items-center justify-between gap-2 py-2">
+                    <span>{s.text}</span>
+                    <form action={deleteTournamentSlot}>
+                      <input type="hidden" name="id" value={s.id} />
+                      <button type="submit" className="text-sm font-semibold text-red-700 hover:underline">{ta("delete")}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <TournamentSlotForm tournamentId={tour.id} timeZone={tour.time_zone} defaultDate={tour.starts_on} />
+          </section>
+        </Card>
+      ) : null}
+
       {tour.categories.map((c) => (
         <Card key={c.id} data-testid={`category-${c.name}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -105,6 +160,9 @@ export default async function ManageTournamentPage({ params }: { params: Promise
                   <span>
                     <span className="mr-2 text-muted">{i + 1}.</span>
                     {team.name} <span className="text-muted">({nf.format(Number(team.level))})</span>
+                    {teamSlots.get(team.id)?.length ? (
+                      <span className="block text-xs text-muted">{ta("canPlay")}: {teamSlots.get(team.id)!.join(" | ")}</span>
+                    ) : null}
                   </span>
                   {canManage && !c.draw_generated_at ? (
                     <form action={withdrawTeam}>

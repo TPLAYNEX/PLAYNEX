@@ -85,7 +85,7 @@ type TakeResult = {
  * Foto del momento del golpe: el fotograma del vídeo con el esqueleto encima, enderezada igual que
  * el análisis (máx. 720 px de ancho, JPEG).
  */
-async function snapshot(v: HTMLVideoElement, lm: { x: number; y: number; v: number }[] | null): Promise<Blob | null> {
+async function snapshot(v: HTMLVideoElement, lm: { x: number; y: number; v: number }[] | null, degrees = 0): Promise<Blob | null> {
   const scale = Math.min(1, 720 / (v.videoWidth || 720));
   const w = Math.round((v.videoWidth || 720) * scale);
   const h = Math.round((v.videoHeight || 405) * scale);
@@ -94,10 +94,17 @@ async function snapshot(v: HTMLVideoElement, lm: { x: number; y: number; v: numb
   c.height = h;
   const ctx = c.getContext("2d");
   if (!ctx) return null;
-  ctx.drawImage(v, 0, 0, w, h);
+  // La foto se endereza igual que el análisis, para que el esqueleto y la trayectoria cuadren
+  ctx.fillStyle = "#0a1f24";
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate((degrees * Math.PI) / 180);
+  ctx.drawImage(v, -w / 2, -h / 2, w, h);
+  ctx.restore();
   if (lm) {
     ctx.lineWidth = Math.max(2, w / 200);
-    ctx.strokeStyle = "#2bd4c4";
+    ctx.strokeStyle = "#5eea9a";
     for (const [a, b] of BONES) {
       const p = lm[a];
       const q = lm[b];
@@ -187,7 +194,7 @@ function Take({
     ctx.restore();
     ctx.lineWidth = 3;
     if (lm) {
-      ctx.strokeStyle = "#2bd4c4";
+      ctx.strokeStyle = "#5eea9a";
       for (const [a, b] of BONES) {
         const p = lm[a];
         const q = lm[b];
@@ -198,7 +205,7 @@ function Take({
         ctx.stroke();
       }
     }
-    ctx.fillStyle = "#0d4c5a";
+    ctx.fillStyle = "#0c7a47";
     ctx.strokeStyle = "#ffffff";
     corners.forEach((p, i) => {
       ctx.beginPath();
@@ -208,7 +215,7 @@ function Take({
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 11px sans-serif";
       ctx.fillText(String(i + 1), p.x * c.width - 3, p.y * c.height + 4);
-      ctx.fillStyle = "#0d4c5a";
+      ctx.fillStyle = "#0c7a47";
     });
   };
 
@@ -299,7 +306,7 @@ function Take({
         if (contact) {
           await seek(v, contact.t);
           draw(frames[contact.index]?.lm ?? null);
-          impactJpeg = await snapshot(v, frames[contact.index]?.lm ?? null);
+          impactJpeg = await snapshot(v, null, fix); // solo la foto, sin muñeco
         }
         onProgress(100);
         return {
@@ -642,7 +649,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm" data-testid="vision-detection">
           <h2 className="text-lg font-bold">{t("detectedTitle")}</h2>
           {detection?.stroke ? (
-            <p>{t("detected", { stroke: ts(detection.stroke as "derecha"), n: Math.round(detection.confidence * 100) })}</p>
+            <p>{t("detected", { stroke: ts(detection.stroke as "derecha") })}</p>
           ) : (
             <p>{t(`detectFail.${detection?.reason ?? "few_frames"}` as "detectFail.no_swing")}</p>
           )}

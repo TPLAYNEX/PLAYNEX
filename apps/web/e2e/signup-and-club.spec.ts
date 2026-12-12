@@ -129,8 +129,13 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await page.getByRole("button", { name: "Guardar ajustes" }).click();
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
 
-  // Equipo: un email sin cuenta
-  await page.getByRole("link", { name: "Equipo" }).click();
+  // Equipo: tareas del entrenador (aún no hay a quién enviarlas)
+  await page.getByRole("link", { name: "Equipo", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/tasks$`));
+  await expect(page.getByText(/Aún no hay a quién enviar tareas/)).toBeVisible();
+
+  // Miembros: un email sin cuenta
+  await page.getByRole("link", { name: "Miembros" }).click();
   await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/team$`));
   await expect(page.getByText("Carla R. (tú)")).toBeVisible();
   await page.getByLabel("Email").fill(`nadie-${unique}@test.playnex`);

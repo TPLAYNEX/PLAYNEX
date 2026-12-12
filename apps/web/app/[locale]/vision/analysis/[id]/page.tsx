@@ -1,8 +1,8 @@
-import { checkPositions, dataWeight, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { RETIRED_AREAS, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
-import { Badge, buttonClass, Card, cn } from "@/components/ui";
+import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
 import { GlobalToggle } from "@/components/vision/global-toggle";
@@ -125,9 +125,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
         {t("meta", { frames: analysis.frames_with_player, total: analysis.frames_analyzed })} · {t(`views.${video.camera_view}` as "views.back")}
       </p>
 
-      <div className="mt-4">
-        <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
-      </div>
 
 
       {video.stroke ? (
@@ -141,7 +138,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
                 ? tg("sourceUser")
                 : video.stroke_source === "corrected"
                   ? tg("sourceCorrected")
-                  : tg("sourceDetected", { n: Math.round(Number(video.stroke_confidence ?? 0) * 100) })}
+                  : tg("sourceDetected")}
             </span>
           </div>
           {takes.length > 1 ? (
@@ -211,12 +208,9 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
                 <span className="text-lg text-muted"> /10</span>
               </p>
             </div>
-            <p className="max-w-xs text-right text-xs text-muted">
-              {t("confidence", { n: Math.round(Number(ev.confidence) * 100) })}
-            </p>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {ev.areas.map((a) => (
+            {ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code)).map((a) => (
               <div key={a.code} className="rounded-xl bg-mist p-3">
                 <p className="text-sm font-semibold">{a.name}</p>
                 <p className="text-2xl font-black">{a.score !== null ? nf.format(Number(a.score)) : <span className="text-base text-muted">{t("notEvaluable")}</span>}</p>
@@ -242,16 +236,13 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
               )}
             </div>
           </div>
-          <p className="mt-4 text-xs text-muted">{t("disclaimer")}</p>
         </Card>
       ) : null}
 
       <Card className="mt-4">
         <h2 className="font-bold">{t("evidence")}</h2>
-        <p className="mt-1 text-xs text-muted">{t("evidenceHelp")}</p>
         <ul className="mt-2 divide-y divide-ink/10 text-sm" data-testid="vision-metrics">
           {metrics.map((m) => {
-            const weight = m.value === null ? 0 : dataWeight({ kind: m.kind, confidence: Number(m.confidence) });
             return (
               <li key={m.code}>
                 <details className="group">
@@ -270,27 +261,17 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
                     <span className="text-right">
                       <span className="block font-bold">{m.value === null ? "—" : `${nf.format(Number(m.value))} ${m.unit}`}</span>
                       <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
-                      <span className={cn("block text-xs", Number(m.confidence) < 0.4 && "text-muted")}>
-                        {t("confidenceShort")}: {Math.round(Number(m.confidence) * 100)} %
-                      </span>
                     </span>
                   </summary>
                   <div className="mb-3 ml-8 space-y-2 rounded-xl bg-mist p-3 text-sm">
                     <p>{tm(`${m.code}.explain` as "knee_flexion_p90.explain")}</p>
                     <p className="text-muted">{tk(`${m.kind}Explain` as "measuredExplain")}</p>
-                    {m.value !== null ? (
-                      <p className="text-muted">{t("reliabilityExplain", { n: Math.round(Number(m.confidence) * 100) })}</p>
-                    ) : null}
-                    {m.value !== null && weight < 1 ? <p className="font-semibold">{t("weightReduced", { n: Math.round(weight * 100) })}</p> : null}
                   </div>
                 </details>
               </li>
             );
           })}
         </ul>
-        <p className="mt-3 text-xs text-muted">
-          {t("tech", { model: analysis.model, mv: analysis.model_version, av: analysis.algorithm_version })}
-        </p>
       </Card>
 
       {videoUrl ? (
@@ -299,6 +280,10 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
           <video src={videoUrl} controls playsInline className="mt-2 w-full rounded-xl bg-ink" />
         </Card>
       ) : null}
+
+      <div className="mt-6">
+        <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
+      </div>
 
       <form action={deleteVideo} className="mt-6">
         <input type="hidden" name="id" value={video.id} />

@@ -12,6 +12,7 @@ const TABS = [
   { key: "courts", path: "/courts" },
   { key: "prices", path: "/prices" },
   { key: "settings", path: "/settings" },
+  { key: "tasks", path: "/tasks" },
   { key: "team", path: "/team" },
 ] as const;
 
