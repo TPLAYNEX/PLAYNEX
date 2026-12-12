@@ -9,6 +9,10 @@ export const profileUpdateSchema = z.object({
   birthDate: z.iso.date().optional(),
   dominantHand: z.enum(["right", "left"]).optional(),
   preferredSide: z.enum(["right", "left", "both"]).optional(),
+  /** Zona del jugador para el ranking local, provincial y autonómico. */
+  city: z.string().trim().min(2).max(80).optional(),
+  province: z.string().trim().min(2).max(80).optional(),
+  region: z.string().trim().min(2).max(80).optional(),
 });
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

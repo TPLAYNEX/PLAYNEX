@@ -444,6 +444,15 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
   await score(final, [[7, 6], [6, 7], [6, 3]]);
   await expect(final).toContainText("7-6 6-7 6-3");
   await expect(page.getByText("En juego").first()).toBeVisible();
+
+  // Mis competiciones: la organizo (con su pestaña de gestión) y estoy inscrita
+  await page.goto("/es/account/competitions");
+  await expect(page.getByTestId("my-organized")).toContainText("Open PLAYNEX");
+  await expect(page.getByTestId("my-entered")).toContainText("Open PLAYNEX");
+  await page.getByTestId("my-organized").getByRole("link", { name: "Open PLAYNEX" }).first().click();
+  await expect(page.getByTestId("tournament-tabs")).toBeVisible();
+  await page.getByTestId("tournament-tabs").getByRole("link", { name: "Gestión" }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/club/${clubSlug}/tournaments/${tournamentId}$`));
   await logout(page);
 });
 
@@ -473,9 +482,14 @@ test("americano con invitados, ranking y estadísticas del club", async ({ page 
   await round1.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByTestId("americano-standings").locator("tbody tr").first()).toContainText("15");
 
-  // Ranking por nivel (Dani jugó un partido competitivo)
+  // Ranking (Dani jugó un partido competitivo): por puntos y por nivel, ámbito nacional
   await page.goto("/es/rankings");
   await expect(page.getByTestId("ranking-table")).toContainText("Dani");
+  await page.goto("/es/rankings?kind=level&scope=national");
+  await expect(page.getByTestId("ranking-table")).toContainText("Dani");
+  // Sin localidad en el perfil, el ranking local pide completarla
+  await page.goto("/es/rankings?scope=local");
+  await expect(page.getByTestId("my-ranking")).toContainText("pon tu localidad");
 
   // Estadísticas del club
   await page.goto(`/es/club/${clubSlug}`);

@@ -97,7 +97,8 @@
     "myBookings": "Mis reservas",
     "myMatches": "Mis partidos",
     "myPlayerCard": "Mi ficha de jugador",
-    "suspended": "Tu cuenta está suspendida y no puedes reservar, jugar partidos ni inscribirte en torneos."
+    "suspended": "Tu cuenta está suspendida y no puedes reservar, jugar partidos ni inscribirte en torneos.",
+    "myCompetitions": "Mis competiciones"
   },
   "Profile": {
     "displayName": "Nombre público",
@@ -110,7 +111,11 @@
     "sideRight": "Derecha",
     "sideLeft": "Revés",
     "sideBoth": "Indiferente",
-    "save": "Guardar perfil"
+    "save": "Guardar perfil",
+    "city": "Localidad",
+    "province": "Provincia",
+    "region": "Comunidad autónoma",
+    "regionHint": "Se usa para tu ranking local, provincial y autonómico."
   },
   "Level": {
     "title": "Tu nivel inicial",
@@ -344,7 +349,9 @@
       "tags": "Revisa las palabras clave.",
       "optionalViews": "La toma obligatoria no puede ser también opcional.",
       "secondEntryFee": "Revisa este dato.",
-      "minTeams": "Revisa este dato."
+      "minTeams": "Revisa este dato.",
+      "province": "Revisa este dato.",
+      "region": "Revisa este dato."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -961,7 +968,13 @@
     },
     "perPlayer": "{fee} por jugador",
     "secondFee": " · 2.ª inscripción: {fee} por jugador",
-    "formatPending": "Formato: se elige al hacer el cuadro"
+    "formatPending": "Formato: se elige al hacer el cuadro",
+    "backToCompetitions": "Competición",
+    "tabs": {
+      "tournament": "Torneo",
+      "league": "Liga",
+      "manage": "Gestión"
+    }
   },
   "Americanos": {
     "title": "Americanos",
@@ -1027,7 +1040,23 @@
     "level": "Nivel",
     "points": "Puntos",
     "matches": "Partidos",
-    "tournaments": "Torneos"
+    "tournaments": "Torneos",
+    "pointsHelpArea": "Puntos de los últimos 12 meses: torneos (campeón 100, final 60, semifinal 36, cuartos 20, octavos 10, participar 5) y partidos competitivos confirmados (3 por victoria, 1 por partido).",
+    "scopeLabel": "Ámbito",
+    "scopes": {
+      "local": "Local",
+      "province": "Provincial",
+      "region": "Autonómico",
+      "national": "España"
+    },
+    "noPlace": "Para ver este ranking, pon tu localidad, provincia y comunidad autónoma en tu perfil.",
+    "completeProfile": "Completar perfil",
+    "myPosition": "Tu posición: {position}.º de {total} ·",
+    "pointsUnit": "puntos",
+    "levelUnit": "de nivel",
+    "notRankedPoints": "Todavía no tienes puntos: juega partidos competitivos o torneos.",
+    "notRankedLevel": "Todavía no estás en el ranking de nivel: juega un partido competitivo.",
+    "events": "Partidos y torneos"
   },
   "Report": {
     "title": "Avisar de un problema",
@@ -1657,5 +1686,17 @@
     "americanosText": "Juega con parejas que cambian en cada ronda.",
     "seeAmericanos": "Ver americanos",
     "createAmericano": "Organizar americano"
+  },
+  "MyCompetitions": {
+    "title": "Mis competiciones",
+    "subtitle": "Los torneos y ligas que organizas y en los que estás inscrito.",
+    "organized": "Organizo",
+    "entered": "Estoy inscrito",
+    "manage": "Gestión",
+    "tournament": "Torneo",
+    "league": "Liga",
+    "noneOrganized": "No organizas ninguna competición. Se crean desde el panel de tu club.",
+    "noneEntered": "Todavía no te has inscrito en ninguna.",
+    "findOne": "Ver competiciones"
   }
 }

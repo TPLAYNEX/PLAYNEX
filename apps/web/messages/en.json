@@ -97,7 +97,8 @@
     "myBookings": "My bookings",
     "myMatches": "My matches",
     "myPlayerCard": "My player card",
-    "suspended": "Your account is suspended: you can't book, play matches or enter tournaments."
+    "suspended": "Your account is suspended: you can't book, play matches or enter tournaments.",
+    "myCompetitions": "My competitions"
   },
   "Profile": {
     "displayName": "Public name",
@@ -110,7 +111,11 @@
     "sideRight": "Right",
     "sideLeft": "Left (backhand)",
     "sideBoth": "Either",
-    "save": "Save profile"
+    "save": "Save profile",
+    "city": "Town / city",
+    "province": "Province",
+    "region": "Region",
+    "regionHint": "Used for your local, provincial and regional ranking."
   },
   "Level": {
     "title": "Your initial level",
@@ -344,7 +349,9 @@
       "tags": "Check the keywords.",
       "optionalViews": "The required take can't also be optional.",
       "secondEntryFee": "Check this value.",
-      "minTeams": "Check this value."
+      "minTeams": "Check this value.",
+      "province": "Check this value.",
+      "region": "Check this value."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -961,7 +968,13 @@
     },
     "perPlayer": "{fee} per player",
     "secondFee": " · 2nd entry: {fee} per player",
-    "formatPending": "Format: chosen when making the draw"
+    "formatPending": "Format: chosen when making the draw",
+    "backToCompetitions": "Competitions",
+    "tabs": {
+      "tournament": "Tournament",
+      "league": "League",
+      "manage": "Management"
+    }
   },
   "Americanos": {
     "title": "Americanos",
@@ -1027,7 +1040,23 @@
     "level": "Level",
     "points": "Points",
     "matches": "Matches",
-    "tournaments": "Tournaments"
+    "tournaments": "Tournaments",
+    "pointsHelpArea": "Points from the last 12 months: tournaments (champion 100, final 60, semi 36, quarter 20, last 16 10, taking part 5) and confirmed competitive matches (3 per win, 1 per match).",
+    "scopeLabel": "Scope",
+    "scopes": {
+      "local": "Local",
+      "province": "Provincial",
+      "region": "Regional",
+      "national": "National"
+    },
+    "noPlace": "To see this ranking, add your town, province and region to your profile.",
+    "completeProfile": "Complete profile",
+    "myPosition": "Your position: {position} of {total} ·",
+    "pointsUnit": "points",
+    "levelUnit": "level",
+    "notRankedPoints": "No points yet: play competitive matches or tournaments.",
+    "notRankedLevel": "You're not in the level ranking yet: play a competitive match.",
+    "events": "Matches and tournaments"
   },
   "Report": {
     "title": "Report a problem",
@@ -1657,5 +1686,17 @@
     "americanosText": "Play with partners that change every round.",
     "seeAmericanos": "See americanos",
     "createAmericano": "Organise an americano"
+  },
+  "MyCompetitions": {
+    "title": "My competitions",
+    "subtitle": "Tournaments and leagues you organise and enter.",
+    "organized": "I organise",
+    "entered": "I've entered",
+    "manage": "Manage",
+    "tournament": "Tournament",
+    "league": "League",
+    "noneOrganized": "You don't organise any competitions. Create them from your club panel.",
+    "noneEntered": "You haven't entered any yet.",
+    "findOne": "See competitions"
   }
 }

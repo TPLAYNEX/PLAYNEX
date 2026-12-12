@@ -14,6 +14,9 @@ export type ProfileValues = {
   country_code?: string | null;
   dominant_hand?: string | null;
   preferred_side?: string | null;
+  city?: string | null;
+  province?: string | null;
+  region?: string | null;
 };
 
 export function ProfileForm({ initial, locale }: { initial: ProfileValues; locale: string }) {
@@ -45,6 +48,15 @@ export function ProfileForm({ initial, locale }: { initial: ProfileValues; local
             </option>
           ))}
         </Select>
+      </Field>
+      <Field label={t("city")} htmlFor="city" error={fieldError("city")}>
+        <Input id="city" name="city" autoComplete="address-level2" defaultValue={initial.city ?? ""} />
+      </Field>
+      <Field label={t("province")} htmlFor="province" error={fieldError("province")}>
+        <Input id="province" name="province" defaultValue={initial.province ?? ""} />
+      </Field>
+      <Field label={t("region")} htmlFor="region" error={fieldError("region")} hint={t("regionHint")}>
+        <Input id="region" name="region" autoComplete="address-level1" defaultValue={initial.region ?? ""} />
       </Field>
       <Field label={t("hand")} htmlFor="dominantHand">
         <Select id="dominantHand" name="dominantHand" defaultValue={initial.dominant_hand ?? ""}>

@@ -1,6 +1,8 @@
 import { formatMoney } from "@playnex/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { canOrganize, TournamentTabs } from "@/components/tournament-tabs";
+import { createClient } from "@/lib/supabase/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { withdrawTeam } from "@/app/actions/tournaments";
 import { RegisterTeamForm } from "@/components/tournament-forms";
@@ -34,15 +36,18 @@ export default async function TournamentPage({ params }: Props) {
   const t = await getTranslations("Tournaments");
   const nf = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const df = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const supabase = await createClient();
+  const organizer = await canOrganize(supabase, user?.id ?? null, tour.organization_id);
   const closes = tour.registration_closes_at
     ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: tour.time_zone }).format(new Date(tour.registration_closes_at))
     : null;
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10">
-      <Link href="/tournaments" className="text-sm font-semibold text-muted hover:text-ink">
-        ← {t("title")}
+      <Link href={{ pathname: "/competitions", query: { kind: tour.kind } }} className="text-sm font-semibold text-muted hover:text-ink">
+        ← {t("backToCompetitions")}
       </Link>
+      {organizer ? <TournamentTabs id={tour.id} clubSlug={tour.club_slug} active="info" kind={tour.kind} /> : null}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-petrol">{tour.name}</h1>

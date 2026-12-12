@@ -30,7 +30,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const [{ data: profile }, { data: memberships }, { data: level }, platformRole] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name, first_name, country_code, dominant_hand, preferred_side, suspended_at, suspended_reason")
+      .select("display_name, first_name, country_code, dominant_hand, preferred_side, city, province, region, suspended_at, suspended_reason")
       .eq("id", user.id)
       .single(),
     supabase
@@ -134,6 +134,9 @@ export default async function AccountPage({ params, searchParams }: Props) {
           ) : null}
           <Link href="/account/bookings" className={buttonClass.primary}>
             {t("myBookings")}
+          </Link>
+          <Link href="/account/competitions" className={buttonClass.secondary}>
+            {t("myCompetitions")}
           </Link>
           <Link href={{ pathname: "/matches", query: { tab: "mine" } }} className={buttonClass.secondary}>
             {t("myMatches")}

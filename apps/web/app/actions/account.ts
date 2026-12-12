@@ -25,6 +25,9 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
       country_code: p.countryCode ?? null,
       dominant_hand: p.dominantHand ?? null,
       preferred_side: p.preferredSide ?? null,
+      city: p.city ?? null,
+      province: p.province ?? null,
+      region: p.region ?? null,
     })
     .eq("id", user.id);
 

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { deleteCategory, setTournamentStatus, withdrawTeam } from "@/app/actions/tournaments";
 import { CategoryForm, DrawButton, DrawForm, ScheduleForm } from "@/components/tournament-forms";
+import { TournamentTabs } from "@/components/tournament-tabs";
 import { CategoryDraw } from "@/components/tournament-view";
 import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -46,6 +47,7 @@ export default async function ManageTournamentPage({ params }: { params: Promise
             ← {t("clubTitle")}
           </Link>
           <h2 className="mt-1 text-2xl font-black text-petrol">{tour.name}</h2>
+          {canManage ? <TournamentTabs id={tour.id} clubSlug={slug} active="manage" kind={tour.kind} /> : null}
           <div className="mt-1 flex items-center gap-2">
             <Badge tone={tour.status === "published" || tour.status === "in_progress" ? "success" : "neutral"}>{t(`status.${tour.status}`)}</Badge>
             {tour.status !== "draft" ? (
