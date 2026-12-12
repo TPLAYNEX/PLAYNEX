@@ -1,0 +1,52 @@
+name: Diagnóstico de la web
+
+# Herramienta de soporte: lee los errores recientes de la web en Cloudflare y prueba,
+# como los administradores, las consultas nuevas de la cabecera. No cambia ningún dato.
+on:
+  workflow_dispatch:
+    inputs:
+      horas:
+        description: Horas hacia atrás
+        required: false
+        default: "8"
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      HORAS: ${{ inputs.horas }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Errores de la web (Cloudflare)
+        run: |
+          to=$(($(date +%s)*1000)); from=$((to - HORAS*3600000))
+          body=$(jq -n --argjson f $from --argjson t $to '{queryId:"diag", timeframe:{from:$f,to:$t}, view:"events", limit:200,
+            parameters:{datasets:["cloudflare-workers"], filters:[{key:"$metadata.service",operation:"eq",type:"string",value:"playnex"}]}}')
+          curl -s -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/observability/telemetry/query" \
+            -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d "$body" > logs.json
+          echo "== respuesta (resumen)"; jq -c '{success, errors, n: (.result.events.events | length?)}' logs.json || head -c 2000 logs.json
+          echo "== errores y avisos"
+          jq -r '.result.events.events[]? | select((.["$metadata"].level // "") | test("error|warn")) | [.timestamp, (.["$metadata"].level), (.["$metadata"].message // .["$metadata"].error // "" | tostring)[0:600]] | @tsv' logs.json | head -80
+          echo "== peticiones con fallo"
+          jq -r '.result.events.events[]? | select((.["$workers"].outcome // "ok") != "ok" or ((.["$workers"].event.response.status // 200) >= 500)) | [.timestamp, (.["$workers"].outcome // ""), (.["$workers"].event.request.url // ""), (.["$workers"].event.response.status // "")|tostring] | @tsv' logs.json | head -40
+      - name: Consultas de la cabecera como administradores
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          q() { jq -n --arg q "$1" '{query:$q}' | curl -s -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- ; echo; }
+          q "select version from supabase_migrations.schema_migrations order by version desc limit 4"
+          for uid in $(q "select user_id from public.platform_roles" | jq -r '.[].user_id'); do
+            echo "== usuario $uid"
+            for sql in "select * from public.my_account_kind()" "select count(*) from public.notifications where read_at is null" "select * from public.vision_my_account()"; do
+              q "do \$\$ declare r text; begin
+                perform set_config('request.jwt.claims', json_build_object('sub', '$uid', 'role','authenticated')::text, true);
+                set local role authenticated;
+                execute 'select row_to_json(x)::text from ($sql) x' into r;
+                raise exception 'RESULT %', r;
+              end \$\$" | head -c 400; echo
+            done
+          done
