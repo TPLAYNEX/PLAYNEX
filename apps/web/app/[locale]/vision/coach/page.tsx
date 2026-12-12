@@ -31,10 +31,10 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
   const { data: links } = await supabase.rpc("vision_my_coaching");
   const players = ((links ?? []) as { player_id: string; coach_id: string; player_name: string; status: string }[]).filter((l) => l.coach_id === user.id);
   const guides = (await strokeGuides(supabase)).filter((g) => g.active && g.category !== "other");
-  const { data } = await supabase.from("vision_coach_stroke_guides").select("stroke, steps, positions").eq("coach_id", user.id);
+  const { data } = await supabase.from("vision_coach_stroke_guides").select("stroke, steps, positions, objective").eq("coach_id", user.id);
   const { data: settings } = await supabase.from("vision_coach_settings").select("include_position").eq("coach_id", user.id).maybeSingle();
   const includePosition = settings?.include_position ?? true;
-  const mine = new Map(((data ?? []) as { stroke: string; steps: StrokeGuide["steps"]; positions: StrokeGuide["positions"] }[]).map((o) => [o.stroke, o]));
+  const mine = new Map(((data ?? []) as { stroke: string; steps: StrokeGuide["steps"]; positions: StrokeGuide["positions"]; objective: string | null }[]).map((o) => [o.stroke, o]));
 
   return (
     <PageShell title={t("title")} subtitle={t("subtitle")} wide>

@@ -37,6 +37,7 @@ create policy "court_availability: el club crea" on public.court_availability fo
   with check ((select private.can_manage_club((select c.organization_id from public.courts c where c.id = court_id))));
 create policy "court_availability: el club borra" on public.court_availability for delete to authenticated
   using ((select private.can_manage_club(organization_id)));
+revoke all on public.court_availability from anon, authenticated;
 grant select on public.court_availability to anon, authenticated;
 grant insert, delete on public.court_availability to authenticated;
 grant all on public.court_availability to service_role;
