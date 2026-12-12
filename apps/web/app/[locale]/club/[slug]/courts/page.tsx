@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { deleteCourt, toggleCourt } from "@/app/actions/club";
-import { CourtForm } from "@/components/club-forms";
+import { deleteCourt, deleteCourtWindow, toggleCourt } from "@/app/actions/club";
+import { CourtForm, CourtWindowForm } from "@/components/club-forms";
 import { Alert, Badge, Card } from "@/components/ui";
 import { getClubContext } from "@/lib/club";
 
@@ -28,6 +28,10 @@ export default async function CourtsPage({ params }: { params: Promise<{ locale:
       .order("name"),
   ]);
   const courts = (data ?? []) as Court[];
+  const { data: win } = await supabase.from("court_availability").select("id, court_id, weekday, opens_at, closes_at").eq("organization_id", org.id).order("weekday").order("opens_at");
+  const windows = (win ?? []) as { id: string; court_id: string; weekday: number; opens_at: string; closes_at: string }[];
+  const ta = await getTranslations("ClubPanel.availability");
+  const tw = await getTranslations("Weekdays");
 
   return (
     <div className="space-y-6">
@@ -69,6 +73,50 @@ export default async function CourtsPage({ params }: { params: Promise<{ locale:
           </ul>
         )}
       </Card>
+
+      {courts.length ? (
+        <Card data-testid="court-availability">
+          <h2 className="text-lg font-bold">{ta("title")}</h2>
+          <p className="mt-1 text-sm text-muted">{ta("help")}</p>
+          <ul className="mt-3 divide-y divide-ink/10">
+            {courts.map((c) => {
+              const mine = windows.filter((w) => w.court_id === c.id);
+              return (
+                <li key={c.id} className="py-3">
+                  <details>
+                    <summary className="flex cursor-pointer items-center justify-between gap-2">
+                      <span className="font-semibold">{c.name}</span>
+                      <span className="text-xs text-muted">{mine.length ? ta("windows", { n: mine.length }) : ta("venueHours")}</span>
+                    </summary>
+                    <div className="mt-3 space-y-3">
+                      {mine.length ? (
+                        <ul className="space-y-1 text-sm">
+                          {mine.map((w) => (
+                            <li key={w.id} className="flex items-center justify-between gap-2 rounded-lg bg-mist px-3 py-1.5">
+                              <span>
+                                {tw(String(w.weekday) as "1")} · {w.opens_at.slice(0, 5)}–{w.closes_at.slice(0, 5)}
+                              </span>
+                              {canManage ? (
+                                <form action={deleteCourtWindow}>
+                                  <input type="hidden" name="id" value={w.id} />
+                                  <button type="submit" className="text-xs font-semibold text-red-700 hover:underline">
+                                    {t("delete")}
+                                  </button>
+                                </form>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      {canManage ? <CourtWindowForm courtId={c.id} /> : null}
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
 
       {venue ? (
         <Card>

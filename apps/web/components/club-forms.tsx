@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import {
+  addCourtWindow,
   addClosure,
   addCourt,
   addPriceRule,
@@ -353,6 +354,41 @@ export function InviteMemberForm({ organizationId }: { organizationId: string })
         </Select>
       </Field>
       <SubmitButton>{t("add")}</SubmitButton>
+    </form>
+  );
+}
+
+/** Añadir una franja de disponibilidad a una pista (varios días a la vez). */
+export function CourtWindowForm({ courtId }: { courtId: string }) {
+  const t = useTranslations("ClubPanel.availability");
+  const tw = useTranslations("Weekdays");
+  const [state, action] = useActionState(addCourtWindow, initialFormState);
+  const err = useFieldError(state);
+  return (
+    <form action={action} className="space-y-2" noValidate>
+      <input type="hidden" name="courtId" value={courtId} />
+      <FormMessage state={state} />
+      <fieldset>
+        <legend className="text-xs font-semibold text-muted">{t("days")}</legend>
+        <div className="mt-1 flex flex-wrap gap-2 text-sm">
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+            <label key={d} className="flex items-center gap-1">
+              <input type="checkbox" name="weekday" value={d} className="h-4 w-4 accent-petrol" />
+              {tw(String(d) as "1")}
+            </label>
+          ))}
+        </div>
+        {err("weekday") ? <p className="text-xs text-red-700">{t("pickDay")}</p> : null}
+      </fieldset>
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label={t("from")} htmlFor={`aw-from-${courtId}`}>
+          <Input id={`aw-from-${courtId}`} name="opensAt" type="time" step={1800} defaultValue="09:00" />
+        </Field>
+        <Field label={t("to")} htmlFor={`aw-to-${courtId}`} error={err("closesAt")}>
+          <Input id={`aw-to-${courtId}`} name="closesAt" type="time" step={1800} defaultValue="14:00" />
+        </Field>
+        <SubmitButton variant="secondary">{t("add")}</SubmitButton>
+      </div>
     </form>
   );
 }

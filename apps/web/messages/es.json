@@ -655,6 +655,17 @@
       "connectedOff": "Cuenta de Stripe conectada. El cobro online está desactivado.",
       "enable": "Activar cobro online",
       "disable": "Desactivar cobro online"
+    },
+    "availability": {
+      "title": "Disponibilidad de las pistas",
+      "help": "Publica en qué días y horas se puede reservar cada pista. Si una pista no tiene franjas, se reserva en el horario de la sede. Los jugadores solo pueden reservar dentro de lo publicado.",
+      "windows": "{n, plural, one {# franja} other {# franjas}}",
+      "venueHours": "Horario de la sede",
+      "days": "Días",
+      "pickDay": "Elige al menos un día.",
+      "from": "Desde",
+      "to": "Hasta",
+      "add": "Añadir franja"
     }
   },
   "PublicClub": {

@@ -655,6 +655,17 @@
       "connectedOff": "Stripe account connected. Online payment is off.",
       "enable": "Turn on online payment",
       "disable": "Turn off online payment"
+    },
+    "availability": {
+      "title": "Court availability",
+      "help": "Publish the days and times each court can be booked. Courts without windows follow the venue's hours. Players can only book within what you publish.",
+      "windows": "{n, plural, one {# window} other {# windows}}",
+      "venueHours": "Venue hours",
+      "days": "Days",
+      "pickDay": "Pick at least one day.",
+      "from": "From",
+      "to": "To",
+      "add": "Add window"
     }
   },
   "PublicClub": {

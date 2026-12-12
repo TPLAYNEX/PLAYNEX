@@ -239,3 +239,29 @@ export async function removeMember(formData: FormData): Promise<void> {
     .eq("user_id", String(formData.get("userId")));
   refresh();
 }
+
+/** Franja de disponibilidad de una pista (los jugadores solo reservan dentro). */
+export async function addCourtWindow(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const courtId = String(formData.get("courtId") ?? "");
+  const weekdays = formData.getAll("weekday").map(Number).filter((d) => d >= 1 && d <= 7);
+  const opens = String(formData.get("opensAt") ?? "");
+  const closes = String(formData.get("closesAt") ?? "");
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!weekdays.length) return { fields: ["weekday"] };
+  if (!time.test(opens) || !time.test(closes) || closes <= opens) return { fields: ["closesAt"] };
+  const { error } = await supabase
+    .from("court_availability")
+    .insert(weekdays.map((weekday) => ({ court_id: courtId, weekday, opens_at: opens, closes_at: closes })));
+  if (error) return { error: error.code === "42501" ? "forbidden" : "generic" };
+  revalidatePath("/[locale]/club/[slug]", "layout");
+  return { success: "saved" };
+}
+
+export async function deleteCourtWindow(formData: FormData): Promise<void> {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  await supabase.from("court_availability").delete().eq("id", String(formData.get("id")));
+  revalidatePath("/[locale]/club/[slug]", "layout");
+}

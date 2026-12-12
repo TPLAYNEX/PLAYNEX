@@ -45,9 +45,10 @@ export async function loadBookingClub(supabase: Supabase, slug: string) {
   ]);
   if (!settings || !venue) return null;
 
-  const [{ data: hours }, { data: closures }] = await Promise.all([
+  const [{ data: hours }, { data: closures }, { data: windows }] = await Promise.all([
     supabase.from("venue_opening_hours").select("weekday, opens_at, closes_at").eq("venue_id", venue.id),
     supabase.from("venue_closures").select("starts_on, ends_on").eq("venue_id", venue.id),
+    supabase.from("court_availability").select("court_id, weekday, opens_at, closes_at").eq("organization_id", org.id),
   ]);
 
   const priceRules: PriceRule[] = (rules ?? []).map((r) => ({
@@ -78,6 +79,8 @@ export async function loadBookingClub(supabase: Supabase, slug: string) {
     priceRules,
     openingHours: (hours ?? []).map((h) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at })),
     closures: (closures ?? []).map((c) => ({ startsOn: c.starts_on, endsOn: c.ends_on })),
+    /** Franjas publicadas por pista (si una pista no tiene, vale el horario de la sede). */
+    courtWindows: (windows ?? []) as { court_id: string; weekday: number; opens_at: string; closes_at: string }[],
   };
 }
 
@@ -120,8 +123,16 @@ export async function dayAvailability(
     const courtBusy = ((busy ?? []) as { court_id: string; starts_at: string; ends_at: string }[])
       .filter((b) => b.court_id === court.id)
       .map((b) => ({ startsAt: new Date(b.starts_at), endsAt: new Date(b.ends_at) }));
+    // Si el club ha publicado franjas para esta pista, solo valen las que caen dentro
+    const wd = ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+    const mine = club.courtWindows.filter((w) => w.court_id === court.id);
+    const today = mine.filter((w) => w.weekday === wd);
+    const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+    const fits = (start: string) =>
+      !mine.length || today.some((w) => toMin(start) >= toMin(w.opens_at) && toMin(start) + duration <= toMin(w.closes_at));
     const free = freeSlots(slots, courtBusy, duration, earliest)
       .filter((s) => s.startsAt <= latest)
+      .filter((s) => fits(s.start))
       .map((s) => ({
         start: s.start,
         startsAt: s.startsAt.toISOString(),
