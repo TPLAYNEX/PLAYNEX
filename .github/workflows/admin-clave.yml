@@ -1,0 +1,33 @@
+name: Nueva contraseña de administrador
+
+# Pone una contraseña nueva a la cuenta de administración sin que pase por ningún chat:
+#  1) El propietario guarda la contraseña que quiere en GitHub → Settings → Secrets → Actions,
+#     con el nombre ADMIN_NUEVA_CLAVE.
+#  2) Se lanza este proceso a mano.
+#  3) Después se borra el secreto ADMIN_NUEVA_CLAVE.
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Correo de la cuenta
+        default: tplaynex@gmail.com
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      NUEVA: ${{ secrets.ADMIN_NUEVA_CLAVE }}
+      EMAIL: ${{ inputs.email }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cambiar la contraseña
+        run: |
+          if [ ${#NUEVA} -lt 8 ]; then echo "Falta el secreto ADMIN_NUEVA_CLAVE (mínimo 8 caracteres)"; exit 1; fi
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          tag="k$(openssl rand -hex 6)"
+          sql="update auth.users set encrypted_password = extensions.crypt(\$$tag\$${NUEVA}\$$tag\$, extensions.gen_salt('bf')), updated_at = now() where lower(email) = lower('${EMAIL//\'/}') returning email"
+          jq -n --arg q "$sql" '{query:$q}' | curl -sf -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- | jq -c '.'
+          echo "Hecho. Ya puedes entrar con la contraseña nueva y borrar el secreto ADMIN_NUEVA_CLAVE."
