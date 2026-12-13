@@ -88,20 +88,16 @@ jobs:
         if: steps.check.outputs.ready == 'true' && steps.publish.outputs.url != ''
         run: |
           site="${{ steps.publish.outputs.url }}"
-          curl -sf -X PATCH \
-            "https://api.supabase.com/v1/projects/${{ steps.check.outputs.project_ref }}/config/auth" \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d "$(jq -n --arg site "$site" \
-                  --rawfile rec supabase/templates/recovery.html \
-                  --rawfile conf supabase/templates/confirmation.html \
-                  '{site_url: $site,
-                    uri_allow_list: ($site + "/**,https://playnex-app.netlify.app/**"),
-                    mailer_subjects_recovery: "Recupera tu contraseña de PLAYNEX",
-                    mailer_templates_recovery_content: $rec,
-                    mailer_subjects_confirmation: "Confirma tu cuenta de PLAYNEX",
-                    mailer_templates_confirmation_content: $conf}')" > /dev/null
+          api="https://api.supabase.com/v1/projects/${{ steps.check.outputs.project_ref }}/config/auth"
+          curl -sf -X PATCH "$api" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d "$(jq -n --arg site "$site" '{site_url: $site, uri_allow_list: ($site + "/**,https://playnex-app.netlify.app/**")}')" > /dev/null
           echo "Direcciones de Supabase actualizadas para $site"
+          # Plantillas de los emails (si Supabase no lo permite en este plan, se avisa sin parar la publicación)
+          body=$(jq -n --rawfile rec supabase/templates/recovery.html --rawfile conf supabase/templates/confirmation.html \
+            '{mailer_subjects_recovery: "Recupera tu contraseña de PLAYNEX", mailer_templates_recovery_content: $rec,
+              mailer_subjects_confirmation: "Confirma tu cuenta de PLAYNEX", mailer_templates_confirmation_content: $conf}')
+          code=$(curl -s -o resp.json -w '%{http_code}' -X PATCH "$api" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body")
+          echo "Plantillas de email: HTTP $code"; [ "$code" = "200" ] || head -c 600 resp.json; echo
 
       - name: Resumen
         if: steps.check.outputs.ready == 'true'
