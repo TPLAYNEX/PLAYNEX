@@ -80,6 +80,8 @@ jobs:
           site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
           echo "url=$site" >> "$GITHUB_OUTPUT"
 
+      # Plantillas de los emails con «token_hash»: el enlace funciona aunque se abra en otro
+      # dispositivo o navegador distinto del que lo pidió (antes caducaba en ese caso).
       # También la copia de Netlify: así los enlaces de los emails (recuperar contraseña) vuelven
       # a la web desde la que se pidieron, y no a la de Cloudflare
       - name: Supabase — direcciones permitidas para los emails
@@ -90,7 +92,15 @@ jobs:
             "https://api.supabase.com/v1/projects/${{ steps.check.outputs.project_ref }}/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
-            -d "{\"site_url\":\"$site\",\"uri_allow_list\":\"$site/**,https://playnex-app.netlify.app/**\"}" > /dev/null
+            -d "$(jq -n --arg site "$site" \
+                  --rawfile rec supabase/templates/recovery.html \
+                  --rawfile conf supabase/templates/confirmation.html \
+                  '{site_url: $site,
+                    uri_allow_list: ($site + "/**,https://playnex-app.netlify.app/**"),
+                    mailer_subjects_recovery: "Recupera tu contraseña de PLAYNEX",
+                    mailer_templates_recovery_content: $rec,
+                    mailer_subjects_confirmation: "Confirma tu cuenta de PLAYNEX",
+                    mailer_templates_confirmation_content: $conf}')" > /dev/null
           echo "Direcciones de Supabase actualizadas para $site"
 
       - name: Resumen

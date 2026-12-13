@@ -35,7 +35,7 @@ jobs:
         run: |
           curl -sf "https://api.supabase.com/v1/projects/$REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            | jq '{site_url, uri_allow_list, mailer_autoconfirm, smtp_host, rate_limit_email_sent, external_email_enabled}'
+            | jq '{site_url, uri_allow_list, mailer_autoconfirm, smtp_host, rate_limit_email_sent, external_email_enabled, mailer_subjects_recovery}'
 
       - name: Registros recientes del servicio de autenticación
         run: |
