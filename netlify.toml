@@ -1,0 +1,15 @@
+# Copia de pruebas de PLAYNEX en Netlify (dic 2026), para comprobar si evita los bloqueos de LaLiga
+# a Cloudflare. La web principal sigue en Cloudflare. Esta copia se publica desde
+# la rama «netlify»: solo se publica cuando se sube algo a esa rama, para no gastar los
+# créditos del plan gratis (cada publicación gasta 15).
+[build]
+  base = "apps/web"
+  command = "pnpm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
