@@ -86,7 +86,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   }
   let skeleton: Skeleton = null;
   let movementPath: { t: number; x: number; y: number }[] = [];
-  const unitOf: Record<string, string> = { swing_preparation_s: "s", swing_speed: "×/s", swing_amplitude: "×", swing_follow: "×", swing_transfer: "×" };
+  const unitOf: Record<string, string> = { swing_preparation_s: "s", swing_speed: "×/s", swing_amplitude: "×", swing_follow: "×", swing_transfer: "×", swing_chain: "%" };
   if (analysis.contact_t !== null && analysis.pose) {
     const frames = decompressPose(analysis.pose as { t: number; p: number[] | null }[]);
     const f = frameAt(frames, Number(analysis.contact_t));
@@ -117,13 +117,29 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
-      <Link href="/vision" className="text-sm font-semibold text-muted hover:text-ink">
-        ← PLAYNEX Vision
-      </Link>
-      <h1 className="mt-2 text-3xl font-black tracking-tight text-petrol">{video.title || t("title")}</h1>
-      <p className="mt-1 text-sm text-muted">
-        {t("meta", { frames: analysis.frames_with_player, total: analysis.frames_analyzed })} · {t(`views.${video.camera_view}` as "views.back")}
-      </p>
+      <section
+        className="relative overflow-hidden rounded-3xl border border-brand/20 bg-surface"
+        data-testid="analysis-hero"
+      >
+        {photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- fotograma privado del golpe, con enlace temporal
+          <img src={photoUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- ilustración propia
+          <img src="/images/vision-court.svg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-paper via-paper/75 to-paper/20" />
+        <div className="relative flex min-h-56 flex-col justify-end p-6 sm:min-h-72">
+          <Link href="/vision" className="self-start rounded-full bg-paper/70 px-3 py-1 text-sm font-semibold text-ink backdrop-blur hover:text-petrol">
+            ← PLAYNEX Vision
+          </Link>
+          <h1 className="mt-auto pt-10 text-3xl font-black tracking-tight text-petrol sm:text-4xl">{video.title || t("title")}</h1>
+          <p className="mt-1 text-sm text-ink/80">
+            {t("meta", { frames: analysis.frames_with_player, total: analysis.frames_analyzed })} · {t(`views.${video.camera_view}` as "views.back")}
+          </p>
+          {photoUrl ? <p className="mt-1 text-xs text-muted">{t("heroFrame")}</p> : null}
+        </div>
+      </section>
 
 
 
@@ -210,7 +226,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
             </div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code)).map((a) => {
+            {ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code) && a.score !== null).map((a) => {
               const inds = (ev.indicators ?? []).filter((i) => i.area === a.code && i.score !== null);
               return (
                 <div key={a.code} id={`area-${a.code}`} className="rounded-xl bg-mist p-3">
@@ -255,7 +271,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       <Card className="mt-4">
         <h2 className="font-bold">{t("evidence")}</h2>
         <ul className="mt-2 divide-y divide-ink/10 text-sm" data-testid="vision-metrics">
-          {metrics.map((m) => {
+          {metrics.filter((m) => m.kind !== "not_evaluable" && m.value !== null).map((m) => {
             return (
               <li key={m.code}>
                 <details className="group">

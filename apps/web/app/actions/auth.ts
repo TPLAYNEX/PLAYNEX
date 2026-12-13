@@ -83,7 +83,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   }
 
   // `next` ya incluye el idioma: redirección directa.
-  nextRedirect(safeNextPath(raw.next, `/${locale}/account`));
+  nextRedirect(safeNextPath(raw.next, `/${locale}`)); // sin destino: al inicio
 }
 
 export async function logout(): Promise<void> {

@@ -4,6 +4,7 @@ import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
 import { respondCoach } from "@/app/actions/vision";
+import { LearnChat } from "@/components/vision/learn-chat";
 import { canCoach, type StoredEvaluation, type StoredPlan } from "@/lib/vision";
 
 export default async function VisionHome({ params }: { params: Promise<{ locale: string }> }) {
@@ -25,6 +26,8 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
     supabase.from("vision_plans").select("id, focus, reevaluate_on, status").eq("user_id", user.id).eq("status", "active").maybeSingle(),
   ]);
   const coach = await canCoach(supabase, user.id);
+  const { data: qs } = await supabase.from("vision_questions").select("question").eq("user_id", user.id).order("created_at", { ascending: false }).limit(6);
+  const recent = [...new Set((qs ?? []).map((r) => r.question as string))];
   const { data: acc } = await supabase.rpc("vision_my_account");
   const account = ((acc ?? []) as { plan: string; used: number; free_limit: number; unlimited: boolean }[])[0];
   const { data: links } = await supabase.rpc("vision_my_coaching");
@@ -38,34 +41,37 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-bold uppercase tracking-wider text-brand-dark">PLAYNEX Vision</p>
-          <h1 className="text-3xl font-black tracking-tight text-petrol">{t("title")}</h1>
-          <p className="mt-1 max-w-2xl text-muted">{t("subtitle")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/vision/profile" className={buttonClass.secondary}>
-            {profile ? t("editProfile") : t("completeProfile")}
-          </Link>
-          <Link href="/vision/learn" className={buttonClass.secondary} data-testid="vision-learn-link">
-            {t("learnToday")}
-          </Link>
-          {account?.unlimited ? (
-            <Link href="/vision/tutorials" className={buttonClass.secondary} data-testid="vision-tutorials-link">
-              {t("tutorials")}
+      {/* Portada con la pista de fondo (ilustración propia) */}
+      <section className="relative overflow-hidden rounded-3xl border border-brand/20 bg-surface" data-testid="vision-hero">
+        {/* eslint-disable-next-line @next/next/no-img-element -- ilustración propia en SVG */}
+        <img src="/images/vision-court.svg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-r from-paper via-paper/80 to-paper/30" />
+        <div className="relative flex flex-col gap-5 p-6 sm:p-10">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-wider text-brand-dark">PLAYNEX Vision</p>
+            <h1 className="text-3xl font-black tracking-tight text-petrol sm:text-4xl">{t("title")}</h1>
+            <p className="mt-1 max-w-xl text-ink/85">{t("subtitle")}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/vision/new" className={buttonClass.brand}>
+              {t("newAnalysis")}
             </Link>
-          ) : null}
-          {coach ? (
-            <Link href="/vision/coach" className={buttonClass.secondary} data-testid="vision-coach-area">
-              {t("coachArea")}
+            <Link href="/vision/profile" className={buttonClass.secondary}>
+              {profile ? t("editProfile") : t("completeProfile")}
             </Link>
-          ) : null}
-          <Link href="/vision/new" className={buttonClass.brand}>
-            {t("newAnalysis")}
-          </Link>
+            {account?.unlimited ? (
+              <Link href="/vision/tutorials" className={buttonClass.secondary} data-testid="vision-tutorials-link">
+                {t("tutorials")}
+              </Link>
+            ) : null}
+            {coach ? (
+              <Link href="/vision/coach" className={buttonClass.secondary} data-testid="vision-coach-area">
+                {t("coachArea")}
+              </Link>
+            ) : null}
+          </div>
         </div>
-      </div>
+      </section>
 
       <p className="mt-4 rounded-xl bg-mist p-3 text-sm">{t("honesty")}</p>
       {account ? (
@@ -116,10 +122,10 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
               <p className="mt-2 text-5xl font-black text-petrol">{last.overall !== null ? nf.format(Number(last.overall)) : "—"}<span className="text-lg text-muted"> /10</span></p>
               <p className="text-xs text-muted">{df.format(new Date(last.created_at))}</p>
               <ul className="mt-3 space-y-1 text-sm">
-                {last.areas.filter((a) => !RETIRED_AREAS.includes(a.code)).map((a) => (
+                {last.areas.filter((a) => !RETIRED_AREAS.includes(a.code) && a.score !== null).map((a) => (
                   <li key={a.code} className="flex justify-between">
                     <span>{a.name}</span>
-                    <span className="font-bold">{a.score !== null ? nf.format(Number(a.score)) : t("notEvaluable")}</span>
+                    <span className="font-bold">{nf.format(Number(a.score))}</span>
                   </li>
                 ))}
               </ul>
@@ -152,6 +158,10 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
             <p className="mt-2 text-sm text-muted">{t("noPlan")}</p>
           )}
         </Card>
+      </div>
+
+      <div className="mt-6">
+        <LearnChat recent={recent} />
       </div>
 
       {series.length > 1 ? (

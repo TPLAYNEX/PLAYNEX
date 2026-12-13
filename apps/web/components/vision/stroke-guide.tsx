@@ -134,20 +134,24 @@ export function StrokeGuidePanel({
           ) : (
             <p className="text-sm text-muted">{t("noMovement")}</p>
           )}
-          {movement ? (
-            <ul className="divide-y divide-ink/10 text-sm">
-              {movement.metrics.map((m) => (
-                <li key={m.code} className="py-2">
-                  <details>
-                    <summary className="flex cursor-pointer items-start justify-between gap-2">
-                      <span>{tm(`${m.code}.name` as "swing_speed.name")}</span>
-                      <b>{m.value === null ? "—" : `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(m.value)} ${m.unit}`}</b>
-                    </summary>
-                    <p className="mt-1 rounded-xl bg-mist p-3">{tm(`${m.code}.explain` as "swing_speed.explain")}</p>
-                  </details>
-                </li>
-              ))}
-            </ul>
+          {movement && movement.metrics.some((m) => m.value !== null && m.kind !== "not_evaluable") ? (
+            <div data-testid="movement-params">
+              <p className="text-sm font-bold">{t("paramsTitle")}</p>
+              <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+                {movement.metrics
+                  .filter((m) => m.value !== null && m.kind !== "not_evaluable")
+                  .map((m) => (
+                    <li key={m.code} className="rounded-xl bg-mist p-3 text-sm">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-semibold">{tm(`${m.code}.name` as "swing_speed.name")}</span>
+                        <b className="text-petrol">{`${nf.format(m.value as number)} ${m.unit}`}</b>
+                      </div>
+                      <p className="mt-1 text-xs font-semibold text-petrol">{t(`params.${m.code}` as "params.swing_speed")}</p>
+                      <p className="mt-1 text-ink/85">{tm(`${m.code}.explain` as "swing_speed.explain")}</p>
+                    </li>
+                  ))}
+              </ul>
+            </div>
           ) : null}
         </div>
       ) : tab === "steps" ? (
@@ -179,7 +183,7 @@ export function StrokeGuidePanel({
             <p className="text-sm text-muted">{t("noPhoto")}</p>
           )}
           <ul className="divide-y divide-ink/10">
-            {checks.map((c, i) => (
+            {checks.filter((c) => c.status !== "not_evaluable").map((c, i) => (
               <li key={i} className="py-3 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className="min-w-0 flex-1">

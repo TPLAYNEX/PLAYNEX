@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   // Los paquetes internos se publican como código TypeScript.
   transpilePackages: ["@playnex/core", "@playnex/validation"],
   poweredByHeader: false,
+  // La imagen del club se envía con el formulario de alta (hasta 3 MB)
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -66,6 +66,11 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await page.getByLabel("Dirección del club").fill("Av. Medina Olmos 1");
   await page.getByLabel("Teléfono").fill("+34 600 000 000");
   await page.getByLabel("Email de contacto del club").fill(`club-${unique}@test.playnex`);
+  await page.getByLabel("Imagen del club (opcional)").setInputFiles({
+    name: "club.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"),
+  });
   await page.getByRole("button", { name: "Registrar club" }).click();
 
   // Panel del club recién creado
@@ -123,7 +128,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await expect(page.getByTestId("price-General")).toContainText("20,00");
 
   // Ajustes de reserva
-  await page.getByRole("link", { name: "Reservas", exact: true }).nth(1).click(); // la de la cabecera es la primera
+  await page.getByRole("link", { name: "Reservas", exact: true }).first().click(); // la de la cabecera está dentro del desplegable «Jugar»
   await expect(page).toHaveURL(new RegExp(`/club/${clubSlug}/settings$`));
   await page.getByRole("checkbox", { name: "120 min" }).uncheck();
   await page.getByRole("button", { name: "Guardar ajustes" }).click();
@@ -176,8 +181,9 @@ test("la administración verifica el club", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/\/es\/account$/);
+  await expect(page).toHaveURL(/\/es$/); // al entrar se llega al inicio
 
+  await page.goto("/es/account");
   await page.getByRole("link", { name: "Administración" }).click();
   const row = page.getByTestId(`org-${clubSlug}`);
   await expect(row).toContainText("Pendiente");
@@ -187,6 +193,7 @@ test("la administración verifica el club", async ({ page }) => {
   // La página pública del club ya es visible, con su precio y sus pistas
   await page.goto(`/es/clubs/${clubSlug}`);
   await expect(page.getByRole("heading", { name: clubName })).toBeVisible();
+  await expect(page.getByTestId("club-image")).toBeVisible();
   await expect(page.getByTestId("price-range")).toContainText("20,00");
   await expect(page.getByText("Calle del Pádel 1, 18500 Guadix")).toBeVisible();
   await expect(page.getByText("Pista 1")).toBeVisible();
@@ -211,7 +218,7 @@ test("un jugador reserva pista, el club la ve en su agenda y se puede cancelar",
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/\/es\/account$/);
+  await expect(page).toHaveURL(/\/es$/); // al entrar se llega al inicio
 
   // Desde la página pública del club
   await page.goto(`/es/clubs/${clubSlug}`);
@@ -297,7 +304,7 @@ async function login(page: import("@playwright/test").Page, who: string) {
   await page.getByLabel("Email").fill(who);
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/\/es\/account$/);
+  await expect(page).toHaveURL(/\/es$/); // al entrar se llega al inicio
 }
 
 async function logout(page: import("@playwright/test").Page) {
@@ -337,7 +344,8 @@ test("partido abierto: se completa, se anota el resultado y el nivel cambia", as
 
   // Dani lo encuentra en «Partidos» y completa el equipo 2
   await login(page, dani.email);
-  await page.getByRole("banner").getByRole("link", { name: "Jugar", exact: true }).click();
+  await page.getByTestId("play-menu-button").click();
+  await page.getByTestId("play-menu").getByRole("menuitem", { name: "Jugar", exact: true }).click();
   await expect(page).toHaveURL(/\/es\/play$/);
   await page.getByRole("link", { name: "Ver partidos" }).click();
   await expect(page).toHaveURL(/\/es\/matches$/);
@@ -408,7 +416,8 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
   await expect(page.getByText("Inscripción abierta").first()).toBeVisible();
 
   // Carla se inscribe con Inés desde la página pública
-  await page.getByRole("banner").getByRole("link", { name: "Competición", exact: true }).click();
+  await page.getByTestId("play-menu-button").click();
+  await page.getByTestId("play-menu").getByRole("menuitem", { name: "Competición", exact: true }).click();
   await page.getByTestId(`tournament-${tournamentId}`).getByRole("link", { name: "Open PLAYNEX" }).click();
   await page.getByLabel("Nombre de usuario de tu pareja").fill(`@${ines.username}`);
   await page.getByRole("button", { name: "Inscribirnos" }).click();
@@ -587,15 +596,15 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await expect(page).toHaveURL(/\/es\/vision$/);
   await expect(page.getByTestId("vision-last")).toContainText("Todavía no tienes análisis");
   // ¿Qué quieres aprender hoy? (responde con la memoria, sin inventar)
-  await expect(page.getByTestId("vision-learn-link")).toHaveText("¿Qué quieres aprender hoy?");
-  await page.getByTestId("vision-learn-link").click();
-  await expect(page).toHaveURL(/\/es\/vision\/learn$/);
+  // Ahora es un chat abierto dentro de la propia página de Vision
+  await expect(page.getByTestId("learn-chat")).toContainText("¿Qué quieres aprender hoy?");
   await page.getByLabel("Tu pregunta").fill("¿Cómo hago una bandeja?");
   await page.getByRole("button", { name: "Preguntar" }).click();
-  await expect(page.getByTestId("learn-answer").first()).toContainText("Bandeja");
+  await expect(page.getByTestId("learn-answer").last()).toContainText("Bandeja");
   await page.getByLabel("Tu pregunta").fill("receta de paella valenciana");
   await page.getByRole("button", { name: "Preguntar" }).click();
-  await expect(page.getByTestId("learn-answer").first()).toContainText("Todavía no tengo esto en la memoria");
+  await expect(page.getByTestId("learn-answer")).toHaveCount(2);
+  await expect(page.getByTestId("learn-answer").last()).toContainText("Todavía no tengo esto en la memoria");
   await page.goto("/es/vision");
 
   // Perfil Vision

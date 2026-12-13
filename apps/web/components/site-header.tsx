@@ -1,13 +1,12 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getPlatformRole, getUser } from "@/lib/auth";
 import { AccountMenu } from "./account-menu";
+import { PlayMenu } from "./play-menu";
 import { buttonClass } from "./ui";
 
 export async function SiteHeader() {
   const t = await getTranslations("Nav");
-  const locale = await getLocale();
-  const otherLocale = locale === "es" ? "en" : "es";
   const { supabase, user } = await getUser();
   // Las cuentas de club no ven el ranking (es para jugadores) y no necesitan «Registrar mi club»
   let clubMember = false;
@@ -26,36 +25,19 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-brand/15 bg-paper/85 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
         <Link href="/" className="shrink-0" aria-label="PLAYNEX">
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático del logo */}
           <img src="/brand/playnex-logo-negativo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
         </Link>
-        <nav className="flex min-w-0 items-center gap-3 text-sm">
-          <div className="flex min-w-0 items-center gap-3 overflow-x-auto">
-          <Link href="/clubs" className="shrink-0 font-semibold hover:text-petrol">
-            {t("bookings")}
-          </Link>
-          <Link href="/play" className="shrink-0 font-semibold hover:text-petrol">
-            {t("play")}
-          </Link>
-          <Link href="/competitions" className="shrink-0 font-semibold hover:text-petrol">
-            {t("competitions")}
-          </Link>
-          {!clubMember ? (
-            <Link href="/rankings" className="shrink-0 font-semibold hover:text-petrol">
-              {t("rankings")}
-            </Link>
-          ) : null}
+        {/* Menú: Jugar (desplegable), Vision, Registrar mi club y Mi cuenta */}
+        <nav className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm sm:gap-4">
+          <PlayMenu showRanking={!clubMember} />
           {user ? (
             <Link href="/vision" className="shrink-0 font-semibold text-brand-dark hover:text-petrol">
               {t("vision")}
             </Link>
           ) : null}
-          </div>
-          <Link href="/" locale={otherLocale} className="font-medium text-muted hover:text-ink">
-            {otherLocale.toUpperCase()}
-          </Link>
           {!clubMember ? (
             <Link href="/clubs/new" className="shrink-0 rounded-full bg-mist px-3 py-1.5 font-bold text-brand-dark ring-1 ring-brand/40 hover:bg-brand/20" data-testid="register-club-link">
               {t("registerClub")}

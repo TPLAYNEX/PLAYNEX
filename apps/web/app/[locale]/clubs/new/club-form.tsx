@@ -39,6 +39,9 @@ export function ClubForm({ locale }: { locale: string }) {
           }}
         />
       </Field>
+      <Field label={t("image")} htmlFor="image" error={fieldError("image")} hint={t("imageHint")}>
+        <ClubImagePicker />
+      </Field>
       <Field label={t("slugOptional")} htmlFor="slug" error={fieldError("slug")} hint={t("slugHint", { slug: slug || "mi-club" })}>
         <Input
           id="slug"
@@ -98,5 +101,37 @@ export function ClubForm({ locale }: { locale: string }) {
         {t("submit")}
       </SubmitButton>
     </form>
+  );
+}
+
+/** Foto o logo del club, con vista previa antes de enviarlo. */
+function ClubImagePicker() {
+  const [preview, setPreview] = useState<string | null>(null);
+  return (
+    <div className="flex items-center gap-4">
+      <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-paper ring-1 ring-ink/15">
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element -- vista previa local
+          <img src={preview} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <svg viewBox="0 0 24 24" className="h-8 w-8 text-muted" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <circle cx="9" cy="10" r="2" />
+            <path d="M21 16l-5-5-8 8" />
+          </svg>
+        )}
+      </div>
+      <input
+        id="image"
+        name="image"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="block w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3 file:py-2 file:font-bold file:text-brand-ink"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          setPreview(f ? URL.createObjectURL(f) : null);
+        }}
+      />
+    </div>
   );
 }

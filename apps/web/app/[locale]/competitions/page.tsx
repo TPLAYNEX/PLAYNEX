@@ -1,5 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Badge, Card, cn } from "@/components/ui";
+import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@playnex/core";
@@ -23,6 +23,7 @@ export default async function CompetitionsPage({
   const filter = (FILTERS as readonly string[]).includes(sp.filter ?? "") ? (sp.filter as (typeof FILTERS)[number]) : "open";
   const t = await getTranslations("Competitions");
   const tt = await getTranslations("Tournaments");
+  const tn = await getTranslations("Nav");
   const supabase = await createClient();
   const { data } = await supabase.rpc("list_tournaments", { p_kind: kind });
   const today = new Date().toISOString().slice(0, 10);
@@ -34,8 +35,15 @@ export default async function CompetitionsPage({
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10">
-      <h1 className="text-3xl font-black tracking-tight text-petrol">{t("title")}</h1>
-      <p className="mt-1 text-muted">{t("subtitle")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight text-petrol">{t("title")}</h1>
+          <p className="mt-1 text-muted">{t("subtitle")}</p>
+        </div>
+        <Link href="/rankings" className={buttonClass.secondary} data-testid="competitions-ranking-link">
+          {tn("rankings")}
+        </Link>
+      </div>
 
       <nav className="mt-6 flex flex-wrap gap-2" aria-label={t("kindLabel")}>
         {KINDS.map((k) => (

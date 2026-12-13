@@ -15,7 +15,7 @@
     "bookings": "Reservas",
     "play": "Jugar",
     "competitions": "Competición",
-    "registerClub": "Registrar mi club",
+    "registerClub": "Registrar club",
     "notifications": "Avisos"
   },
   "Footer": {
@@ -264,7 +264,9 @@
     "slugOptional": "Dirección web (opcional)",
     "address": "Dirección del club",
     "addressHint": "Calle y número, o el nombre del polideportivo.",
-    "postalCode": "Código postal (opcional)"
+    "postalCode": "Código postal (opcional)",
+    "image": "Imagen del club (opcional)",
+    "imageHint": "Una foto de las pistas o el logo. JPG, PNG o WebP, hasta 3 MB."
   },
   "Admin": {
     "title": "Administración",
@@ -443,7 +445,8 @@
       "username": "Usa de 3 a 20 letras minúsculas, números, punto o guion bajo.",
       "usernameTaken": "Ese nombre de usuario ya está cogido. Prueba con otro.",
       "partner": "Escribe el nombre de usuario de tu pareja (o su email).",
-      "partnerNotFound": "No hay ninguna cuenta con ese nombre de usuario."
+      "partnerNotFound": "No hay ninguna cuenta con ese nombre de usuario.",
+      "image": "Sube una imagen JPG, PNG o WebP de hasta 3 MB."
     },
     "forbidden": "No tienes permiso para hacer este cambio.",
     "duplicate": "Ya existe un elemento con ese nombre.",
@@ -1439,7 +1442,8 @@
       "type": "Tipo",
       "video": "Vídeo",
       "delete": "Borrar este análisis y su vídeo",
-      "notEvaluable": "No evaluable"
+      "notEvaluable": "No evaluable",
+      "heroFrame": "De fondo: un fotograma de tu golpe en el momento del impacto."
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -1631,7 +1635,16 @@
       "objective": "Objetivo del golpe",
       "mechanics": "Mecánica",
       "impactPhoto": "Momento del golpe",
-      "noPhoto": "Este análisis no tiene foto del momento del golpe (se hizo con una versión anterior)."
+      "noPhoto": "Este análisis no tiene foto del momento del golpe (se hizo con una versión anterior).",
+      "paramsTitle": "Qué significa cada dato de tu movimiento",
+      "params": {
+        "swing_preparation_s": "En pocas palabras: cuánto tiempo te preparas antes de golpear.",
+        "swing_speed": "En pocas palabras: lo rápido que llega tu brazo a la pelota.",
+        "swing_amplitude": "En pocas palabras: lo largo que es tu gesto, de principio a fin.",
+        "swing_follow": "En pocas palabras: cuánto acompañas la pelota después de golpearla.",
+        "swing_transfer": "En pocas palabras: si echas el peso hacia el golpe o hacia atrás.",
+        "swing_chain": "En pocas palabras: si el cuerpo se mueve en orden: cadera, tronco, brazo y muñeca."
+      }
     },
     "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",
@@ -1679,7 +1692,9 @@
         "vision_rate_limited": "Has hecho muchas preguntas seguidas. Prueba de nuevo dentro de un rato.",
         "notLoggedIn": "Tienes que iniciar sesión.",
         "generic": "Algo ha fallado. Inténtalo de nuevo."
-      }
+      },
+      "chatHint": "Escribe tu pregunta y te respondo aquí mismo.",
+      "welcome": "¡Hola! Pregúntame sobre técnica, tus golpes o tus análisis. Por ejemplo: «¿cómo hago una bandeja?»."
     },
     "coaches": {
       "title": "Mi entrenador o club",

@@ -15,7 +15,7 @@ async function loadClub(slug: string) {
   const supabase = await createClient();
   const { data: org } = await supabase
     .from("organizations")
-    .select("id, name, slug, status, currency, time_zone, email, phone")
+    .select("id, name, slug, status, currency, time_zone, email, phone, image_path")
     .eq("slug", slug)
     .eq("status", "active")
     .maybeSingle();
@@ -27,7 +27,8 @@ async function loadClub(slug: string) {
     supabase.from("venue_opening_hours").select("weekday, opens_at, closes_at").eq("organization_id", org.id),
     supabase.from("price_rules").select("id, court_id, weekdays, starts_at, ends_at, price_per_hour_cents, customer_type, valid_from, valid_to, priority").eq("organization_id", org.id),
   ]);
-  return { org, venue, courts: courts ?? [], hours: hours ?? [], rules: rules ?? [] };
+  const imageUrl = org.image_path ? supabase.storage.from("club-images").getPublicUrl(org.image_path as string).data.publicUrl : null;
+  return { org, venue, courts: courts ?? [], hours: hours ?? [], rules: rules ?? [], imageUrl };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -47,7 +48,7 @@ export default async function PublicClubPage({ params }: Props) {
   const tDays = await getTranslations("Weekdays");
   const tCourt = await getTranslations("ClubPanel.courts");
 
-  const { org, venue, courts, hours, rules } = club;
+  const { org, venue, courts, hours, rules, imageUrl } = club;
   const schedule = weeklySchedule(hours.map((h) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at })));
   const range = priceRange(
     rules.map(
@@ -70,6 +71,10 @@ export default async function PublicClubPage({ params }: Props) {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10">
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- imagen pública del club
+        <img src={imageUrl} alt={org.name} className="mb-6 h-48 w-full rounded-3xl object-cover sm:h-64" data-testid="club-image" />
+      ) : null}
       <p className="text-sm font-semibold uppercase tracking-wider text-muted">{t("eyebrow")}</p>
       <h1 className="mt-1 text-4xl font-black tracking-tight">{org.name}</h1>
       {address ? <p className="mt-2 text-muted">{address}</p> : null}

@@ -15,7 +15,7 @@
     "bookings": "Bookings",
     "play": "Play",
     "competitions": "Competitions",
-    "registerClub": "Register my club",
+    "registerClub": "Register club",
     "notifications": "Notifications"
   },
   "Footer": {
@@ -264,7 +264,9 @@
     "slugOptional": "Web address (optional)",
     "address": "Club address",
     "addressHint": "Street and number, or the sports centre's name.",
-    "postalCode": "Postcode (optional)"
+    "postalCode": "Postcode (optional)",
+    "image": "Club image (optional)",
+    "imageHint": "A photo of the courts or your logo. JPG, PNG or WebP, up to 3 MB."
   },
   "Admin": {
     "title": "Administration",
@@ -443,7 +445,8 @@
       "username": "Use 3 to 20 lowercase letters, numbers, dot or underscore.",
       "usernameTaken": "That username is taken. Try another.",
       "partner": "Enter your partner's username (or email).",
-      "partnerNotFound": "There's no account with that username."
+      "partnerNotFound": "There's no account with that username.",
+      "image": "Upload a JPG, PNG or WebP image up to 3 MB."
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
@@ -1439,7 +1442,8 @@
       "type": "Type",
       "video": "Video",
       "delete": "Delete this analysis and its video",
-      "notEvaluable": "Not assessable"
+      "notEvaluable": "Not assessable",
+      "heroFrame": "Background: a frame of your stroke at the moment of impact."
     },
     "plan": {
       "title": "Your training plan",
@@ -1631,7 +1635,16 @@
       "objective": "Stroke objective",
       "mechanics": "Mechanics",
       "impactPhoto": "Moment of impact",
-      "noPhoto": "This analysis has no photo of the moment of impact (made with an earlier version)."
+      "noPhoto": "This analysis has no photo of the moment of impact (made with an earlier version).",
+      "paramsTitle": "What each movement figure means",
+      "params": {
+        "swing_preparation_s": "In short: how long you prepare before hitting.",
+        "swing_speed": "In short: how fast your arm reaches the ball.",
+        "swing_amplitude": "In short: how long your swing is, from start to finish.",
+        "swing_follow": "In short: how much you follow through after contact.",
+        "swing_transfer": "In short: whether your weight goes into the shot or backwards.",
+        "swing_chain": "In short: whether your body moves in order: hips, trunk, arm and wrist."
+      }
     },
     "learnToday": "What do you want to learn today?",
     "myPlayers": "My players",
@@ -1679,7 +1692,9 @@
         "vision_rate_limited": "You've asked a lot in a row. Try again later.",
         "notLoggedIn": "You need to log in.",
         "generic": "Something went wrong. Try again."
-      }
+      },
+      "chatHint": "Type your question and I'll answer right here.",
+      "welcome": "Hi! Ask me about technique, your strokes or your analyses. For example: “how do I hit a bandeja?”."
     },
     "coaches": {
       "title": "My coach or club",
