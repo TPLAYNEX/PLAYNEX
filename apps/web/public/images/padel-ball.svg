@@ -21,22 +21,22 @@
       <feComposite in="g" in2="SourceGraphic" operator="in" result="gr"/>
       <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gr"/></feMerge>
     </filter>
-    <clipPath id="ball"><circle cx="1080" cy="470" r="360"/></clipPath>
+    <clipPath id="ball"><circle cx="1060" cy="500" r="470"/></clipPath>
   </defs>
-  <circle cx="1080" cy="470" r="560" fill="url(#glow)"/>
+  <circle cx="1060" cy="500" r="720" fill="url(#glow)"/>
   <g filter="url(#fuzz)">
-    <circle cx="1080" cy="470" r="360" fill="url(#felt)"/>
+    <circle cx="1060" cy="500" r="470" fill="url(#felt)"/>
   </g>
   <g clip-path="url(#ball)" fill="none" stroke-linecap="round">
-    <path d="M760 250 C 960 380, 960 560, 760 700" stroke="#ffffff" stroke-opacity="0.92" stroke-width="26"/>
-    <path d="M1400 240 C 1200 370, 1200 570, 1400 700" stroke="#ffffff" stroke-opacity="0.92" stroke-width="26"/>
+    <path d="M640 210 C 900 380, 900 620, 640 800" stroke="#ffffff" stroke-opacity="0.92" stroke-width="34"/>
+    <path d="M1480 200 C 1220 370, 1220 630, 1480 800" stroke="#ffffff" stroke-opacity="0.92" stroke-width="34"/>
   </g>
-  <circle cx="1080" cy="470" r="360" fill="url(#shine)"/>
-  <circle cx="1080" cy="470" r="360" fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="6"/>
+  <circle cx="1060" cy="500" r="470" fill="url(#shine)"/>
+  <circle cx="1060" cy="500" r="470" fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="7"/>
   <!-- Estela de movimiento -->
   <g stroke="#3ef0b0" stroke-linecap="round" fill="none" opacity="0.5">
-    <path d="M120 380 H 640" stroke-width="10"/>
-    <path d="M220 470 H 690" stroke-width="14"/>
-    <path d="M160 560 H 650" stroke-width="10"/>
+    <path d="M20 400 H 520" stroke-width="12"/>
+    <path d="M80 500 H 560" stroke-width="16"/>
+    <path d="M40 600 H 530" stroke-width="12"/>
   </g>
 </svg>

@@ -22,7 +22,8 @@
   "Footer": {
     "privacy": "Privacidad",
     "terms": "Condiciones de uso",
-    "language": "Idioma"
+    "language": "Idioma",
+    "copyright": "© {year} PLAYNEX. Todos los derechos reservados."
   },
   "Home": {
     "badge": "Versión de pruebas",

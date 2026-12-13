@@ -66,7 +66,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
           {loggedIn ? <LearnPopup /> : null}
           <footer className="border-t border-ink/10">
             <div className="mx-auto flex max-w-5xl flex-wrap gap-4 px-6 py-6 text-sm text-muted">
-              <span>© PLAYNEX</span>
+              <span>{t("copyright", { year: new Date().getFullYear() })}</span>
               <Link href="/legal/privacy" className="hover:text-ink">
                 {t("privacy")}
               </Link>
