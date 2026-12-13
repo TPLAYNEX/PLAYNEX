@@ -40,7 +40,7 @@ export function AccountMenu({ isAdmin, userId }: { isAdmin: boolean; userId: str
         </svg>
       </button>
       {open ? (
-        <div role="menu" className="fixed right-4 top-16 z-50 w-64 rounded-2xl border border-brand/30 bg-white p-2 shadow-xl sm:absolute sm:right-0 sm:top-full sm:mt-2" data-testid="account-menu">
+        <div role="menu" className="fixed right-4 top-16 z-50 w-64 rounded-2xl border border-brand/30 bg-surface p-2 shadow-xl sm:absolute sm:right-0 sm:top-full sm:mt-2" data-testid="account-menu">
           <Link href="/account" className={`${item} bg-mist`} role="menuitem">{t("menuProfile")}</Link>
           <Link href="/account/bookings" className={item} role="menuitem">{t("myBookings")}</Link>
           <Link href="/account/competitions" className={item} role="menuitem">{t("myCompetitions")}</Link>

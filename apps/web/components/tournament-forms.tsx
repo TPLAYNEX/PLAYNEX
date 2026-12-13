@@ -256,7 +256,7 @@ export function TournamentResultForm({ matchId, label }: { matchId: string; labe
                 maxLength={1}
                 aria-label={t("games", { set: s, team: side === "a" ? 1 : 2 })}
                 defaultValue={v[`s${s}${side}`] ?? ""}
-                className="w-8 rounded-md border border-ink/15 bg-white px-1 py-1 text-center text-sm font-bold"
+                className="w-8 rounded-md border border-ink/15 bg-surface px-1 py-1 text-center text-sm font-bold"
               />
             ))}
             {s < 3 ? <span className="mx-1 text-muted">·</span> : null}

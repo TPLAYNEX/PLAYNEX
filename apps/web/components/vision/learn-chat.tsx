@@ -28,7 +28,7 @@ export function LearnChat({ recent }: { recent: string[] }) {
   return (
     <div className="space-y-6">
       <form
-        className="space-y-3 rounded-2xl bg-white p-5 shadow-sm"
+        className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm"
         onSubmit={(e) => {
           e.preventDefault();
           ask(question);
@@ -47,7 +47,7 @@ export function LearnChat({ recent }: { recent: string[] }) {
       </form>
 
       {answers.map((a, i) => (
-        <article key={`${a.question}-${i}`} className="space-y-3 rounded-2xl bg-white p-5 shadow-sm" data-testid="learn-answer">
+        <article key={`${a.question}-${i}`} className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm" data-testid="learn-answer">
           <p className="text-sm text-muted">
             {t("youAsked")} <span className="font-semibold text-ink">«{a.question}»</span>
           </p>
@@ -98,7 +98,7 @@ export function LearnChat({ recent }: { recent: string[] }) {
           <p className="text-sm font-semibold">{t("recent")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {recent.map((q) => (
-              <button key={q} type="button" className="rounded-full bg-white px-3 py-1 text-xs shadow-sm hover:bg-mist" onClick={() => ask(q)} disabled={pending}>
+              <button key={q} type="button" className="rounded-full bg-surface px-3 py-1 text-xs shadow-sm hover:bg-mist" onClick={() => ask(q)} disabled={pending}>
                 {q}
               </button>
             ))}

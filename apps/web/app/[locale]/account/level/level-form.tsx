@@ -24,7 +24,7 @@ export function LevelForm() {
             {question.options.map((option) => (
               <label
                 key={option.id}
-                className="flex cursor-pointer items-center gap-3 rounded-xl border border-ink/10 bg-white p-3 has-checked:border-ink has-checked:bg-brand/20"
+                className="flex cursor-pointer items-center gap-3 rounded-xl border border-ink/10 bg-surface p-3 has-checked:border-ink has-checked:bg-brand/20"
               >
                 <input type="radio" name={question.id} value={option.id} required />
                 <span>{t(`q.${question.id}.${option.id}`)}</span>

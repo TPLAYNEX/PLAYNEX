@@ -334,10 +334,10 @@ function Take({
   }));
 
   return (
-    <div className="space-y-3 rounded-2xl border border-ink/10 bg-white p-4" data-testid={`take-${view}`}>
+    <div className="space-y-3 rounded-2xl border border-ink/10 bg-surface p-4" data-testid={`take-${view}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold">{t("takeTitle", { view: t(`views.${view}`) })}</h3>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${required ? "bg-petrol text-white" : "bg-mist text-ink"}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${required ? "bg-petrol text-brand-ink" : "bg-mist text-ink"}`}>
           {required ? t("takeRequired") : t("takeOptional")}
         </span>
       </div>
@@ -360,7 +360,7 @@ function Take({
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="relative overflow-hidden rounded-2xl bg-ink">
+          <div className="relative overflow-hidden rounded-2xl bg-black">
             <video ref={videoRef} src={url} className="block w-full" playsInline muted controls={!calibrating && !disabled} onLoadedMetadata={() => draw()} />
             <canvas
               ref={canvasRef}
@@ -552,7 +552,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   const left = account.unlimited ? null : Math.max(0, account.free_limit - account.used);
   if (left === 0) {
     return (
-      <div className="space-y-3 rounded-2xl border border-brand/40 bg-white p-6 shadow-sm" data-testid="vision-limit">
+      <div className="space-y-3 rounded-2xl border border-brand/40 bg-surface p-6 shadow-sm" data-testid="vision-limit">
         <h2 className="text-xl font-black text-petrol">{t("limitTitle")}</h2>
         <p>{t("limitText", { n: account.free_limit })}</p>
         <p className="text-sm text-muted">{t("proSoon")}</p>
@@ -632,7 +632,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       </div>
 
       {results ? (
-        <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm" data-testid="vision-results">
+        <div className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm" data-testid="vision-results">
           <h2 className="text-lg font-bold">{t("resultsTitle")}</h2>
           <ul className="space-y-2 text-sm">
             {results.map((r) => (
@@ -646,7 +646,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       ) : null}
 
       {results && !chosen ? (
-        <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm" data-testid="vision-detection">
+        <div className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm" data-testid="vision-detection">
           <h2 className="text-lg font-bold">{t("detectedTitle")}</h2>
           {detection?.stroke ? (
             <p>{t("detected", { stroke: ts(detection.stroke as "derecha") })}</p>
@@ -664,7 +664,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       ) : null}
 
       {results ? (
-        <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+        <div className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm">
           <div className="space-y-2 text-sm">
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={consentOthers} onChange={(e) => setConsentOthers(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />

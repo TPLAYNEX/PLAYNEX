@@ -63,7 +63,7 @@ export default async function AdminReportsPage({
             key={x}
             href={{ pathname: "/admin/reports", query: x === "open" ? {} : { status: x } }}
             aria-current={status === x ? "page" : undefined}
-            className={cn("rounded-full px-4 py-2 text-sm font-bold", status === x ? "bg-petrol text-white" : "bg-white hover:bg-mist")}
+            className={cn("rounded-full px-4 py-2 text-sm font-bold", status === x ? "bg-petrol text-brand-ink" : "bg-surface hover:bg-mist")}
           >
             {t(`status.${x}`)}
           </Link>

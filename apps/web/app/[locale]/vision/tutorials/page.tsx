@@ -55,7 +55,7 @@ export default async function TutorialsPage({ params }: { params: Promise<{ loca
             {active.filter((g) => g.category === cat).map((g) => {
               const list = tutorials.filter((x) => x.stroke === g.stroke);
               return (
-                <div key={g.stroke} className="rounded-2xl border border-ink/10 bg-white shadow-sm">
+                <div key={g.stroke} className="rounded-2xl border border-ink/10 bg-surface shadow-sm">
                   <details data-testid={`tutorial-${g.stroke}`}>
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold">
                       <span>{g.name}</span>
@@ -65,7 +65,7 @@ export default async function TutorialsPage({ params }: { params: Promise<{ loca
                       {list.map((x) => (
                         <div key={x.id}>
                           <p className="text-sm font-semibold">{x.title}{x.owner_id !== user.id ? <span className="font-normal text-muted"> · {t("fromCoach")}</span> : null}</p>
-                          {urls.get(x.video_path) ? <video src={urls.get(x.video_path)} controls playsInline preload="metadata" className="mt-1 w-full rounded-xl bg-ink" /> : null}
+                          {urls.get(x.video_path) ? <video src={urls.get(x.video_path)} controls playsInline preload="metadata" className="mt-1 w-full rounded-xl bg-black" /> : null}
                           {x.owner_id === user.id ? (
                             <form action={deleteTutorial} className="mt-1">
                               <input type="hidden" name="id" value={x.id} />

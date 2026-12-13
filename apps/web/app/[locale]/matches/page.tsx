@@ -43,7 +43,7 @@ export default async function MatchesPage({ params, searchParams }: Props) {
   }
 
   const tabClass = (active: boolean) =>
-    cn("rounded-full px-4 py-2 text-sm font-bold", active ? "bg-petrol text-white" : "bg-white text-ink hover:bg-mist");
+    cn("rounded-full px-4 py-2 text-sm font-bold", active ? "bg-petrol text-brand-ink" : "bg-surface text-ink hover:bg-mist");
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10">

@@ -92,7 +92,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
           </span>
         ) : null}
       </div>
-      {m.note ? <p className="mt-4 rounded-xl bg-white p-4 text-sm">{m.note}</p> : null}
+      {m.note ? <p className="mt-4 rounded-xl bg-surface p-4 text-sm">{m.note}</p> : null}
 
       {/* Equipos */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

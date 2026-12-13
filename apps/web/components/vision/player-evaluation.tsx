@@ -129,7 +129,7 @@ export async function PlayerEvaluation({ supabase, userId, locale }: { supabase:
         const strokes = STROKES_BY_CATEGORY[c];
         const missing = strokes.filter((s) => !mine.some((r) => r.stroke === s));
         return (
-          <details key={c} className="rounded-2xl bg-white p-5 shadow-sm" data-testid={`evaluation-${c}`}>
+          <details key={c} className="rounded-2xl bg-surface p-5 shadow-sm" data-testid={`evaluation-${c}`}>
             <summary className="flex cursor-pointer items-center justify-between gap-2">
               <span className="text-lg font-bold text-petrol">{tc(c)}</span>
               <span className="text-xs text-muted">{t("analyses", { n: mine.length })}</span>
@@ -152,7 +152,7 @@ export async function PlayerEvaluation({ supabase, userId, locale }: { supabase:
       })}
 
       {others.length ? (
-        <details className="rounded-2xl bg-white p-5 shadow-sm">
+        <details className="rounded-2xl bg-surface p-5 shadow-sm">
           <summary className="cursor-pointer text-lg font-bold text-petrol">{tc("other")}</summary>
           <ul className="mt-2 divide-y divide-ink/10 text-sm">{others.map(item)}</ul>
         </details>

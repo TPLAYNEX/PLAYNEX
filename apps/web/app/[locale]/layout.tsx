@@ -8,16 +8,13 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteHeader } from "@/components/site-header";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import localFont from "next/font/local";
+import { Inter, Manrope } from "next/font/google";
 import "../globals.css";
 
-// Outfit (licencia SIL OFL), servida desde la propia web: sin llamadas a Google.
-const outfit = localFont({
-  src: "../fonts/Outfit-Variable.woff2",
-  weight: "100 900",
-  display: "swap",
-  variable: "--font-outfit",
-});
+// Diseño F: Manrope en títulos e Inter en textos (licencia SIL OFL). Next las descarga al
+// compilar y las sirve desde la propia web: el visitante no hace llamadas a Google.
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+const manrope = Manrope({ subsets: ["latin"], weight: ["600", "700", "800"], display: "swap", variable: "--font-manrope" });
 
 type LayoutProps = {
   children: ReactNode;
@@ -38,12 +35,12 @@ export async function generateMetadata({ params }: Omit<LayoutProps, "children">
     alternates: {
       languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])),
     },
-    appleWebApp: { capable: true, title: "PLAYNEX", statusBarStyle: "default" },
+    appleWebApp: { capable: true, title: "PLAYNEX", statusBarStyle: "black-translucent" },
   };
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0c7a47",
+  themeColor: "#111416",
 };
 
 export default async function LocaleLayout({ children, params }: LayoutProps) {
@@ -55,7 +52,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   const t = await getTranslations("Footer");
 
   return (
-    <html lang={locale} className={outfit.variable}>
+    <html lang={locale} className={`${inter.variable} ${manrope.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider>
           <SiteHeader />

@@ -52,7 +52,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                 data-testid={`day-${d}`}
                 className={cn(
                   "inline-block rounded-xl border px-3 py-2 text-sm font-semibold capitalize",
-                  d === date ? "border-petrol bg-petrol text-white" : "border-ink/15 bg-white hover:border-ink",
+                  d === date ? "border-petrol bg-petrol text-brand-ink" : "border-ink/15 bg-surface hover:border-ink",
                 )}
               >
                 {dayFormat.format(new Date(`${d}T00:00:00Z`))}
@@ -71,7 +71,7 @@ export default async function BookPage({ params, searchParams }: Props) {
             aria-current={d === duration ? "true" : undefined}
             className={cn(
               "rounded-full border px-3 py-1.5 text-sm font-semibold",
-              d === duration ? "border-ink bg-brand text-brand-ink" : "border-ink/15 bg-white hover:border-ink",
+              d === duration ? "border-ink bg-brand text-brand-ink" : "border-ink/15 bg-surface hover:border-ink",
             )}
           >
             {t("minutes", { n: d })}
@@ -100,7 +100,7 @@ export default async function BookPage({ params, searchParams }: Props) {
                         pathname: `/clubs/${slug}/book/confirm`,
                         query: { court: court.id, start: s.startsAt, d: String(duration) },
                       }}
-                      className="inline-flex flex-col items-center rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm hover:border-ink hover:bg-brand/20"
+                      className="inline-flex flex-col items-center rounded-xl border border-ink/15 bg-surface px-3 py-2 text-sm hover:border-ink hover:bg-brand/20"
                     >
                       <span className="font-bold">{s.start}</span>
                       <span className="text-xs text-muted">{formatMoney(s.priceCents!, club.org.currency, locale)}</span>

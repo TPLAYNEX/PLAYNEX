@@ -26,15 +26,92 @@
   "Home": {
     "badge": "Versión de pruebas",
     "title": "Reserva, juega y compite.",
-    "subtitle": "PLAYNEX reúne en un solo lugar las reservas de pistas, los partidos abiertos y las competiciones de pádel.",
+    "subtitle": "Reservas de pistas, partidos abiertos, torneos, ranking y análisis de golpes por vídeo. Todo el pádel en un solo sitio.",
     "ctaPlayer": "Crear cuenta de jugador",
     "ctaClub": "Registrar mi club",
-    "players": "Para jugadores",
-    "playersText": "Encuentra pista, completa tu partido y sigue tu nivel.",
-    "clubs": "Para clubes",
-    "clubsText": "Gestiona pistas, reservas, cobros y clientes desde un panel.",
-    "organizers": "Para organizadores",
-    "organizersText": "Torneos, ligas, cuadros y rankings sin hojas de cálculo."
+    "ctaVision": "Conocer PLAYNEX Vision",
+    "courtCaption": "Pista de 20 × 10 m: red, líneas de saque y la trayectoria de un globo.",
+    "factsTitle": "Lo que contiene PLAYNEX",
+    "facts": {
+      "strokes": "golpes en la metodología base de Vision",
+      "families": "familias de golpes: del saque al remate",
+      "rankings": "ámbitos de ranking: local, provincial, autonómico y nacional",
+      "views": "tomas de cámara por análisis: lado, espaldas y frente",
+      "radius": "de radio para avisar de torneos cercanos"
+    },
+    "liveTitle": "En directo",
+    "live": {
+      "clubs": "clubes",
+      "courts": "pistas",
+      "players": "jugadores",
+      "matches": "partidos",
+      "tournaments": "torneos",
+      "analyses": "análisis de golpes"
+    },
+    "featuresTitle": "Todo lo que hay dentro",
+    "features": {
+      "bookings": {
+        "title": "Reservas",
+        "text": "Busca club, mira las horas libres de cada pista y reserva en segundos.",
+        "tags": "Pistas por horas|Precios por franja|Cancelación online"
+      },
+      "play": {
+        "title": "Jugar",
+        "text": "Partidos abiertos de tu nivel: únete, completa el cuarto jugador y registra el resultado.",
+        "tags": "Por nivel|Resultados|Historial"
+      },
+      "competitions": {
+        "title": "Competición",
+        "text": "Torneos, ligas y americanos con inscripción por nombre de usuario, cuadros y horarios.",
+        "tags": "Torneos|Ligas|Americanos|Horarios"
+      },
+      "rankings": {
+        "title": "Ranking",
+        "text": "Tu posición por puntos o por nivel, desde tu ciudad hasta todo el país.",
+        "tags": "Local|Provincial|Autonómico|Nacional"
+      },
+      "vision": {
+        "title": "PLAYNEX Vision",
+        "text": "Graba tu golpe con el móvil y revisa técnica y mecánica, con la metodología base o la de tu entrenador.",
+        "tags": "Técnica|Mecánica|Plan de mejora"
+      },
+      "clubs": {
+        "title": "Para clubes",
+        "text": "Panel del club con pistas, reservas, torneos, miembros y tareas para el equipo de entrenadores.",
+        "tags": "Panel|Equipo|Tareas|Avisos"
+      }
+    },
+    "visionTitle": "Tu golpe, medido con método.",
+    "visionText": "La metodología base de Vision sigue la guía de objetivos tácticos de PLAYNEX: {strokes} golpes, cada uno con su objetivo, sus pasos y las posiciones que se comprueban en el vídeo.",
+    "visionSteps": {
+      "1": {
+        "title": "Graba de lado",
+        "text": "Un vídeo con el móvil; puedes añadir tomas de espaldas o de frente."
+      },
+      "2": {
+        "title": "Elige el golpe",
+        "text": "Vision localiza el impacto y tú confirmas qué golpe es."
+      },
+      "3": {
+        "title": "Revisa y mejora",
+        "text": "Técnica y mecánica con los indicadores evaluados y un plan de mejora."
+      }
+    },
+    "visionCta": "Probar Vision",
+    "familiesTitle": "Metodología base: guía de objetivos tácticos",
+    "familiesHint": "Golpes por familia (derecha y revés cuentan por separado)",
+    "families": {
+      "serve": "Saque",
+      "baseline": "Fondo y defensa",
+      "lobs": "Globos y chiquita",
+      "volleys": "Voleas",
+      "dropShot": "Dejada",
+      "overheads": "Golpes aéreos",
+      "smashes": "Remates de definición"
+    },
+    "strokeCount": "{n, plural, one {# golpe} other {# golpes}}",
+    "clubCtaTitle": "¿Tienes un club o una academia?",
+    "clubCtaText": "Pistas, reservas, torneos y tu equipo de entrenadores en un mismo panel."
   },
   "Signup": {
     "title": "Crea tu cuenta",

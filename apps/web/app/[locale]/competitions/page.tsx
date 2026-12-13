@@ -30,7 +30,7 @@ export default async function CompetitionsPage({
   const list = all.filter((x) => (filter === "open" ? x.registration_open : filter === "upcoming" ? x.starts_on >= today : true));
   const df = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
   const tab = (active: boolean) =>
-    cn("rounded-full px-4 py-2 text-sm font-bold transition", active ? "bg-petrol text-white" : "bg-white text-ink shadow-sm hover:bg-mist");
+    cn("rounded-full px-4 py-2 text-sm font-bold transition", active ? "bg-petrol text-brand-ink" : "bg-surface text-ink shadow-sm hover:bg-mist");
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10">

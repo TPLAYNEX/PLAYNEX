@@ -14,22 +14,22 @@ import { HALF_COURT, LM, type Calibration, type CameraView, type Landmark, type 
 export const STROKE_CATEGORIES = ["attack", "defense", "transition"] as const;
 export type StrokeCategory = (typeof STROKE_CATEGORIES)[number];
 
+/** Golpes de la metodología base («Guía de objetivos tácticos»), agrupados por familia. */
 export const STROKES_BY_CATEGORY: Record<StrokeCategory, readonly string[]> = {
   attack: [
     "volea_cortada_derecha", "volea_cortada_reves", "volea_plana_derecha", "volea_plana_reves",
-    "volea_bloqueo_derecha", "volea_bloqueo_reves", "volea_reja_derecha", "volea_reja_reves",
-    "remate_plano", "remate_liftado", "remate_por_tres", "remate_por_cuatro", "vibora", "dejada",
+    "volea_bloqueo_derecha", "volea_bloqueo_reves", "volea_reja_derecha", "volea_reja_reves", "dejada", "vibora",
+    "remate_liftado", "remate_plano", "remate_por_tres", "remate_por_cuatro",
   ],
   defense: [
-    "derecha_plana", "derecha_liftada", "reves_plano", "reves_liftado",
+    "derecha_plana", "reves_plano", "derecha_liftada", "reves_liftado",
     "salida_pared_derecha", "salida_pared_reves",
     "doble_pared_abierta_derecha", "doble_pared_abierta_reves", "doble_pared_cerrada_derecha", "doble_pared_cerrada_reves",
-    "pared_lateral_derecha", "pared_lateral_reves",
     "globo_alto_derecha", "globo_alto_reves", "globo_rapido_derecha", "globo_rapido_reves",
   ],
   transition: [
-    "saque", "chiquita_derecha", "chiquita_pared_derecha", "chiquita_reves", "chiquita_pared_reves",
-    "bajada_pared_derecha", "bajada_pared_reves", "rulo", "bandeja", "gancho", "volea_transicion_derecha", "volea_transicion_reves",
+    "saque", "chiquita_derecha", "chiquita_reves",
+    "volea_transicion_derecha", "volea_transicion_reves", "bandeja", "gancho", "rulo",
   ],
 };
 
@@ -39,6 +39,9 @@ export const STROKE_CODES: readonly string[] = [...STROKES_BY_CATEGORY.attack, .
 export const LEGACY_STROKES = [
   "derecha", "reves", "globo", "salida_pared", "bajada_pared", "resto",
   "volea_derecha", "volea_reves", "remate", "globo_derecha", "globo_reves",
+  // Fuera de la guía de objetivos tácticos (dic 2026)
+  "pared_lateral_derecha", "pared_lateral_reves", "bajada_pared_derecha", "bajada_pared_reves",
+  "chiquita_pared_derecha", "chiquita_pared_reves",
 ] as const;
 export type Stroke = string;
 

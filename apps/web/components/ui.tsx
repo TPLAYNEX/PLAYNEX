@@ -7,7 +7,7 @@ export function cn(...classes: (string | false | null | undefined)[]) {
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-2xl border border-brand/30 bg-white p-6 shadow-[0_8px_30px_-12px_rgb(12_122_71/0.18)]", className)} {...props} />;
+  return <div className={cn("rounded-2xl border border-brand/20 bg-surface p-6 shadow-[0_10px_30px_-14px_rgb(0_0_0/0.6)]", className)} {...props} />;
 }
 
 export function Label({ className, ...props }: ComponentProps<"label">) {
@@ -15,7 +15,7 @@ export function Label({ className, ...props }: ComponentProps<"label">) {
 }
 
 const fieldClass =
-  "mt-1 block w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none transition focus:border-ink focus:ring-2 focus:ring-brand aria-[invalid=true]:border-red-500";
+  "mt-1 block w-full rounded-xl border border-ink/15 bg-paper px-3 py-2.5 text-base outline-none transition focus:border-ink focus:ring-2 focus:ring-brand aria-[invalid=true]:border-red-500";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(fieldClass, className)} {...props} />;
@@ -58,7 +58,7 @@ export function Field({
 
 export function Alert({ tone = "info", children }: { tone?: "info" | "error" | "success"; children: ReactNode }) {
   const tones = {
-    info: "border-ink/10 bg-white",
+    info: "border-ink/10 bg-surface",
     error: "border-red-200 bg-red-50 text-red-800",
     success: "border-brand/40 bg-mist text-petrol",
   };
@@ -81,17 +81,17 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "warn
 
 export const buttonClass = {
   primary:
-    "inline-flex items-center justify-center rounded-xl bg-petrol px-4 py-2.5 text-sm font-bold text-white transition hover:bg-petrol/90 disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl bg-petrol px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-petrol/90 disabled:opacity-50",
   secondary:
-    "inline-flex items-center justify-center rounded-xl border border-ink/15 bg-white px-4 py-2.5 text-sm font-bold transition hover:border-ink disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl border border-ink/15 bg-surface px-4 py-2.5 text-sm font-bold transition hover:border-ink disabled:opacity-50",
   brand:
-    "inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_6px_20px_-6px_rgb(94_234_154/0.9)] transition hover:brightness-95",
+    "inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_6px_20px_-6px_rgb(62_240_176/0.45)] transition hover:brightness-95",
 };
 
 export function PageShell({ title, subtitle, children, wide }: { title: string; subtitle?: string; children: ReactNode; wide?: boolean }) {
   return (
     <main className={cn("mx-auto w-full px-6 py-10", wide ? "max-w-5xl" : "max-w-lg")}>
-      <h1 className="text-3xl font-black tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
       {subtitle ? <p className="mt-2 text-muted">{subtitle}</p> : null}
       <div className="mt-8">{children}</div>
     </main>

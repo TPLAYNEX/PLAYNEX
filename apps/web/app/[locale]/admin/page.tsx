@@ -61,7 +61,7 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
     <div className="space-y-6">
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" data-testid="admin-metrics">
         {cards.map(([k, v]) => (
-          <div key={k} className="rounded-2xl bg-white p-4 shadow-sm">
+          <div key={k} className="rounded-2xl bg-surface p-4 shadow-sm">
             <dt className="text-xs font-semibold text-muted">{tm(k)}</dt>
             <dd className="mt-1 text-2xl font-black text-petrol">{v}</dd>
           </div>

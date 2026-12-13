@@ -82,7 +82,7 @@ export function ClubForm({ locale }: { locale: string }) {
           <Input id="phone" name="phone" type="tel" required autoComplete="tel" defaultValue={v.phone} />
         </Field>
       </div>
-      <details className="rounded-xl border border-ink/10 bg-white p-4">
+      <details className="rounded-xl border border-ink/10 bg-surface p-4">
         <summary className="cursor-pointer text-sm font-semibold">{t("billingTitle")}</summary>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           <Field label={t("legalName")} htmlFor="legalName" error={fieldError("legalName")}>

@@ -2,7 +2,7 @@
 begin;
 select plan(16);
 
-select is((select count(*)::int from public.vision_stroke_guides where active), 42, '42 golpes activos');
+select is((select count(*)::int from public.vision_stroke_guides where active), 36, '36 golpes activos (guía de objetivos tácticos)');
 select is((select count(*)::int from public.vision_stroke_guides where active and category = 'attack'), 14, '14 golpes de ataque');
 select ok(not (select active from public.vision_stroke_guides where stroke = 'resto'), 'el resto antiguo queda inactivo');
 select ok((select count(*) from public.vision_knowledge where category = 'general') >= 5, 'la memoria tiene metodología general');

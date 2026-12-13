@@ -146,7 +146,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
               {takes.map((x) =>
                 x.vision_analyses[0] ? (
                   x.vision_analyses[0].id === id ? (
-                    <span key={x.id} className="rounded-full bg-petrol px-3 py-1 text-white">{tv(x.camera_view as "back")}</span>
+                    <span key={x.id} className="rounded-full bg-petrol px-3 py-1 text-brand-ink">{tv(x.camera_view as "back")}</span>
                   ) : (
                     <Link key={x.id} href={`/vision/analysis/${x.vision_analyses[0].id}`} className="rounded-full bg-mist px-3 py-1 hover:bg-mist/70">
                       {tv(x.camera_view as "back")}
@@ -261,7 +261,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
                 <details className="group">
                   <summary className="flex cursor-pointer list-none items-start gap-2 py-2">
                     <span
-                      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-petrol text-sm font-black text-white group-open:bg-brand group-open:text-ink"
+                      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-petrol text-sm font-black text-brand-ink group-open:bg-brand group-open:text-brand-ink"
                       aria-hidden="true"
                     >
                       <span className="group-open:hidden">+</span>
@@ -290,7 +290,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       {videoUrl ? (
         <Card className="mt-4">
           <h2 className="font-bold">{t("video")}</h2>
-          <video src={videoUrl} controls playsInline className="mt-2 w-full rounded-xl bg-ink" />
+          <video src={videoUrl} controls playsInline className="mt-2 w-full rounded-xl bg-black" />
         </Card>
       ) : null}
 

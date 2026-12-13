@@ -30,7 +30,7 @@ export default async function RankingsPage({
   const { data } = await supabase.rpc("get_area_ranking", { p_kind: kind, p_scope: scope, p_limit: 100 });
   const r = (data ?? { has_place: true, me: null, rows: [] }) as Ranking;
   const nf = new Intl.NumberFormat(locale, kind === "level" ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {});
-  const tab = (active: boolean) => cn("rounded-full px-4 py-2 text-sm font-bold", active ? "bg-petrol text-white" : "bg-white text-ink hover:bg-mist");
+  const tab = (active: boolean) => cn("rounded-full px-4 py-2 text-sm font-bold", active ? "bg-petrol text-brand-ink" : "bg-surface text-ink hover:bg-mist");
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">

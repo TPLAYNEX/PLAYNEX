@@ -33,20 +33,20 @@ export function ErrorScreen({ error, reset }: { error: Error & { digest?: string
   }, [error]);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#ffffff", color: "#0b1f17", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "#111416", color: "#f2f5f4", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, sans-serif" }}>
       <div style={{ maxWidth: 420, textAlign: "center" }}>
-        <p style={{ fontSize: 28, fontWeight: 900, color: "#0c7a47" }}>PLAYNEX</p>
+        <p style={{ fontSize: 28, fontWeight: 900, color: "#3ef0b0" }}>PLAYNEX</p>
         <p style={{ marginTop: 12, fontSize: 18, fontWeight: 700 }}>Algo ha fallado al abrir esta página.</p>
-        <p style={{ marginTop: 8, fontSize: 14, color: "#4b6358" }}>Pulsa «Recargar». Si vuelve a pasar, el equipo ya ha recibido el aviso del error.</p>
+        <p style={{ marginTop: 8, fontSize: 14, color: "#a7b3ae" }}>Pulsa «Recargar». Si vuelve a pasar, el equipo ya ha recibido el aviso del error.</p>
         <div style={{ marginTop: 20, display: "flex", gap: 8, justifyContent: "center" }}>
-          <button type="button" onClick={() => location.reload()} style={{ background: "#0c7a47", color: "#fff", border: 0, borderRadius: 12, padding: "10px 18px", fontWeight: 700 }}>
+          <button type="button" onClick={() => location.reload()} style={{ background: "#3ef0b0", color: "#062a1e", border: 0, borderRadius: 12, padding: "10px 18px", fontWeight: 700 }}>
             Recargar
           </button>
-          <button type="button" onClick={() => reset()} style={{ background: "#ecfdf3", color: "#0b1f17", border: "1px solid #5eea9a", borderRadius: 12, padding: "10px 18px", fontWeight: 700 }}>
+          <button type="button" onClick={() => reset()} style={{ background: "#1b2023", color: "#f2f5f4", border: "1px solid #3ef0b0", borderRadius: 12, padding: "10px 18px", fontWeight: 700 }}>
             Reintentar
           </button>
         </div>
-        {error.digest ? <p style={{ marginTop: 16, fontSize: 11, color: "#4b6358" }}>Código: {error.digest}</p> : null}
+        {error.digest ? <p style={{ marginTop: 16, fontSize: 11, color: "#a7b3ae" }}>Código: {error.digest}</p> : null}
       </div>
     </div>
   );

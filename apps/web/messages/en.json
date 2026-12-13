@@ -26,15 +26,92 @@
   "Home": {
     "badge": "Preview",
     "title": "Book, play and compete.",
-    "subtitle": "PLAYNEX brings court bookings, open matches and padel competitions together in one place.",
+    "subtitle": "Court bookings, open matches, tournaments, rankings and video stroke analysis. All of padel in one place.",
     "ctaPlayer": "Create a player account",
     "ctaClub": "Register my club",
-    "players": "For players",
-    "playersText": "Find a court, fill your match and track your level.",
-    "clubs": "For clubs",
-    "clubsText": "Manage courts, bookings, payments and customers from one dashboard.",
-    "organizers": "For organizers",
-    "organizersText": "Tournaments, leagues, draws and rankings without spreadsheets."
+    "ctaVision": "Discover PLAYNEX Vision",
+    "courtCaption": "A 20 × 10 m court: net, service lines and the path of a lob.",
+    "factsTitle": "What's inside PLAYNEX",
+    "facts": {
+      "strokes": "strokes in Vision's base methodology",
+      "families": "stroke families: from serve to smash",
+      "rankings": "ranking scopes: local, provincial, regional and national",
+      "views": "camera angles per analysis: side, back and front",
+      "radius": "radius for nearby tournament alerts"
+    },
+    "liveTitle": "Live",
+    "live": {
+      "clubs": "clubs",
+      "courts": "courts",
+      "players": "players",
+      "matches": "matches",
+      "tournaments": "tournaments",
+      "analyses": "stroke analyses"
+    },
+    "featuresTitle": "Everything inside",
+    "features": {
+      "bookings": {
+        "title": "Bookings",
+        "text": "Find a club, see each court's free slots and book in seconds.",
+        "tags": "Hourly courts|Time-based prices|Online cancellation"
+      },
+      "play": {
+        "title": "Play",
+        "text": "Open matches at your level: join, fill the fourth spot and record the result.",
+        "tags": "By level|Results|History"
+      },
+      "competitions": {
+        "title": "Competitions",
+        "text": "Tournaments, leagues and americanos with sign-up by username, draws and schedules.",
+        "tags": "Tournaments|Leagues|Americanos|Schedules"
+      },
+      "rankings": {
+        "title": "Rankings",
+        "text": "Your position by points or level, from your city to the whole country.",
+        "tags": "Local|Provincial|Regional|National"
+      },
+      "vision": {
+        "title": "PLAYNEX Vision",
+        "text": "Film your stroke with your phone and review technique and mechanics, with the base methodology or your coach's.",
+        "tags": "Technique|Mechanics|Improvement plan"
+      },
+      "clubs": {
+        "title": "For clubs",
+        "text": "A club dashboard with courts, bookings, tournaments, members and tasks for the coaching team.",
+        "tags": "Dashboard|Team|Tasks|Alerts"
+      }
+    },
+    "visionTitle": "Your stroke, measured with method.",
+    "visionText": "Vision's base methodology follows the PLAYNEX tactical objectives guide: {strokes} strokes, each with its objective, its steps and the positions checked in the video.",
+    "visionSteps": {
+      "1": {
+        "title": "Film from the side",
+        "text": "One phone video; you can add back or front angles."
+      },
+      "2": {
+        "title": "Pick the stroke",
+        "text": "Vision finds the moment of impact and you confirm the stroke."
+      },
+      "3": {
+        "title": "Review and improve",
+        "text": "Technique and mechanics with the evaluated indicators and an improvement plan."
+      }
+    },
+    "visionCta": "Try Vision",
+    "familiesTitle": "Base methodology: tactical objectives guide",
+    "familiesHint": "Strokes per family (forehand and backhand counted separately)",
+    "families": {
+      "serve": "Serve",
+      "baseline": "Baseline and defence",
+      "lobs": "Lobs and chiquita",
+      "volleys": "Volleys",
+      "dropShot": "Drop shot",
+      "overheads": "Overheads",
+      "smashes": "Finishing smashes"
+    },
+    "strokeCount": "{n, plural, one {# stroke} other {# strokes}}",
+    "clubCtaTitle": "Do you run a club or academy?",
+    "clubCtaText": "Courts, bookings, tournaments and your coaching team in one dashboard."
   },
   "Signup": {
     "title": "Create your account",

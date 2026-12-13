@@ -129,7 +129,7 @@ export function AmericanoScoreForm({
         inputMode="numeric"
         aria-label={t("scoreTeam", { n: 1 })}
         defaultValue={v.score1 ?? score1 ?? ""}
-        className="w-14 rounded-md border border-ink/15 bg-white px-2 py-1 text-center font-bold"
+        className="w-14 rounded-md border border-ink/15 bg-surface px-2 py-1 text-center font-bold"
       />
       <span className="text-muted">–</span>
       <input
@@ -137,7 +137,7 @@ export function AmericanoScoreForm({
         inputMode="numeric"
         aria-label={t("scoreTeam", { n: 2 })}
         defaultValue={v.score2 ?? score2 ?? ""}
-        className="w-14 rounded-md border border-ink/15 bg-white px-2 py-1 text-center font-bold"
+        className="w-14 rounded-md border border-ink/15 bg-surface px-2 py-1 text-center font-bold"
       />
       <SubmitButton variant="secondary" className="h-8 px-3 text-xs">
         {t("save")}

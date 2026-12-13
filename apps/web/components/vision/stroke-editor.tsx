@@ -86,7 +86,7 @@ export function CoachStrokeEditor({
           rows={3}
           onChange={(e) => setObjective(e.target.value)}
           placeholder={t("objectivePh")}
-          className="mt-1 block w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-brand"
+          className="mt-1 block w-full rounded-xl border border-ink/15 bg-surface px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-brand"
         />
       </div>
       <input
@@ -112,7 +112,7 @@ export function CoachStrokeEditor({
         {steps.map((s, i) => (
           <div key={i} className="space-y-1 rounded-xl border border-ink/10 p-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-black">{i + 1}</span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-black text-brand-ink">{i + 1}</span>
               <Input aria-label={t("stepTitle", { n: i + 1 })} value={s.title} maxLength={80} onChange={(e) => setStep(i, { title: e.target.value })} placeholder={t("stepTitlePh")} />
             </div>
             <Input aria-label={t("stepDetail", { n: i + 1 })} value={s.detail} maxLength={400} onChange={(e) => setStep(i, { detail: e.target.value })} placeholder={t("stepDetailPh")} />
@@ -160,7 +160,7 @@ export function CoachStrokeEditor({
               rows={2}
               onChange={(e) => setPos(i, { improve: e.target.value })}
               placeholder={t("improvePh")}
-              className="block w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-brand"
+              className="block w-full rounded-xl border border-ink/15 bg-surface px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-brand"
             />
             <div className="flex gap-1">
               <button type="button" className={small} onClick={() => setPositions((xs) => move(xs, i, -1))} aria-label={t("up")}>↑</button>

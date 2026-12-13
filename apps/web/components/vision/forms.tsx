@@ -186,7 +186,7 @@ export function LabelTool({ videoId, src }: { videoId: string; src: string }) {
   const now = () => (ref.current ? ref.current.currentTime.toFixed(2) : "");
   return (
     <div className="space-y-4">
-      <video ref={ref} src={src} controls playsInline className="w-full rounded-2xl bg-ink" />
+      <video ref={ref} src={src} controls playsInline className="w-full rounded-2xl bg-black" />
       <form action={action} className="grid gap-3 sm:grid-cols-3">
         <input type="hidden" name="videoId" value={videoId} />
         <div className="sm:col-span-3">

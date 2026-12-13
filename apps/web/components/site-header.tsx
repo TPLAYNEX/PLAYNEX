@@ -25,11 +25,11 @@ export async function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-brand/30 bg-white/85 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-brand/15 bg-paper/85 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
         <Link href="/" className="shrink-0" aria-label="PLAYNEX">
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático del logo */}
-          <img src="/brand/playnex-logo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
+          <img src="/brand/playnex-logo-negativo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
         </Link>
         <nav className="flex min-w-0 items-center gap-3 text-sm">
           <div className="flex min-w-0 items-center gap-3 overflow-x-auto">

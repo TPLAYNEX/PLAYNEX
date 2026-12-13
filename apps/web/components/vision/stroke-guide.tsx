@@ -61,7 +61,7 @@ function MovementView({ movement, skeleton, label }: { movement: NonNullable<Mov
   return (
     <svg
       viewBox={`${minX} ${minY} ${Math.max(...xs) - minX + pad} ${Math.max(...ys) - minY + pad}`}
-      className="mx-auto h-56 w-full max-w-sm rounded-xl bg-ink"
+      className="mx-auto h-56 w-full max-w-sm rounded-xl bg-black"
       role="img"
       aria-label={label}
     >
@@ -117,7 +117,7 @@ export function StrokeGuidePanel({
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={cn("rounded-xl px-3 py-3 text-sm font-bold transition", tab === k ? "bg-petrol text-white" : "bg-mist text-ink hover:bg-mist/70")}
+            className={cn("rounded-xl px-3 py-3 text-sm font-bold transition", tab === k ? "bg-petrol text-brand-ink" : "bg-mist text-ink hover:bg-mist/70")}
           >
             {t(k)}
           </button>
@@ -154,7 +154,7 @@ export function StrokeGuidePanel({
         <ol className="mt-4 space-y-3" role="tabpanel">
           {steps.map((s, i) => (
             <li key={i} className="flex gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-black text-ink">{i + 1}</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-black text-brand-ink">{i + 1}</span>
               <span>
                 <span className="block font-semibold">{s.title}</span>
                 {s.detail ? <span className="block text-sm text-muted">{s.detail}</span> : null}

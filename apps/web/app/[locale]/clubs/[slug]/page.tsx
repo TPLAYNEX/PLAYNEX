@@ -130,7 +130,7 @@ export default async function PublicClubPage({ params }: Props) {
         </Card>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-petrol p-6 text-white">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-petrol p-6 text-brand-ink">
         <p className="text-lg font-bold">{t("bookCta")}</p>
         <Link href={`/clubs/${org.slug}/book`} className={buttonClass.brand}>
           {t("bookButton")}

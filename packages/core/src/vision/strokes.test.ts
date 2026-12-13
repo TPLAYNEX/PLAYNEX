@@ -119,8 +119,8 @@ describe("golpes", () => {
     expect(strokeCategory("doble_pared_cerrada_reves")).toBe("defense");
     expect(strokeCategory("gancho")).toBe("transition");
     expect(strokeCategory("resto")).toBeNull();
-    expect(STROKE_CODES).toHaveLength(42);
-    expect(NOT_DETECTABLE).toContain("chiquita_pared_reves");
+    expect(STROKE_CODES).toHaveLength(36);
+    expect(NOT_DETECTABLE).toContain("chiquita_reves");
   });
 
   it("recupera el esqueleto guardado", () => {

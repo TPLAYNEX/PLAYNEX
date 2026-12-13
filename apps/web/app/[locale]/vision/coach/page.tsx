@@ -59,13 +59,13 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
                   <span className="block text-xs text-muted">{t("includePositionHelp")}</span>
                 </span>
               </label>
-              <button type="submit" className="rounded-xl bg-petrol px-4 py-2 text-sm font-bold text-white hover:bg-ink">
+              <button type="submit" className="rounded-xl bg-petrol px-4 py-2 text-sm font-bold text-brand-ink hover:bg-petrol/90">
                 {t("saveSettings")}
               </button>
             </form>
           </Card>
           {STROKE_CATEGORIES.map((c) => (
-            <details key={c} className="rounded-2xl bg-white p-5 shadow-sm">
+            <details key={c} className="rounded-2xl bg-surface p-5 shadow-sm">
               <summary className="flex cursor-pointer items-center justify-between">
                 <span className="text-lg font-bold">{tc(c)}</span>
                 <span className="text-xs text-muted">{t("customCount", { n: guides.filter((g) => g.category === c && mine.has(g.stroke)).length })}</span>
@@ -121,7 +121,7 @@ export default async function CoachArea({ params }: { params: Promise<{ locale: 
                     </span>
                     <form action={respondPlayer} className="flex gap-2">
                       <input type="hidden" name="player" value={p.player_id} />
-                      <button type="submit" name="accept" value="1" className="rounded-lg bg-petrol px-3 py-1 text-xs font-bold text-white">{tm("accept")}</button>
+                      <button type="submit" name="accept" value="1" className="rounded-lg bg-petrol px-3 py-1 text-xs font-bold text-brand-ink">{tm("accept")}</button>
                       <button type="submit" name="accept" value="0" className="rounded-lg border border-ink/20 px-3 py-1 text-xs font-bold">{tm("reject")}</button>
                     </form>
                   </li>

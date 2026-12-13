@@ -131,7 +131,7 @@ export function ConfirmBookingChoice({
           <label
             key={m}
             className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${
-              mode === m ? "border-petrol bg-mist" : "border-ink/15 bg-white"
+              mode === m ? "border-petrol bg-mist" : "border-ink/15 bg-surface"
             }`}
           >
             <input
@@ -278,7 +278,7 @@ export function ResultForm({ matchId, team1, team2 }: { matchId: string; team1: 
                     maxLength={1}
                     aria-label={t("gamesLabel", { set: s, team: i + 1 })}
                     defaultValue={v[`s${s}${side}`] ?? ""}
-                    className="w-full rounded-lg border border-ink/15 bg-white px-2 py-2 text-center text-base font-bold outline-none focus:border-ink focus:ring-2 focus:ring-brand"
+                    className="w-full rounded-lg border border-ink/15 bg-surface px-2 py-2 text-center text-base font-bold outline-none focus:border-ink focus:ring-2 focus:ring-brand"
                   />
                 </td>
               ))}

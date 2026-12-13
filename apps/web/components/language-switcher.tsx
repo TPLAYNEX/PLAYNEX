@@ -20,7 +20,7 @@ export function LanguageSwitcher() {
         disabled={pending}
         aria-label={t("language")}
         onChange={(e) => start(() => router.replace(pathname, { locale: e.target.value as Locale }))}
-        className="rounded-lg border border-ink/15 bg-white px-2 py-1 text-sm text-ink"
+        className="rounded-lg border border-ink/15 bg-surface px-2 py-1 text-sm text-ink"
       >
         {routing.locales.map((l) => (
           <option key={l} value={l}>

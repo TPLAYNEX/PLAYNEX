@@ -112,7 +112,7 @@ export function OpeningHoursForm({
       <Hidden values={{ venueId, organizationId }} />
       <FormMessage state={state} />
       {isNew ? <p className="text-sm text-muted">{t("suggested")}</p> : null}
-      <div className="divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
+      <div className="divide-y divide-ink/10 rounded-xl border border-ink/10 bg-surface">
         {[1, 2, 3, 4, 5, 6, 7].map((day) => {
           const row = hours.find((h) => h.weekday === day);
           const closed = !isNew && !row;
@@ -234,7 +234,7 @@ export function PriceRuleForm({
         <legend className="text-sm font-semibold">{t("days")}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-            <label key={d} className="flex items-center gap-2 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm has-checked:border-ink has-checked:bg-brand/20">
+            <label key={d} className="flex items-center gap-2 rounded-xl border border-ink/15 bg-surface px-3 py-2 text-sm has-checked:border-ink has-checked:bg-brand/20">
               <input type="checkbox" name={`wd${d}`} defaultChecked={v[`wd${d}`] === "on"} />
               {tDays(String(d))}
             </label>
@@ -294,7 +294,7 @@ export function BookingSettingsForm({ organizationId, settings }: { organization
         <legend className="text-sm font-semibold">{t("durations")}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {[60, 90, 120, 30, 45, 75, 105, 150, 180].map((d) => (
-            <label key={d} className="flex items-center gap-2 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm has-checked:border-ink has-checked:bg-brand/20">
+            <label key={d} className="flex items-center gap-2 rounded-xl border border-ink/15 bg-surface px-3 py-2 text-sm has-checked:border-ink has-checked:bg-brand/20">
               <input type="checkbox" name={`dur${d}`} defaultChecked={settings.durations.includes(d)} />
               {t("minutes", { n: d })}
             </label>

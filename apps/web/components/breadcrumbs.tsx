@@ -32,7 +32,7 @@ export function Breadcrumbs() {
   const parent = [...crumbs].slice(0, -1).reverse().find((c) => !NO_PAGE.has(c.href))?.href ?? "/";
 
   return (
-    <div className="border-b border-ink/5 bg-white/70">
+    <div className="border-b border-ink/5 bg-surface/70">
       <nav aria-label={t("aria")} className="mx-auto flex max-w-5xl items-center gap-3 overflow-x-auto px-6 py-2 text-sm">
         <button
           type="button"
