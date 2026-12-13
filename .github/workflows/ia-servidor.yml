@@ -1,0 +1,78 @@
+name: Instalar o actualizar el servidor de IA
+
+# Instala (la primera vez) o actualiza el servidor de IA en una máquina Linux propia o gratuita,
+# por SSH. Necesita en GitHub → Settings → Secrets → Actions:
+#   AI_SERVER_HOST      IP o nombre del servidor
+#   AI_SERVER_USER      usuario SSH (p. ej. ubuntu)
+#   AI_SERVER_SSH_KEY   clave privada SSH para entrar
+#   AI_GATEWAY_TOKEN    secreto compartido con la web (openssl rand -hex 32)
+#   AI_DOMAIN           (opcional) dominio con HTTPS; si no, se usa uno gratuito de sslip.io con la IP
+# Los demás valores (base de datos, claves de Supabase) se obtienen solos con SUPABASE_ACCESS_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      chat_model:
+        description: Modelo de Qwen
+        default: qwen3:4b
+        type: choice
+        options: [qwen3:1.7b, qwen3:4b, qwen3:8b, qwen3:14b]
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      HOST: ${{ secrets.AI_SERVER_HOST }}
+      USER_SSH: ${{ secrets.AI_SERVER_USER }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Comprobar secretos
+        run: |
+          for v in HOST USER_SSH; do [ -n "${!v}" ] || { echo "::error::Falta el secreto del servidor ($v)"; exit 1; }; done
+          [ -n "${{ secrets.AI_GATEWAY_TOKEN }}" ] || { echo "::error::Falta AI_GATEWAY_TOKEN"; exit 1; }
+      - name: Datos de Supabase (sin pegarlos a mano)
+        id: sb
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          api="https://api.supabase.com/v1/projects/$ref"
+          pooler=$(curl -sf "$api/config/database/pooler" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" | jq -r '[.[] | select(.pool_mode=="session")][0] // .[0] | .connection_string')
+          dburl=$(echo "$pooler" | sed "s#\[YOUR-PASSWORD\]#$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')#")
+          service=$(curl -sf "$api/api-keys?reveal=true" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" | jq -r '[.[] | select(.name=="service_role" or .type=="secret")][0].api_key')
+          echo "::add-mask::$dburl"; echo "::add-mask::$service"
+          {
+            echo "DATABASE_URL=$dburl"
+            echo "SUPABASE_URL=$url"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+          } > supabase.env
+      - name: Preparar configuración
+        run: |
+          {
+            cat supabase.env
+            echo "AI_GATEWAY_TOKEN=${{ secrets.AI_GATEWAY_TOKEN }}"
+            echo "SEARXNG_SECRET=$(openssl rand -hex 32)"
+            echo "CRAWL4AI_API_TOKEN=$(openssl rand -hex 24)"
+            echo "MEMORY_DB_PASSWORD_KEEP=1"
+            echo "CHAT_MODEL=${{ inputs.chat_model }}"
+            echo "EMBED_MODEL=qwen3-embedding:0.6b"
+            # Sin dominio propio: uno gratuito con HTTPS a partir de la IP (sslip.io)
+            domain="${{ secrets.AI_DOMAIN }}"
+            [ -n "$domain" ] || domain="$(echo "$HOST" | tr . -).sslip.io"
+            echo "AI_DOMAIN=$domain"
+            echo "GATEWAY_BIND=127.0.0.1"
+          } > ai/.env.new
+          rm supabase.env
+      - name: Copiar e instalar por SSH
+        run: |
+          mkdir -p ~/.ssh && echo "${{ secrets.AI_SERVER_SSH_KEY }}" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          rsync -az --delete --exclude .env -e "ssh -i ~/.ssh/id" ai/ "$USER_SSH@$HOST:~/playnex-ai/"
+          ssh -i ~/.ssh/id "$USER_SSH@$HOST" 'bash -s' < ai/install.sh
+      - name: Comprobar
+        run: |
+          ssh -i ~/.ssh/id "$USER_SSH@$HOST" 'cd ~/playnex-ai && docker compose ps && curl -sf http://127.0.0.1:8000/health'
+      - name: Dirección para la web
+        run: |
+          domain="${{ secrets.AI_DOMAIN }}"; [ -n "$domain" ] || domain="$(echo "$HOST" | tr . -).sslip.io"
+          echo "::notice::Dirección del servidor de IA para la web: https://$domain"
