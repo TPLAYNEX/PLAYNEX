@@ -80,6 +80,8 @@ jobs:
           site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
           echo "url=$site" >> "$GITHUB_OUTPUT"
 
+      # También la copia de Netlify: así los enlaces de los emails (recuperar contraseña) vuelven
+      # a la web desde la que se pidieron, y no a la de Cloudflare
       - name: Supabase — direcciones permitidas para los emails
         if: steps.check.outputs.ready == 'true' && steps.publish.outputs.url != ''
         run: |
@@ -88,7 +90,7 @@ jobs:
             "https://api.supabase.com/v1/projects/${{ steps.check.outputs.project_ref }}/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
-            -d "{\"site_url\":\"$site\",\"uri_allow_list\":\"$site/**\"}" > /dev/null
+            -d "{\"site_url\":\"$site\",\"uri_allow_list\":\"$site/**,https://playnex-app.netlify.app/**\"}" > /dev/null
           echo "Direcciones de Supabase actualizadas para $site"
 
       - name: Resumen
