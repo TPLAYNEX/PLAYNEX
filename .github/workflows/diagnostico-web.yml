@@ -48,6 +48,8 @@ jobs:
           q() { jq -n --arg q "$1" '{query:$q}' | curl -s -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- ; echo; }
           q "select version from supabase_migrations.schema_migrations order by version desc limit 4"
+          echo "== cuentas de administración (correo y rol)"
+          q "select u.email, pr.role from public.platform_roles pr join auth.users u on u.id = pr.user_id order by u.created_at"
           for uid in $(q "select user_id from public.platform_roles" | jq -r '.[].user_id'); do
             echo "== usuario $uid"
             for sql in "select * from public.my_account_kind()" "select count(*) from public.notifications where read_at is null" "select * from public.vision_my_account()"; do
