@@ -149,6 +149,24 @@ export function strokeScore(base: number | null, position: number | null, includ
   return round(base * (1 - POSITION_SHARE) + position * POSITION_SHARE, 2);
 }
 
+/** Rúbrica de la nota del golpe (0–10). */
+export type ScoreBand = "improve" | "acceptable" | "good" | "pro";
+export const SCORE_BANDS: { band: ScoreBand; from: number; to: number }[] = [
+  { band: "improve", from: 1, to: 4 }, // muy mejorable (rojo)
+  { band: "acceptable", from: 5, to: 6 }, // aceptable (naranja)
+  { band: "good", from: 7, to: 8 }, // bueno (amarillo)
+  { band: "pro", from: 9, to: 10 }, // profesional (verde)
+];
+
+/** Franja de la rúbrica de una nota: menos de 5, de 5 a menos de 7, de 7 a menos de 9, y 9 o más. */
+export function scoreBand(score: number | null): ScoreBand | null {
+  if (score === null || !Number.isFinite(score)) return null;
+  if (score < 5) return "improve";
+  if (score < 7) return "acceptable";
+  if (score < 9) return "good";
+  return "pro";
+}
+
 /**
  * Las tomas de espaldas y de frente COMPLEMENTAN a la de lado: para cada medida se hace la media
  * de las tomas que la tienen (las medidas pesan el doble que las estimadas, y cada una según su

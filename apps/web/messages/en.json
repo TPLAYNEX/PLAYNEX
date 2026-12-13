@@ -1448,7 +1448,8 @@
       "video": "Video",
       "delete": "Delete this analysis and its video",
       "notEvaluable": "Not assessable",
-      "heroFrame": "Background: a frame of your stroke at the moment of impact."
+      "heroFrame": "Background: a frame of your stroke at the moment of impact.",
+      "methodologyTip": "From the methodology"
     },
     "plan": {
       "title": "Your training plan",
@@ -1650,7 +1651,18 @@
         "swing_transfer": "In short: whether your weight goes into the shot or backwards.",
         "swing_chain": "In short: whether your body moves in order: hips, trunk, arm and wrist."
       },
-      "yourValue": "Your figure:"
+      "yourValue": "Your figure:",
+      "rubric": {
+        "title": "Score rubric",
+        "improve": "Needs a lot of work",
+        "acceptable": "Acceptable",
+        "good": "Good",
+        "pro": "Professional"
+      },
+      "positionOption": "Biomechanical position",
+      "positionOptionHint": "The stroke score ({base}) doesn't include the biomechanical position ({position} /10). You can add it to see both together.",
+      "positionAdd": "Include position in the score",
+      "positionRemove": "Remove position from the score"
     },
     "learnToday": "What do you want to learn today?",
     "myPlayers": "My players",

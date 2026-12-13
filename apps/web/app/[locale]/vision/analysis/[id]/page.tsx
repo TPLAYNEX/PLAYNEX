@@ -1,4 +1,4 @@
-import { RETIRED_AREAS, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { RETIRED_AREAS, SCORE_BANDS, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -9,8 +9,19 @@ import { GlobalToggle } from "@/components/vision/global-toggle";
 import { StrokeGuidePanel, type ExplainedCheck, type Movement, type Skeleton } from "@/components/vision/stroke-guide";
 import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
-export default async function AnalysisPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+/** Colores de la rúbrica: rojo, naranja, amarillo y verde. */
+const BAND_COLOR = { improve: "#f87171", acceptable: "#fb923c", good: "#facc15", pro: "#3ef0b0" } as const;
+
+export default async function AnalysisPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ posicion?: string }>;
+}) {
   const { locale, id } = await params;
+  // La nota del golpe se da SIN la posición biomecánica; se puede incluir con la opción de debajo
+  const withPosition = (await searchParams).posicion === "1";
   setRequestLocale(locale);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireUser(locale, `/vision/analysis/${id}`);
@@ -68,7 +79,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   const { data: posRows } = await supabase.rpc("vision_position_settings", { p_player_id: video.user_id });
   const pos = ((posRows ?? []) as { enabled: boolean; include_in_score: boolean }[])[0] ?? { enabled: false, include_in_score: false };
   // Explicación de cómo corregir cada punto: primero la del entrenador; si no hay, la memoria base
-  const articles = guide ? await knowledgeArticles(supabase) : [];
+  const articles = guide || ev?.issues.length ? await knowledgeArticles(supabase) : [];
   const category = video.stroke ? strokeCategory(video.stroke) : null;
   const checks: ExplainedCheck[] = guide
     ? checkPositions(guide.positions, [...best.values()]).map((c) => {
@@ -104,7 +115,17 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   const movement: Movement = swing.length || movementPath.length
     ? { metrics: swing.map((m) => ({ code: m.code, value: m.value === null ? null : Number(m.value), unit: unitOf[m.code] ?? "", kind: m.kind })), path: movementPath }
     : null;
-  const strokeNote = strokeScore(ev?.overall === null || ev?.overall === undefined ? null : Number(ev.overall), pos.enabled ? posSummary.score : null, pos.enabled && pos.include_in_score);
+  const baseNote = ev?.overall === null || ev?.overall === undefined ? null : Number(ev.overall);
+  const canAddPosition = pos.enabled && posSummary.score !== null;
+  const strokeNote = strokeScore(baseNote, canAddPosition ? posSummary.score : null, canAddPosition && withPosition);
+  const band = scoreBand(strokeNote);
+  // «Lo que más conviene trabajar»: qué dice la metodología de cada punto
+  let metricOf = new Map<string, string>();
+  if (ev?.issues.length) {
+    const { data: meth } = await supabase.from("vision_methodologies").select("config").eq("id", ev.methodology_id).maybeSingle();
+    const cfg = meth?.config as { indicators?: { code: string; metric: string }[] } | undefined;
+    metricOf = new Map((cfg?.indicators ?? []).map((i) => [i.code, i.metric]));
+  }
   const quality = analysis.quality as { usable?: boolean; problems?: string[] };
   // Avisos informativos (ya no hay duración ni calidad mínimas)
   const notices = (quality.problems ?? []).filter((p) => p !== "too_short");
@@ -158,17 +179,32 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
           ) : null}
           <div className="mt-3 rounded-xl bg-mist p-3" data-testid="vision-stroke-score">
             <p className="text-xs font-bold uppercase tracking-wider text-muted">{tg("strokeScore")}</p>
-            <p className="text-4xl font-black text-petrol">
+            <p className="text-4xl font-black" style={{ color: band ? BAND_COLOR[band] : undefined }}>
               {strokeNote === null ? "—" : nf.format(strokeNote)}
               <span className="text-base text-muted"> /10</span>
             </p>
-            <p className="text-xs text-muted">
-              {pos.enabled && pos.include_in_score && posSummary.score !== null
-                ? tg("strokeScoreWithPosition", { base: ev?.overall === null || ev?.overall === undefined ? "—" : nf.format(Number(ev.overall)), position: nf.format(posSummary.score) })
-                : custom
-                  ? tg("strokeScoreCoach")
-                  : null}
-            </p>
+            {band ? (
+              <p className="mt-1 text-sm font-bold" style={{ color: BAND_COLOR[band] }} data-testid="score-band">
+                {tg(`rubric.${band}`)}
+              </p>
+            ) : null}
+            {/* Rúbrica: 1–4 muy mejorable, 5–6 aceptable, 7–8 bueno, 9–10 profesional */}
+            <ol className="mt-3 grid grid-cols-4 gap-1.5 text-center text-[11px] font-semibold" aria-label={tg("rubric.title")} data-testid="score-rubric">
+              {SCORE_BANDS.map((b) => (
+                <li
+                  key={b.band}
+                  className="rounded-lg px-1 py-1.5"
+                  style={{
+                    background: `${BAND_COLOR[b.band]}${b.band === band ? "40" : "1a"}`,
+                    color: BAND_COLOR[b.band],
+                    outline: b.band === band ? `2px solid ${BAND_COLOR[b.band]}` : undefined,
+                  }}
+                >
+                  <span className="block text-sm font-black">{b.from}–{b.to}</span>
+                  {tg(`rubric.${b.band}`)}
+                </li>
+              ))}
+            </ol>
           </div>
           {custom ? <p className="mt-2 rounded-xl bg-brand/15 p-2 text-xs font-semibold">{tg("customByCoach", { name: custom.coach_name })}</p> : null}
           {guide ? (
@@ -185,6 +221,20 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
             </div>
           ) : null}
         </Card>
+      ) : null}
+
+      {video.stroke && canAddPosition ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-surface/90 p-4 text-sm" data-testid="position-option">
+          <div>
+            <p className="font-semibold">{tg("positionOption")}</p>
+            <p className="text-xs text-muted">
+              {tg("positionOptionHint", { base: baseNote === null ? "—" : nf.format(baseNote), position: nf.format(posSummary.score as number) })}
+            </p>
+          </div>
+          <Link href={withPosition ? `/vision/analysis/${id}` : `/vision/analysis/${id}?posicion=1`} className={withPosition ? buttonClass.secondary : buttonClass.primary} scroll={false}>
+            {withPosition ? tg("positionRemove") : tg("positionAdd")}
+          </Link>
+        </div>
       ) : null}
 
       <div className="mt-4" data-testid="global-toggle-wrap">
@@ -247,7 +297,22 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
             <div>
               <h2 className="font-bold">{t("issues")}</h2>
               {ev.issues.length ? (
-                <ol className="mt-1 list-decimal pl-5 text-sm">{ev.issues.map((s) => <li key={s.indicator}>{s.label}</li>)}</ol>
+                <ol className="mt-1 space-y-2 text-sm" data-testid="issues-list">
+                  {ev.issues.map((s, i) => {
+                    const a = improvementArticle(articles, { metric: metricOf.get(s.indicator) }, category);
+                    return (
+                      <li key={s.indicator}>
+                        <span className="font-semibold">{i + 1}. {s.label}</span>
+                        {a ? (
+                          <details className="mt-1 rounded-xl border border-brand/30 bg-brand/10 p-2 text-xs">
+                            <summary className="cursor-pointer font-bold text-petrol">{t("methodologyTip")}: {a.title}</summary>
+                            <p className="mt-1 whitespace-pre-line text-ink/90">{a.body}</p>
+                          </details>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ol>
               ) : (
                 <p className="text-sm text-muted">{t("none")}</p>
               )}

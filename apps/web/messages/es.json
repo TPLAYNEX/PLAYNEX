@@ -1448,7 +1448,8 @@
       "video": "Vídeo",
       "delete": "Borrar este análisis y su vídeo",
       "notEvaluable": "No evaluable",
-      "heroFrame": "De fondo: un fotograma de tu golpe en el momento del impacto."
+      "heroFrame": "De fondo: un fotograma de tu golpe en el momento del impacto.",
+      "methodologyTip": "Según la metodología"
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -1650,7 +1651,18 @@
         "swing_transfer": "En pocas palabras: si echas el peso hacia el golpe o hacia atrás.",
         "swing_chain": "En pocas palabras: si el cuerpo se mueve en orden: cadera, tronco, brazo y muñeca."
       },
-      "yourValue": "Tu dato:"
+      "yourValue": "Tu dato:",
+      "rubric": {
+        "title": "Rúbrica de la nota",
+        "improve": "Muy mejorable",
+        "acceptable": "Aceptable",
+        "good": "Bueno",
+        "pro": "Profesional"
+      },
+      "positionOption": "Posición biomecánica",
+      "positionOptionHint": "La nota del golpe ({base}) no incluye la posición biomecánica ({position} /10). Puedes sumarla para verla con las dos cosas.",
+      "positionAdd": "Incluir la posición en la nota",
+      "positionRemove": "Quitar la posición de la nota"
     },
     "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",

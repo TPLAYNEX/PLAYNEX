@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
 import { findContacts } from "./strokes";
-import { mergeTakeMetrics, positionScore, strokeScore, swingMetrics, wristPath } from "./swing";
+import { mergeTakeMetrics, positionScore, scoreBand, strokeScore, swingMetrics, wristPath } from "./swing";
 
 /** Golpe: la muñeca va atrás (preparación), impacta rápido en t = 1 y termina hacia delante; la cadera avanza. */
 function hit(): PoseFrame[] {
@@ -63,5 +63,19 @@ describe("movimiento del golpe", () => {
     expect(strokeScore(6, 10, false)).toBe(6);
     expect(strokeScore(null, 8, true)).toBe(8);
     expect(strokeScore(6, null, true)).toBe(6);
+  });
+});
+
+describe("rúbrica de la nota del golpe", () => {
+  it("1–4 muy mejorable, 5–6 aceptable, 7–8 bueno, 9–10 profesional", () => {
+    expect(scoreBand(3.9)).toBe("improve");
+    expect(scoreBand(4.99)).toBe("improve");
+    expect(scoreBand(5)).toBe("acceptable");
+    expect(scoreBand(6.8)).toBe("acceptable");
+    expect(scoreBand(7)).toBe("good");
+    expect(scoreBand(8.9)).toBe("good");
+    expect(scoreBand(9)).toBe("pro");
+    expect(scoreBand(10)).toBe("pro");
+    expect(scoreBand(null)).toBe(null);
   });
 });
