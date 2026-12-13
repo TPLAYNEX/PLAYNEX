@@ -1663,8 +1663,8 @@
       },
       "positionOption": "Biomechanical position",
       "positionOptionHint": "The stroke score ({base}) doesn't include the biomechanical position ({position} /10). You can add it to see both together.",
-      "positionAdd": "Include position in the score",
-      "positionRemove": "Remove position from the score"
+      "positionAdd": "Include biomechanics in the score",
+      "positionRemove": "Remove biomechanics from the score"
     },
     "learnToday": "What do you want to learn today?",
     "myPlayers": "My players",

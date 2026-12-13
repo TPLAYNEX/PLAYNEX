@@ -1663,8 +1663,8 @@
       },
       "positionOption": "Posición biomecánica",
       "positionOptionHint": "La nota del golpe ({base}) no incluye la posición biomecánica ({position} /10). Puedes sumarla para verla con las dos cosas.",
-      "positionAdd": "Incluir la posición en la nota",
-      "positionRemove": "Quitar la posición de la nota"
+      "positionAdd": "Incluir biomecánica en la nota",
+      "positionRemove": "Quitar biomecánica de la nota"
     },
     "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",
