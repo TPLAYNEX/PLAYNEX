@@ -140,13 +140,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
             <h2 className="text-xl font-black text-petrol" data-testid="vision-stroke">
               {ts(video.stroke as "derecha")}
             </h2>
-            <span className="text-xs text-muted">
-              {video.stroke_source === "user"
-                ? tg("sourceUser")
-                : video.stroke_source === "corrected"
-                  ? tg("sourceCorrected")
-                  : tg("sourceDetected")}
-            </span>
           </div>
           {takes.length > 1 ? (
             <p className="mt-1 flex flex-wrap gap-2 text-sm">
