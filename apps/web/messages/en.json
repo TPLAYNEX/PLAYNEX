@@ -46,7 +46,9 @@
       "players": "players",
       "matches": "matches",
       "tournaments": "tournaments",
-      "analyses": "stroke analyses"
+      "analyses": "stroke analyses",
+      "countries": "countries",
+      "bookings": "bookings"
     },
     "featuresTitle": "Everything inside",
     "features": {
@@ -299,7 +301,8 @@
       "americanos_30d": "Americanos (30 days)",
       "reports_open": "Open reports",
       "suspended": "Suspended accounts",
-      "signups": "Daily sign-ups (last 30 days)"
+      "signups": "Daily sign-ups (last 30 days)",
+      "internal": "Internal report: only the PLAYNEX team sees it. Real platform figures."
     },
     "users": {
       "search": "Search",
@@ -1644,7 +1647,8 @@
         "swing_follow": "In short: how much you follow through after contact.",
         "swing_transfer": "In short: whether your weight goes into the shot or backwards.",
         "swing_chain": "In short: whether your body moves in order: hips, trunk, arm and wrist."
-      }
+      },
+      "yourValue": "Your figure:"
     },
     "learnToday": "What do you want to learn today?",
     "myPlayers": "My players",
@@ -1694,7 +1698,8 @@
         "generic": "Something went wrong. Try again."
       },
       "chatHint": "Type your question and I'll answer right here.",
-      "welcome": "Hi! Ask me about technique, your strokes or your analyses. For example: “how do I hit a bandeja?”."
+      "welcome": "Hi! Ask me about technique, your strokes or your analyses. For example: “how do I hit a bandeja?”.",
+      "close": "Close"
     },
     "coaches": {
       "title": "My coach or club",

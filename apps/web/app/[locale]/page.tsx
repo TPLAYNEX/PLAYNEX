@@ -10,9 +10,6 @@ type PageProps = {
 
 type Stats = Partial<Record<"clubs" | "countries" | "courts" | "players" | "bookings" | "matches" | "tournaments" | "analyses" | "strokes", number>>;
 
-/** Las cifras en directo solo se enseñan cuando ya son significativas. */
-const LIVE_MIN = 10;
-
 /** Familias de la metodología base («Guía de objetivos tácticos») y nº de golpes de cada una. */
 const FAMILIES = [
   { key: "serve", count: 1 },
@@ -39,18 +36,7 @@ export default async function HomePage({ params }: PageProps) {
   }
 
   const strokes = stats.strokes && stats.strokes > 0 ? stats.strokes : FAMILIES.reduce((s, f) => s + f.count, 0);
-  const live = (["clubs", "courts", "players", "matches", "tournaments", "analyses"] as const)
-    .map((k) => ({ k, n: stats[k] ?? 0 }))
-    .filter((x) => x.n >= LIVE_MIN);
   const maxFamily = Math.max(...FAMILIES.map((f) => f.count));
-
-  const facts = [
-    { value: String(strokes), label: t("facts.strokes") },
-    { value: String(FAMILIES.length), label: t("facts.families") },
-    { value: "4", label: t("facts.rankings") },
-    { value: "3", label: t("facts.views") },
-    { value: "100 km", label: t("facts.radius") },
-  ];
 
   const features: { key: string; href: string; icon: ReactNode }[] = [
     { key: "bookings", href: "/clubs", icon: <IconCourt /> },
@@ -71,7 +57,7 @@ export default async function HomePage({ params }: PageProps) {
             <span className="self-start rounded-full bg-brand/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-petrol ring-1 ring-brand/30">
               {t("badge")}
             </span>
-            <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-6xl">{t("title")}</h1>
+            <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight text-petrol sm:text-6xl">{t("title")}</h1>
             <p className="max-w-xl text-lg text-muted">{t("subtitle")}</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/signup" className={buttonClass.brand}>
@@ -87,39 +73,6 @@ export default async function HomePage({ params }: PageProps) {
             <p className="mt-3 text-center text-xs text-muted">{t("courtCaption")}</p>
           </div>
         </div>
-      </section>
-
-      {/* Lo que contiene */}
-      <section aria-labelledby="facts-title" className="rounded-3xl border border-brand/20 bg-surface p-6 sm:p-8">
-        <h2 id="facts-title" className="text-sm font-bold uppercase tracking-wider text-muted">
-          {t("factsTitle")}
-        </h2>
-        <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {facts.map((f) => (
-            <div key={f.label} className="rounded-2xl bg-paper p-4 ring-1 ring-brand/15">
-              <dt className="sr-only">{f.label}</dt>
-              <dd>
-                <span className="block text-3xl font-extrabold text-petrol sm:text-4xl" style={{ fontFamily: "var(--font-display)" }}>
-                  {f.value}
-                </span>
-                <span className="mt-1 block text-sm text-muted">{f.label}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {live.length ? (
-          <div className="mt-6 border-t border-ink/10 pt-5">
-            <p className="text-sm font-bold uppercase tracking-wider text-muted">{t("liveTitle")}</p>
-            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
-              {live.map((x) => (
-                <div key={x.k} className="flex items-baseline gap-2">
-                  <dd className="text-2xl font-extrabold">{x.n.toLocaleString(locale)}</dd>
-                  <dt className="text-sm text-muted">{t(`live.${x.k}`)}</dt>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ) : null}
       </section>
 
       {/* Todo lo que hay dentro */}

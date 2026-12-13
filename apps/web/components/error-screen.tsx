@@ -33,7 +33,7 @@ export function ErrorScreen({ error, reset }: { error: Error & { digest?: string
   }, [error]);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#111416", color: "#f2f5f4", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "#1b2126", color: "#f2f5f4", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, sans-serif" }}>
       <div style={{ maxWidth: 420, textAlign: "center" }}>
         <p style={{ fontSize: 28, fontWeight: 900, color: "#3ef0b0" }}>PLAYNEX</p>
         <p style={{ marginTop: 12, fontSize: 18, fontWeight: 700 }}>Algo ha fallado al abrir esta página.</p>

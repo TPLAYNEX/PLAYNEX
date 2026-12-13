@@ -57,6 +57,19 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
   const signups = days.map((d) => metrics.signups_by_day?.[d] ?? 0);
   const maxSignups = Math.max(1, ...signups);
 
+  // Informe interno «Lo que contiene PLAYNEX» (antes estaba en el inicio)
+  const { data: ps } = await supabase.rpc("platform_stats");
+  const stats = (ps ?? {}) as Record<string, number>;
+  const th = await getTranslations("Home");
+  const contents: [string, string][] = [
+    [String(stats.strokes ?? 36), th("facts.strokes")],
+    ["7", th("facts.families")],
+    ["4", th("facts.rankings")],
+    ["3", th("facts.views")],
+    ["100 km", th("facts.radius")],
+  ];
+  const live = (["clubs", "countries", "courts", "players", "bookings", "matches", "tournaments", "analyses"] as const).map((k) => [k, stats[k] ?? 0] as const);
+
   return (
     <div className="space-y-6">
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" data-testid="admin-metrics">
@@ -67,6 +80,26 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
           </div>
         ))}
       </dl>
+      <Card data-testid="admin-contents">
+        <h2 className="font-bold">{th("factsTitle")}</h2>
+        <p className="text-xs text-muted">{tm("internal")}</p>
+        <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {contents.map(([v, label]) => (
+            <div key={label} className="rounded-xl bg-mist p-3">
+              <dd className="text-2xl font-black text-petrol">{v}</dd>
+              <dt className="text-xs text-muted">{label}</dt>
+            </div>
+          ))}
+        </dl>
+        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-ink/10 pt-3 text-sm">
+          {live.map(([k, n]) => (
+            <div key={k} className="flex items-baseline gap-1.5">
+              <dd className="text-lg font-black">{n.toLocaleString(locale)}</dd>
+              <dt className="text-muted">{th(`live.${k}`)}</dt>
+            </div>
+          ))}
+        </dl>
+      </Card>
       <Card>
         <h2 className="font-bold">{tm("signups")}</h2>
         <div className="mt-3 flex h-20 items-end gap-0.5" role="img" aria-label={tm("signups")}>

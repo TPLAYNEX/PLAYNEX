@@ -46,7 +46,9 @@
       "players": "jugadores",
       "matches": "partidos",
       "tournaments": "torneos",
-      "analyses": "análisis de golpes"
+      "analyses": "análisis de golpes",
+      "countries": "países",
+      "bookings": "reservas"
     },
     "featuresTitle": "Todo lo que hay dentro",
     "features": {
@@ -299,7 +301,8 @@
       "americanos_30d": "Americanos (30 días)",
       "reports_open": "Incidencias abiertas",
       "suspended": "Cuentas suspendidas",
-      "signups": "Altas diarias (últimos 30 días)"
+      "signups": "Altas diarias (últimos 30 días)",
+      "internal": "Informe interno: solo lo ve el equipo de PLAYNEX. Cifras reales de la plataforma."
     },
     "users": {
       "search": "Buscar",
@@ -1644,7 +1647,8 @@
         "swing_follow": "En pocas palabras: cuánto acompañas la pelota después de golpearla.",
         "swing_transfer": "En pocas palabras: si echas el peso hacia el golpe o hacia atrás.",
         "swing_chain": "En pocas palabras: si el cuerpo se mueve en orden: cadera, tronco, brazo y muñeca."
-      }
+      },
+      "yourValue": "Tu dato:"
     },
     "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",
@@ -1694,7 +1698,8 @@
         "generic": "Algo ha fallado. Inténtalo de nuevo."
       },
       "chatHint": "Escribe tu pregunta y te respondo aquí mismo.",
-      "welcome": "¡Hola! Pregúntame sobre técnica, tus golpes o tus análisis. Por ejemplo: «¿cómo hago una bandeja?»."
+      "welcome": "¡Hola! Pregúntame sobre técnica, tus golpes o tus análisis. Por ejemplo: «¿cómo hago una bandeja?».",
+      "close": "Cerrar"
     },
     "coaches": {
       "title": "Mi entrenador o club",

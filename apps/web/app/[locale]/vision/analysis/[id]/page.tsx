@@ -117,18 +117,13 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
-      <section
-        className="relative overflow-hidden rounded-3xl border border-brand/20 bg-surface"
-        data-testid="analysis-hero"
-      >
-        {photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- fotograma privado del golpe, con enlace temporal
-          <img src={photoUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element -- ilustración propia
-          <img src="/images/vision-court.svg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-paper via-paper/75 to-paper/20" />
+      {/* De fondo, en toda la página: un fotograma de tu golpe (o la pista si no hay fotograma) */}
+      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- fotograma privado con enlace temporal o ilustración propia */}
+        <img src={photoUrl ?? "/images/vision-court.svg"} alt="" className="h-full w-full object-cover opacity-70" />
+        <div className="absolute inset-0 bg-gradient-to-b from-paper/30 via-paper/70 to-paper/95" />
+      </div>
+      <section className="relative overflow-hidden rounded-3xl border border-brand/25 bg-paper/30" data-testid="analysis-hero">
         <div className="relative flex min-h-56 flex-col justify-end p-6 sm:min-h-72">
           <Link href="/vision" className="self-start rounded-full bg-paper/70 px-3 py-1 text-sm font-semibold text-ink backdrop-blur hover:text-petrol">
             ← PLAYNEX Vision

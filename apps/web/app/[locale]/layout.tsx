@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteHeader } from "@/components/site-header";
+import { LearnPopup } from "@/components/vision/learn-popup";
+import { getUser } from "@/lib/auth";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { Inter, Manrope } from "next/font/google";
@@ -40,10 +42,13 @@ export async function generateMetadata({ params }: Omit<LayoutProps, "children">
 }
 
 export const viewport: Viewport = {
-  themeColor: "#111416",
+  themeColor: "#1b2126",
 };
 
 export default async function LocaleLayout({ children, params }: LayoutProps) {
+  // El chat flotante «¿Qué quieres aprender hoy?» solo para quien ha iniciado sesión
+  const { user } = await getUser();
+  const loggedIn = Boolean(user);
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
     notFound();
@@ -58,6 +63,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
           <SiteHeader />
           <Breadcrumbs />
           <div className="flex-1">{children}</div>
+          {loggedIn ? <LearnPopup /> : null}
           <footer className="border-t border-ink/10">
             <div className="mx-auto flex max-w-5xl flex-wrap gap-4 px-6 py-6 text-sm text-muted">
               <span>© PLAYNEX</span>

@@ -7,7 +7,7 @@ export function cn(...classes: (string | false | null | undefined)[]) {
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-2xl border border-brand/20 bg-surface p-6 shadow-[0_10px_30px_-14px_rgb(0_0_0/0.6)]", className)} {...props} />;
+  return <div className={cn("rounded-2xl border border-brand/25 bg-surface/90 p-6 shadow-[0_12px_34px_-14px_rgb(0_0_0/0.55),inset_0_1px_0_rgb(255_255_255/0.05)] backdrop-blur-sm", className)} {...props} />;
 }
 
 export function Label({ className, ...props }: ComponentProps<"label">) {
@@ -81,11 +81,11 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "warn
 
 export const buttonClass = {
   primary:
-    "inline-flex items-center justify-center rounded-xl bg-petrol px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-petrol/90 disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-brand to-[#2ad4e0] px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_6px_22px_-8px_rgb(62_240_176/0.6)] transition hover:brightness-110 disabled:opacity-50",
   secondary:
-    "inline-flex items-center justify-center rounded-xl border border-ink/15 bg-surface px-4 py-2.5 text-sm font-bold transition hover:border-ink disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl border border-brand/30 bg-surface/80 px-4 py-2.5 text-sm font-bold backdrop-blur transition hover:border-brand hover:text-petrol disabled:opacity-50",
   brand:
-    "inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_6px_20px_-6px_rgb(62_240_176/0.45)] transition hover:brightness-95",
+    "inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-brand to-[#2ad4e0] px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_8px_26px_-6px_rgb(62_240_176/0.6)] transition hover:brightness-110",
 };
 
 export function PageShell({ title, subtitle, children, wide }: { title: string; subtitle?: string; children: ReactNode; wide?: boolean }) {

@@ -137,17 +137,30 @@ export function StrokeGuidePanel({
           {movement && movement.metrics.some((m) => m.value !== null && m.kind !== "not_evaluable") ? (
             <div data-testid="movement-params">
               <p className="text-sm font-bold">{t("paramsTitle")}</p>
-              <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-2 divide-y divide-ink/10 text-sm">
                 {movement.metrics
                   .filter((m) => m.value !== null && m.kind !== "not_evaluable")
                   .map((m) => (
-                    <li key={m.code} className="rounded-xl bg-mist p-3 text-sm">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold">{tm(`${m.code}.name` as "swing_speed.name")}</span>
-                        <b className="text-petrol">{`${nf.format(m.value as number)} ${m.unit}`}</b>
-                      </div>
-                      <p className="mt-1 text-xs font-semibold text-petrol">{t(`params.${m.code}` as "params.swing_speed")}</p>
-                      <p className="mt-1 text-ink/85">{tm(`${m.code}.explain` as "swing_speed.explain")}</p>
+                    <li key={m.code}>
+                      <details className="group">
+                        <summary className="flex cursor-pointer list-none items-center gap-2 py-2">
+                          <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-petrol text-sm font-black text-brand-ink group-open:bg-brand"
+                            aria-hidden="true"
+                          >
+                            <span className="group-open:hidden">+</span>
+                            <span className="hidden group-open:inline">−</span>
+                          </span>
+                          <span className="font-semibold">{tm(`${m.code}.name` as "swing_speed.name")}</span>
+                        </summary>
+                        <div className="mb-3 ml-8 space-y-1 rounded-xl bg-mist p-3">
+                          <p>
+                            {t("yourValue")} <b className="text-petrol">{`${nf.format(m.value as number)} ${m.unit}`}</b>
+                          </p>
+                          <p className="text-xs font-semibold text-petrol">{t(`params.${m.code}` as "params.swing_speed")}</p>
+                          <p className="text-ink/85">{tm(`${m.code}.explain` as "swing_speed.explain")}</p>
+                        </div>
+                      </details>
                     </li>
                   ))}
               </ul>

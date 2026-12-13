@@ -417,7 +417,8 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
 
   // Carla se inscribe con Inés desde la página pública
   await page.getByTestId("play-menu-button").click();
-  await page.getByTestId("play-menu").getByRole("menuitem", { name: "Competición", exact: true }).click();
+  await page.getByTestId("play-menu-competitions").click();
+  await page.getByTestId("play-menu-competitions-sub").getByRole("menuitem", { name: "Competición", exact: true }).click();
   await page.getByTestId(`tournament-${tournamentId}`).getByRole("link", { name: "Open PLAYNEX" }).click();
   await page.getByLabel("Nombre de usuario de tu pareja").fill(`@${ines.username}`);
   await page.getByRole("button", { name: "Inscribirnos" }).click();
@@ -608,7 +609,7 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await page.goto("/es/vision");
 
   // Perfil Vision
-  await page.getByRole("link", { name: "Completar mi perfil" }).click();
+  await page.goto("/es/vision/profile"); // el perfil Vision está en «Mi cuenta»
   await page.getByLabel("Mano dominante").selectOption("left");
   await page.getByLabel("Años jugando al pádel").fill("6");
   await page.getByLabel("Sesiones por semana que puedes entrenar").selectOption("3");

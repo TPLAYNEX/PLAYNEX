@@ -2,20 +2,20 @@
 
 /*
  * Identidad visual de PLAYNEX — opción F «Grafito y menta» (elegida por el propietario, dic 2026).
- * Fondo grafito oscuro, tarjetas algo más claras, texto casi blanco y acento verde menta.
+ * Fondo grafito (más claro desde dic 2026, a petición del propietario), tarjetas algo más claras, texto casi blanco y acento verde menta.
  * Los nombres de los colores se mantienen (ink, petrol, mist…) para no tocar cada componente:
  * cambia su valor, no su uso.
  */
 @theme {
   --color-ink: #f2f5f4; /* texto principal: casi blanco */
   --color-petrol: #3ef0b0; /* acento menta: títulos destacados y botones principales */
-  --color-paper: #111416; /* fondo general: grafito */
-  --color-surface: #1b2023; /* tarjetas y paneles */
-  --color-mist: #20282a; /* fondos suaves (un punto verdoso) */
+  --color-paper: #1b2126; /* fondo general: grafito claro */
+  --color-surface: #252d33; /* tarjetas y paneles */
+  --color-mist: #2c3740; /* fondos suaves */
   --color-brand: #3ef0b0; /* menta: acentos */
   --color-brand-dark: #3ef0b0; /* acento sobre fondo oscuro */
   --color-brand-ink: #062a1e; /* texto sobre menta */
-  --color-muted: #a7b3ae;
+  --color-muted: #b4c2bc;
 
   /* Avisos legibles sobre fondo oscuro */
   --color-red-50: #2a1517;
@@ -43,13 +43,23 @@ html {
 body {
   /* Grafito con un brillo menta muy suave arriba */
   background:
-    radial-gradient(60rem 22rem at 15% -6rem, rgb(62 240 176 / 0.10), transparent 70%),
-    radial-gradient(40rem 18rem at 95% -4rem, rgb(62 240 176 / 0.06), transparent 70%),
+    radial-gradient(60rem 26rem at 12% -6rem, rgb(62 240 176 / 0.18), transparent 70%),
+    radial-gradient(45rem 22rem at 95% -4rem, rgb(42 212 224 / 0.14), transparent 70%),
+    radial-gradient(50rem 30rem at 50% 110%, rgb(62 240 176 / 0.08), transparent 70%),
     var(--color-paper);
   background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Títulos principales con degradado menta → turquesa */
+h1.text-petrol {
+  background: linear-gradient(90deg, #3ef0b0, #2ad4e0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 h1,
@@ -83,4 +93,5 @@ option {
   background-size: 2px 100%, 100% 2px;
   background-position: center, center;
   background-repeat: no-repeat;
+  background-attachment: fixed;
 }

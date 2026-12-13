@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     orientation: "portrait",
     categories: ["sports", "lifestyle"],
-    background_color: "#111416",
-    theme_color: "#111416",
+    background_color: "#1b2126",
+    theme_color: "#1b2126",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

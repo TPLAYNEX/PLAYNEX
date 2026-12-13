@@ -15,8 +15,7 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
   const nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const df = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
-  const [{ data: profile }, { data: evals }, { data: plan }] = await Promise.all([
-    supabase.from("vision_profiles").select("user_id").eq("user_id", user.id).maybeSingle(),
+  const [{ data: evals }, { data: plan }] = await Promise.all([
     supabase
       .from("vision_evaluations")
       .select("id, analysis_id, overall, confidence, areas, created_at")
@@ -41,11 +40,13 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10">
-      {/* Portada con la pista de fondo (ilustración propia) */}
-      <section className="relative overflow-hidden rounded-3xl border border-brand/20 bg-surface" data-testid="vision-hero">
+      {/* Pista de pádel de fondo en toda la página (ilustración propia) */}
+      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element -- ilustración propia en SVG */}
-        <img src="/images/vision-court.svg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-paper via-paper/80 to-paper/30" />
+        <img src="/images/vision-court.svg" alt="" className="h-full w-full object-cover opacity-60" />
+        <div className="absolute inset-0 bg-gradient-to-b from-paper/40 via-paper/60 to-paper/90" />
+      </div>
+      <section className="relative overflow-hidden rounded-3xl border border-brand/25 bg-paper/40 backdrop-blur-[2px]" data-testid="vision-hero">
         <div className="relative flex flex-col gap-5 p-6 sm:p-10">
           <div>
             <p className="text-sm font-bold uppercase tracking-wider text-brand-dark">PLAYNEX Vision</p>
@@ -55,9 +56,6 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
           <div className="flex flex-wrap gap-2">
             <Link href="/vision/new" className={buttonClass.brand}>
               {t("newAnalysis")}
-            </Link>
-            <Link href="/vision/profile" className={buttonClass.secondary}>
-              {profile ? t("editProfile") : t("completeProfile")}
             </Link>
             {account?.unlimited ? (
               <Link href="/vision/tutorials" className={buttonClass.secondary} data-testid="vision-tutorials-link">
