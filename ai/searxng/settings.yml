@@ -1,0 +1,17 @@
+# SearXNG de PLAYNEX: buscador propio, sin claves ni cuotas. Solo lo usa el servidor de IA.
+use_default_settings: true
+general:
+  instance_name: "PLAYNEX buscador"
+search:
+  safe_search: 1
+  formats:
+    - html
+    - json
+server:
+  # Se sustituye por SEARXNG_SECRET
+  secret_key: "cambiar-por-SEARXNG_SECRET"
+  limiter: false
+  image_proxy: false
+outgoing:
+  request_timeout: 6.0
+  max_request_timeout: 12.0

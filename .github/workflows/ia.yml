@@ -1,0 +1,68 @@
+name: IA propia
+
+# Prueba real del servidor de IA (Ollama + Qwen, SearXNG, Crawl4AI, Mem0 y la memoria base en
+# pgvector) con un Qwen pequeño. No bloquea la publicación de la web.
+on:
+  push:
+    branches: [main]
+    paths: ["ai/**", "supabase/migrations/**", ".github/workflows/ia.yml"]
+  workflow_dispatch:
+
+jobs:
+  stack:
+    name: Servidor de IA completo
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Base de datos con las migraciones (memoria base con pgvector)
+        run: |
+          supabase db start
+          docker network ls | grep supabase
+
+      - name: Configuración de prueba
+        working-directory: ai
+        run: |
+          {
+            echo "AI_GATEWAY_TOKEN=$(openssl rand -hex 24)"
+            echo "SEARXNG_SECRET=$(openssl rand -hex 32)"
+            echo "CRAWL4AI_API_TOKEN=$(openssl rand -hex 24)"
+            echo "MEMORY_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "DATABASE_URL=postgresql://postgres:postgres@supabase_db_playnex:5432/postgres"
+            echo "CHAT_MODEL=qwen3:0.6b"
+            echo "EMBED_MODEL=qwen3-embedding:0.6b"
+            echo "OLLAMA_NUM_PARALLEL=2"
+            echo "RESEARCH_ENABLED=0"
+          } > .env
+
+      - name: Arrancar los servicios
+        working-directory: ai
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
+
+      - name: Esperar a los modelos y al servidor
+        working-directory: ai
+        run: |
+          for i in $(seq 1 120); do
+            state=$(docker compose -f docker-compose.yml -f docker-compose.ci.yml ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}' | grep '^ollama-pull' || true)
+            echo "$state"
+            case "$state" in *"exited 0"*) break;; *"exited"*) docker compose -f docker-compose.yml -f docker-compose.ci.yml logs ollama-pull; exit 1;; esac
+            sleep 10
+          done
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/health && break; sleep 5; done
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml ps
+
+      - name: Pruebas de cada componente
+        working-directory: ai
+        run: |
+          set -a; . ./.env; set +a
+          python3 tests/smoke.py
+
+      - name: Registros si algo falla
+        if: failure()
+        working-directory: ai
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml logs --tail=200

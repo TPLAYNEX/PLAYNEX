@@ -1,0 +1,8 @@
+# Solo para las pruebas en GitHub: el servidor de IA se conecta a la base de datos local de Supabase.
+services:
+  gateway:
+    networks: [default, supabase]
+networks:
+  supabase:
+    external: true
+    name: supabase_network_playnex

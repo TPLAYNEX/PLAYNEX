@@ -1,0 +1,7 @@
+# HTTPS automático (Let's Encrypt, gratis) delante del servidor de IA
+{$AI_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy gateway:8000 {
+		flush_interval -1
+	}
+}

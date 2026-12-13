@@ -1,0 +1,115 @@
+# Servidor de IA de PLAYNEX: todo de código abierto y sin cuotas.
+#   ollama   → Qwen (respuestas) y Qwen3-Embedding (vectores)
+#   searxng  → buscador propio de internet
+#   crawl4ai → lee páginas web y las convierte en texto
+#   memdb    → Postgres + pgvector solo para la memoria de cada usuario (Mem0)
+#   gateway  → une todo y habla con la web (token secreto)
+#   caddy    → HTTPS automático para el dominio del servidor (perfil «public»)
+name: playnex-ai
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-4} # respuestas a la vez
+      OLLAMA_MAX_LOADED_MODELS: "2" # Qwen + vectores siempre cargados
+      OLLAMA_KEEP_ALIVE: "24h"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
+  # Descarga los modelos la primera vez (y comprueba que están)
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${CHAT_MODEL:-qwen3:4b} && ollama pull ${EMBED_MODEL:-qwen3-embedding:0.6b}"]
+    restart: "no"
+
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?Falta SEARXNG_SECRET}
+      SEARXNG_BASE_URL: http://searxng:8080/
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+
+  crawl4ai:
+    image: unclecode/crawl4ai:0.9.6
+    restart: unless-stopped
+    shm_size: "1g"
+    environment:
+      CRAWL4AI_API_TOKEN: ${CRAWL4AI_API_TOKEN:?Falta CRAWL4AI_API_TOKEN}
+
+  memdb:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mem0
+      POSTGRES_PASSWORD: ${MEMORY_DB_PASSWORD:?Falta MEMORY_DB_PASSWORD}
+      POSTGRES_DB: mem0
+    volumes:
+      - memdb:/var/lib/postgresql/data
+      - ./memdb-init.sql:/docker-entrypoint-initdb.d/00-vector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mem0"]
+      interval: 5s
+      retries: 20
+
+  gateway:
+    build: ./gateway
+    restart: unless-stopped
+    depends_on:
+      memdb:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    environment:
+      AI_GATEWAY_TOKEN: ${AI_GATEWAY_TOKEN:?Falta AI_GATEWAY_TOKEN}
+      DATABASE_URL: ${DATABASE_URL:?Falta DATABASE_URL}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      OLLAMA_URL: http://ollama:11434
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:4b}
+      EMBED_MODEL: ${EMBED_MODEL:-qwen3-embedding:0.6b}
+      NUM_CTX: ${NUM_CTX:-8192}
+      SEARXNG_URL: http://searxng:8080
+      CRAWL4AI_URL: http://crawl4ai:11235
+      CRAWL4AI_API_TOKEN: ${CRAWL4AI_API_TOKEN}
+      MEMORY_DB_URL: postgresql://mem0:${MEMORY_DB_PASSWORD}@memdb:5432/mem0
+      RESEARCH_ENABLED: ${RESEARCH_ENABLED:-1}
+    volumes:
+      - gateway:/data
+    ports:
+      - "${GATEWAY_BIND:-127.0.0.1}:8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: ["public"]
+    depends_on: [gateway]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      AI_DOMAIN: ${AI_DOMAIN:?Falta AI_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  ollama:
+  memdb:
+  gateway:
+  caddy:
