@@ -1701,7 +1701,13 @@
       "chatHint": "Escribe tu pregunta y te respondo aquí mismo.",
       "welcome": "¡Hola! Pregúntame sobre técnica, tus golpes o tus análisis. Por ejemplo: «¿cómo hago una bandeja?».",
       "close": "Cerrar",
-      "methodologyRef": "Según la metodología"
+      "methodologyRef": "Según la metodología",
+      "history": "Historial",
+      "historyHint": "Conversaciones cerradas en este dispositivo.",
+      "historyEmpty": "Todavía no has cerrado ninguna conversación.",
+      "historyCount": "{n, plural, one {# pregunta} other {# preguntas}}",
+      "minimize": "Minimizar",
+      "resume": "Seguir conversación"
     },
     "coaches": {
       "title": "Mi entrenador o club",

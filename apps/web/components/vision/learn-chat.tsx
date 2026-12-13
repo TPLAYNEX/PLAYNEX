@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { askVision, type LearnAnswer } from "@/app/actions/vision";
 import { Link } from "@/i18n/navigation";
 
@@ -9,11 +9,24 @@ import { Link } from "@/i18n/navigation";
  * «¿Qué quieres aprender hoy?» como chat abierto: las preguntas a la derecha, las respuestas
  * (memoria de metodología y tus datos) a la izquierda, y la caja de escribir abajo.
  */
-export function LearnChat({ recent }: { recent: string[] }) {
+export function LearnChat({
+  recent,
+  answers: controlled,
+  onAnswersChange,
+  headerActions,
+}: {
+  recent: string[];
+  /** Conversación controlada desde fuera (chat flotante, para minimizar y guardar en el historial). */
+  answers?: LearnAnswer[];
+  onAnswersChange?: (fn: (a: LearnAnswer[]) => LearnAnswer[]) => void;
+  headerActions?: ReactNode;
+}) {
   const t = useTranslations("Vision.learn");
   const ts = useTranslations("Vision.admin.strokes");
   const [question, setQuestion] = useState("");
-  const [answers, setAnswers] = useState<LearnAnswer[]>([]);
+  const [own, setOwn] = useState<LearnAnswer[]>([]);
+  const answers = controlled ?? own;
+  const setAnswers = onAnswersChange ?? setOwn;
   const [pending, start] = useTransition();
   const [asking, setAsking] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -51,10 +64,11 @@ export function LearnChat({ recent }: { recent: string[] }) {
             <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
           </svg>
         </span>
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="font-bold">{t("title")}</h2>
           <p className="text-xs text-muted">{t("chatHint")}</p>
         </div>
+        {headerActions}
       </header>
 
       <div className="max-h-[28rem] space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">

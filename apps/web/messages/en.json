@@ -1701,7 +1701,13 @@
       "chatHint": "Type your question and I'll answer right here.",
       "welcome": "Hi! Ask me about technique, your strokes or your analyses. For example: “how do I hit a bandeja?”.",
       "close": "Close",
-      "methodologyRef": "From the methodology"
+      "methodologyRef": "From the methodology",
+      "history": "History",
+      "historyHint": "Closed conversations on this device.",
+      "historyEmpty": "You haven't closed any conversation yet.",
+      "historyCount": "{n, plural, one {# question} other {# questions}}",
+      "minimize": "Minimise",
+      "resume": "Continue conversation"
     },
     "coaches": {
       "title": "My coach or club",
