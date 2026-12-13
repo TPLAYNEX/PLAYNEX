@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { askVision, type LearnAnswer } from "@/app/actions/vision";
+import type { AiSource } from "@/lib/ai-types";
 import { Link } from "@/i18n/navigation";
 
 /**
@@ -29,6 +30,12 @@ export function LearnChat({
   const setAnswers = onAnswersChange ?? setOwn;
   const [pending, start] = useTransition();
   const [asking, setAsking] = useState<string | null>(null);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [webOn, setWebOn] = useState(false);
+  // Al cerrar la conversación (lista vacía) se empieza una nueva
+  useEffect(() => {
+    if (!answers.length) setConversationId(null);
+  }, [answers.length]);
   const endRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
   const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
@@ -41,14 +48,65 @@ export function LearnChat({
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [answers.length, asking]);
 
+  /** IA propia en directo. Devuelve false si el servidor de IA no está disponible. */
+  const askAi = async (text: string): Promise<boolean> => {
+    const res = await fetch("/api/ai/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: text, conversationId, web: webOn ? "on" : "auto" }),
+    }).catch(() => null);
+    if (!res || res.status === 503 || !res.body) return false;
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const patch = (fn: (a: LearnAnswer) => LearnAnswer) => setAnswers((list) => list.map((a) => (a.id === id ? fn(a) : a)));
+    if (!res.ok) {
+      setAnswers((a) => [...a, { id, question: text, hits: [], mine: [], answered: false, error: res.status === 401 ? "notLoggedIn" : "generic" }]);
+      return true;
+    }
+    setAnswers((a) => [...a, { id, question: text, hits: [], mine: [], answered: true, ai: "", sources: [], streaming: true }]);
+    setAsking(null);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read().catch(() => ({ value: undefined, done: true }));
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let i: number;
+      while ((i = buffer.indexOf("\n\n")) >= 0) {
+        const block = buffer.slice(0, i);
+        buffer = buffer.slice(i + 2);
+        const ev = /^event: (.*)$/m.exec(block)?.[1];
+        const data = /^data: (.*)$/m.exec(block)?.[1];
+        if (!ev || data === undefined) continue;
+        let v: unknown;
+        try {
+          v = JSON.parse(data);
+        } catch {
+          continue;
+        }
+        if (ev === "token") patch((a) => ({ ...a, ai: (a.ai ?? "") + String(v) }));
+        else if (ev === "sources") patch((a) => ({ ...a, sources: v as LearnAnswer["sources"] }));
+        else if (ev === "status") patch((a) => ({ ...a, ai: a.ai || "" }));
+        else if (ev === "conversation" && typeof v === "string") setConversationId(v);
+        else if (ev === "error") patch((a) => ({ ...a, error: a.ai ? undefined : "generic" }));
+      }
+    }
+    patch((a) => ({ ...a, streaming: false, answered: Boolean(a.ai) || a.answered }));
+    return true;
+  };
+
   const ask = (q: string) => {
     const text = q.trim();
     if (!text) return;
     setAsking(text);
     setQuestion("");
     start(async () => {
-      const res = await askVision(text);
-      setAnswers((a) => [...a, res]);
+      // Primero la IA propia; si no está encendida, la memoria de la metodología (como hasta ahora)
+      const done = await askAi(text);
+      if (!done) {
+        const res = await askVision(text);
+        setAnswers((a) => [...a, res]);
+      }
       setAsking(null);
     });
   };
@@ -102,7 +160,13 @@ export function LearnChat({
                 <p className="text-red-800">{t(`errors.${a.error}` as "errors.generic")}</p>
               ) : a.answered ? (
                 <>
-                  {a.ai ? <p className="whitespace-pre-line">{a.ai}</p> : null}
+                  {a.ai !== undefined && a.ai !== null ? (
+                    <p className="whitespace-pre-line">
+                      <RichText text={a.ai} />
+                      {a.streaming ? <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-petrol align-middle" aria-hidden="true" /> : null}
+                    </p>
+                  ) : null}
+                  {a.sources?.length ? <SourceList sources={a.sources} /> : null}
                   {a.hits[0] && !a.ai ? (
                     <div>
                       <h3 className="font-bold text-petrol">{a.hits[0].title}</h3>
@@ -152,8 +216,12 @@ export function LearnChat({
         <div ref={endRef} />
       </div>
 
+      <label className="flex items-center gap-2 border-t border-ink/10 px-4 pt-2 text-xs text-muted">
+        <input type="checkbox" checked={webOn} onChange={(e) => setWebOn(e.target.checked)} className="accent-petrol" />
+        {t("webToggle")}
+      </label>
       <form
-        className="flex items-end gap-2 border-t border-ink/10 p-3"
+        className="flex items-end gap-2 p-3"
         onSubmit={(e) => {
           e.preventDefault();
           ask(question);
@@ -186,5 +254,56 @@ export function LearnChat({
         </button>
       </form>
     </section>
+  );
+}
+
+/** Texto de la IA con los enlaces [título](url) y las **negritas** convertidos. */
+function RichText({ text }: { text: string }) {
+  const parts = text.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*)/g);
+  return (
+    <>
+      {parts.map((p, i) => {
+        const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(p);
+        if (link)
+          return (
+            <a key={i} href={link[2]} target="_blank" rel="noopener noreferrer" className="font-semibold text-petrol underline">
+              {link[1]}
+            </a>
+          );
+        if (/^\*\*[^*]+\*\*$/.test(p)) return <strong key={i}>{p.slice(2, -2)}</strong>;
+        return <span key={i}>{p}</span>;
+      })}
+    </>
+  );
+}
+
+/** De dónde sale la respuesta: memoria de PLAYNEX, conocimientos propios, internet o memoria del usuario. */
+function SourceList({ sources }: { sources: AiSource[] }) {
+  const t = useTranslations("Vision.learn.sources");
+  const groups = (["playnex", "own", "approved_external", "web", "user_memory"] as const)
+    .map((k) => ({ k, items: sources.filter((s) => s.kind === k) }))
+    .filter((g) => g.items.length);
+  return (
+    <div className="space-y-1.5 rounded-xl bg-surface p-3 text-xs" data-testid="ai-sources">
+      {groups.map((g) => (
+        <div key={g.k}>
+          <p className="font-bold text-petrol">{t(g.k)}</p>
+          <ul className="mt-0.5 space-y-0.5">
+            {g.items.map((s) => (
+              <li key={s.ref}>
+                <span className="text-muted">[{s.ref}]</span>{" "}
+                {s.url ? (
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-petrol">
+                    {s.title}
+                  </a>
+                ) : (
+                  s.title
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }

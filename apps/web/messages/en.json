@@ -288,7 +288,8 @@
       "users": "Users",
       "reports": "Reports",
       "activity": "Activity",
-      "vision": "Vision"
+      "vision": "Vision",
+      "ai": "Own AI"
     },
     "metrics": {
       "users": "Users",
@@ -539,7 +540,8 @@
     "vision_coach_not_found": "There's no PLAYNEX account with that email.",
     "vision_player_not_found": "There's no PLAYNEX account with that email.",
     "notPublished": "Publish the tournament before notifying.",
-    "vision_username_not_found": "There's no PLAYNEX account with that username."
+    "vision_username_not_found": "There's no PLAYNEX account with that username.",
+    "aiPlaynexManaged": "This is updated automatically from the Vision methodology."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -1720,7 +1722,15 @@
       "historyEmpty": "You haven't closed any conversation yet.",
       "historyCount": "{n, plural, one {# question} other {# questions}}",
       "minimize": "Minimise",
-      "resume": "Continue conversation"
+      "resume": "Continue conversation",
+      "webToggle": "Also search the internet (with sources)",
+      "sources": {
+        "playnex": "PLAYNEX memory (methodology)",
+        "own": "Owner's knowledge",
+        "approved_external": "Approved external sources",
+        "web": "Internet",
+        "user_memory": "Your personal memory"
+      }
     },
     "coaches": {
       "title": "My coach or club",
@@ -2028,7 +2038,8 @@
     "plan": "Plan",
     "profile": "My Vision profile",
     "tutorials": "Tutorials",
-    "search": "Search"
+    "search": "Search",
+    "ai": "Own AI"
   },
   "Search": {
     "title": "Search",
@@ -2056,5 +2067,76 @@
       "registerClub": "Register club",
       "account": "My account"
     }
+  },
+  "AdminAi": {
+    "status": "AI server",
+    "offline": "Off: not connected to the website yet (the server is missing). The chat answers from the methodology memory.",
+    "online": "Connected and working.",
+    "unreachable": "Configured, but not responding right now.",
+    "syncNow": "Update memory now",
+    "researchNow": "Research now",
+    "svc": {
+      "ollama": "Qwen (Ollama)",
+      "searxng": "Search (SearXNG)",
+      "crawl4ai": "Web reader (Crawl4AI)",
+      "knowledge": "Knowledge base (pgvector)",
+      "memory": "User memory (Mem0)"
+    },
+    "knowledge": "Knowledge base",
+    "knowledgeHint": "What the AI checks first. Proposals found on the internet wait for your approval; the AI never changes approved knowledge.",
+    "views": {
+      "pending": "Proposals",
+      "own": "Your knowledge",
+      "playnex": "Vision methodology",
+      "rejected": "Rejected"
+    },
+    "topics": {
+      "technique": "Technique",
+      "tactics": "Tactics",
+      "biomechanics": "Biomechanics",
+      "methodology": "Teaching methodology",
+      "other": "Other"
+    },
+    "state": {
+      "approved": "Approved",
+      "pending": "Pending",
+      "rejected": "Rejected"
+    },
+    "notIndexed": "being prepared for the AI",
+    "approve": "Approve",
+    "reject": "Reject",
+    "edit": "Edit",
+    "delete": "Delete",
+    "empty": "Nothing in this list.",
+    "playnexManaged": "Updated automatically from the Vision methodology (edit it in Admin → Vision).",
+    "addTitle": "Add knowledge",
+    "editTitle": "Edit knowledge",
+    "fTitle": "Title",
+    "fTopic": "Topic",
+    "fBody": "Content",
+    "add": "Add",
+    "save": "Save",
+    "pdfs": "PDF documents",
+    "pdfsHint": "Upload your notes or guides: the AI reads them and adds them to your memory (as your knowledge, which you can edit or delete).",
+    "fPdfTitle": "Document title",
+    "upload": "Upload PDF",
+    "uploading": "Uploading…",
+    "pdfUploaded": "Uploaded. The AI will process it within a minute.",
+    "pdfError": "Upload failed. Try again.",
+    "pdfInvalid": "It must be a PDF up to 25 MB.",
+    "docState": {
+      "uploaded": "Queued",
+      "processing": "Reading…",
+      "processed": "Processed",
+      "error": "Error"
+    },
+    "pages": "pages",
+    "settings": "Instructions and research",
+    "fInstructions": "Instructions for the AI",
+    "fInstructionsHint": "How you want it to answer (tone, priorities, what to avoid…).",
+    "fTopics": "Topics to research",
+    "fTopicsHint": "One per line. The AI looks for studies on them and leaves you proposals.",
+    "fEvery": "Research every (hours)",
+    "fEveryHint": "168 = once a week. 0 = only when you press “Research now”."
   }
 }

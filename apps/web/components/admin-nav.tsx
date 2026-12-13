@@ -10,6 +10,7 @@ const TABS = [
   { key: "reports", path: "/admin/reports" },
   { key: "activity", path: "/admin/activity" },
   { key: "vision", path: "/admin/vision" },
+  { key: "ai", path: "/admin/ai" },
 ] as const;
 
 export function AdminNav() {

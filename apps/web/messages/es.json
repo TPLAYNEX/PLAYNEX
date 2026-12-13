@@ -288,7 +288,8 @@
       "users": "Usuarios",
       "reports": "Incidencias",
       "activity": "Actividad",
-      "vision": "Vision"
+      "vision": "Vision",
+      "ai": "IA propia"
     },
     "metrics": {
       "users": "Usuarios",
@@ -539,7 +540,8 @@
     "vision_coach_not_found": "No hay ninguna cuenta de PLAYNEX con ese email.",
     "vision_player_not_found": "No hay ninguna cuenta de PLAYNEX con ese email.",
     "notPublished": "Publica el torneo antes de avisar.",
-    "vision_username_not_found": "No hay ninguna cuenta de PLAYNEX con ese nombre de usuario."
+    "vision_username_not_found": "No hay ninguna cuenta de PLAYNEX con ese nombre de usuario.",
+    "aiPlaynexManaged": "Esto se actualiza solo desde la metodología de Vision."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -1720,7 +1722,15 @@
       "historyEmpty": "Todavía no has cerrado ninguna conversación.",
       "historyCount": "{n, plural, one {# pregunta} other {# preguntas}}",
       "minimize": "Minimizar",
-      "resume": "Seguir conversación"
+      "resume": "Seguir conversación",
+      "webToggle": "Buscar también en internet (con fuentes)",
+      "sources": {
+        "playnex": "Memoria PLAYNEX (metodología)",
+        "own": "Conocimientos del propietario",
+        "approved_external": "Fuentes externas aprobadas",
+        "web": "Internet",
+        "user_memory": "Tu memoria personal"
+      }
     },
     "coaches": {
       "title": "Mi entrenador o club",
@@ -2028,7 +2038,8 @@
     "plan": "Plan",
     "profile": "Mi perfil Vision",
     "tutorials": "Tutoriales",
-    "search": "Buscar"
+    "search": "Buscar",
+    "ai": "IA propia"
   },
   "Search": {
     "title": "Buscar",
@@ -2056,5 +2067,76 @@
       "registerClub": "Registrar club",
       "account": "Mi cuenta"
     }
+  },
+  "AdminAi": {
+    "status": "Servidor de IA",
+    "offline": "Apagado: todavía no está conectado a la web (falta el servidor). El chat responde con la memoria de la metodología.",
+    "online": "Conectado y funcionando.",
+    "unreachable": "Configurado, pero no responde ahora mismo.",
+    "syncNow": "Actualizar memoria ahora",
+    "researchNow": "Investigar ahora",
+    "svc": {
+      "ollama": "Qwen (Ollama)",
+      "searxng": "Buscador (SearXNG)",
+      "crawl4ai": "Lector web (Crawl4AI)",
+      "knowledge": "Memoria base (pgvector)",
+      "memory": "Memoria de usuarios (Mem0)"
+    },
+    "knowledge": "Memoria base",
+    "knowledgeHint": "Lo que la IA consulta primero. Las propuestas que encuentra en internet esperan tu aprobación; la IA nunca cambia lo aprobado.",
+    "views": {
+      "pending": "Propuestas",
+      "own": "Tus conocimientos",
+      "playnex": "Metodología Vision",
+      "rejected": "Rechazadas"
+    },
+    "topics": {
+      "technique": "Técnica",
+      "tactics": "Táctica",
+      "biomechanics": "Biomecánica",
+      "methodology": "Metodología de enseñanza",
+      "other": "Otros"
+    },
+    "state": {
+      "approved": "Aprobado",
+      "pending": "Pendiente",
+      "rejected": "Rechazado"
+    },
+    "notIndexed": "preparándose para la IA",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "edit": "Editar",
+    "delete": "Borrar",
+    "empty": "No hay nada en esta lista.",
+    "playnexManaged": "Se actualiza sola desde la metodología de Vision (se cambia en Administración → Vision).",
+    "addTitle": "Añadir conocimiento",
+    "editTitle": "Editar conocimiento",
+    "fTitle": "Título",
+    "fTopic": "Tema",
+    "fBody": "Contenido",
+    "add": "Añadir",
+    "save": "Guardar",
+    "pdfs": "Documentos PDF",
+    "pdfsHint": "Sube tus apuntes o guías: la IA los lee y los añade a tu memoria (como conocimientos tuyos, que puedes editar o borrar).",
+    "fPdfTitle": "Título del documento",
+    "upload": "Subir PDF",
+    "uploading": "Subiendo…",
+    "pdfUploaded": "Subido. La IA lo procesará en un minuto.",
+    "pdfError": "No se ha podido subir. Inténtalo de nuevo.",
+    "pdfInvalid": "Tiene que ser un PDF de hasta 25 MB.",
+    "docState": {
+      "uploaded": "En cola",
+      "processing": "Leyendo…",
+      "processed": "Procesado",
+      "error": "Error"
+    },
+    "pages": "páginas",
+    "settings": "Instrucciones e investigación",
+    "fInstructions": "Instrucciones para la IA",
+    "fInstructionsHint": "Cómo quieres que responda (tono, prioridades, qué evitar…).",
+    "fTopics": "Temas que investigar",
+    "fTopicsHint": "Uno por línea. La IA busca estudios sobre ellos y te deja propuestas.",
+    "fEvery": "Investigar cada (horas)",
+    "fEveryHint": "168 = una vez por semana. 0 = solo cuando pulses «Investigar ahora»."
   }
 }

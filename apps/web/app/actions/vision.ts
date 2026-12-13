@@ -19,6 +19,7 @@ import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
 import { activeMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL } from "@/lib/vision";
 import { aiAnswer, aiEnabled } from "@/lib/vision-ai";
+import type { AiSource } from "@/lib/ai-types";
 
 function refresh() {
   revalidatePath("/[locale]/vision", "layout");
@@ -498,6 +499,10 @@ export type LearnAnswer = {
   /** Respuesta redactada por IA (solo si el propietario la ha activado). */
   ai?: string | null;
   error?: string;
+  /** IA propia: identificador local, fuentes y si sigue escribiendo. */
+  id?: string;
+  sources?: AiSource[];
+  streaming?: boolean;
 };
 
 /**

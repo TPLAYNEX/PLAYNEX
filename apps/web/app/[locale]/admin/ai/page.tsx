@@ -1,0 +1,222 @@
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { deleteAiDocument, deleteAiKnowledge, runAiTask, setAiKnowledgeStatus } from "@/app/actions/ai";
+import { KnowledgeForm, PdfUpload, SettingsForm } from "@/components/ai-admin-forms";
+import { Badge, buttonClass, Card, cn } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { aiGateway, gatewayFetch } from "@/lib/ai-gateway";
+import { requireAdmin } from "@/lib/admin";
+
+type Knowledge = {
+  id: string;
+  title: string;
+  body: string;
+  topic: string;
+  source: "own" | "playnex" | "external";
+  status: "approved" | "pending" | "rejected";
+  origin_url: string | null;
+  embedded_at: string | null;
+  updated_at: string;
+};
+type Health = Record<string, { ok?: boolean; [k: string]: unknown }>;
+
+const VIEWS = ["pending", "own", "playnex", "rejected"] as const;
+
+/** Panel de la IA propia: conocimientos, propuestas, PDF, instrucciones y estado del servidor. */
+export default async function AdminAiPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ view?: string; edit?: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const { supabase } = await requireAdmin(locale, "/admin/ai");
+  const t = await getTranslations("AdminAi");
+  const sp = await searchParams;
+  const view = (VIEWS as readonly string[]).includes(sp.view ?? "") ? (sp.view as (typeof VIEWS)[number]) : "pending";
+  const df = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+
+  let q = supabase.from("ai_knowledge").select("id, title, body, topic, source, status, origin_url, embedded_at, updated_at").order("updated_at", { ascending: false }).limit(100);
+  q = view === "pending" ? q.eq("status", "pending") : view === "rejected" ? q.eq("status", "rejected") : q.eq("source", view).eq("status", "approved");
+  const [{ data: items }, { data: counts }, { data: docs }, { data: settings }] = await Promise.all([
+    q,
+    supabase.from("ai_knowledge").select("source, status"),
+    supabase.from("ai_documents").select("id, title, status, error, pages, created_at").order("created_at", { ascending: false }).limit(30),
+    supabase.from("ai_settings").select("key, value"),
+  ]);
+  const list = (items ?? []) as Knowledge[];
+  const all = (counts ?? []) as { source: string; status: string }[];
+  const count = {
+    pending: all.filter((x) => x.status === "pending").length,
+    own: all.filter((x) => x.source === "own" && x.status === "approved").length,
+    playnex: all.filter((x) => x.source === "playnex" && x.status === "approved").length,
+    rejected: all.filter((x) => x.status === "rejected").length,
+  };
+  const set = new Map(((settings ?? []) as { key: string; value: unknown }[]).map((s) => [s.key, s.value]));
+  const editing = sp.edit ? list.find((k) => k.id === sp.edit) : undefined;
+
+  // Estado del servidor de IA
+  const configured = Boolean(aiGateway());
+  let health: Health | null = null;
+  if (configured) {
+    const res = await gatewayFetch("/health?detail=1", {}, 15000);
+    health = res?.ok ? ((await res.json()) as Health) : null;
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card data-testid="ai-status">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold">{t("status")}</h2>
+            <p className="text-sm text-muted">{!configured ? t("offline") : health ? t("online") : t("unreachable")}</p>
+          </div>
+          {configured ? (
+            <div className="flex flex-wrap gap-2">
+              <form action={runAiTask}>
+                <input type="hidden" name="task" value="sync" />
+                <button className={buttonClass.secondary}>{t("syncNow")}</button>
+              </form>
+              <form action={runAiTask}>
+                <input type="hidden" name="task" value="research" />
+                <button className={buttonClass.primary}>{t("researchNow")}</button>
+              </form>
+            </div>
+          ) : null}
+        </div>
+        {health ? (
+          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+            {(["ollama", "searxng", "crawl4ai", "knowledge", "memory"] as const).map((k) => (
+              <li key={k} className="flex items-center gap-2 rounded-xl bg-mist px-3 py-2">
+                <span className={cn("h-2.5 w-2.5 rounded-full", health![k]?.ok ? "bg-brand" : "bg-red-500")} aria-hidden="true" />
+                <span className="font-semibold">{t(`svc.${k}`)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <Card>
+          <h2 className="font-bold">{t("knowledge")}</h2>
+          <p className="text-sm text-muted">{t("knowledgeHint")}</p>
+          <nav className="mt-3 flex flex-wrap gap-2" aria-label={t("knowledge")}>
+            {VIEWS.map((v) => (
+              <Link
+                key={v}
+                href={{ pathname: "/admin/ai", query: { view: v } }}
+                className={cn("rounded-full px-3 py-1 text-sm font-semibold", v === view ? "bg-petrol text-brand-ink" : "bg-mist hover:bg-mist/70")}
+              >
+                {t(`views.${v}`)} ({count[v]})
+              </Link>
+            ))}
+          </nav>
+          {list.length ? (
+            <ul className="mt-4 divide-y divide-ink/10" data-testid="ai-knowledge-list">
+              {list.map((k) => (
+                <li key={k.id} className="py-3">
+                  <details>
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{k.title}</span>
+                        <span className="text-xs text-muted">
+                          {t(`topics.${k.topic}`)} · {df.format(new Date(k.updated_at))}
+                          {k.status === "approved" && !k.embedded_at ? ` · ${t("notIndexed")}` : ""}
+                        </span>
+                      </span>
+                      <Badge tone={k.status === "approved" ? "success" : k.status === "pending" ? "warning" : "neutral"}>{t(`state.${k.status}`)}</Badge>
+                    </summary>
+                    <p className="mt-2 max-h-60 overflow-y-auto whitespace-pre-line rounded-xl bg-mist p-3 text-sm">{k.body}</p>
+                    {k.origin_url ? (
+                      <a href={k.origin_url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-xs text-petrol underline">
+                        {k.origin_url}
+                      </a>
+                    ) : null}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {k.status !== "approved" ? (
+                        <form action={setAiKnowledgeStatus}>
+                          <input type="hidden" name="id" value={k.id} />
+                          <input type="hidden" name="status" value="approved" />
+                          <button className={buttonClass.primary}>{t("approve")}</button>
+                        </form>
+                      ) : null}
+                      {k.status === "pending" ? (
+                        <form action={setAiKnowledgeStatus}>
+                          <input type="hidden" name="id" value={k.id} />
+                          <input type="hidden" name="status" value="rejected" />
+                          <button className={buttonClass.secondary}>{t("reject")}</button>
+                        </form>
+                      ) : null}
+                      {k.source !== "playnex" ? (
+                        <>
+                          <Link href={{ pathname: "/admin/ai", query: { view, edit: k.id } }} className={buttonClass.secondary}>
+                            {t("edit")}
+                          </Link>
+                          <form action={deleteAiKnowledge}>
+                            <input type="hidden" name="id" value={k.id} />
+                            <button className={`${buttonClass.secondary} text-red-700`}>{t("delete")}</button>
+                          </form>
+                        </>
+                      ) : (
+                        <p className="text-xs text-muted">{t("playnexManaged")}</p>
+                      )}
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-muted">{t("empty")}</p>
+          )}
+        </Card>
+
+        <div className="space-y-6">
+          <Card>
+            <h2 className="font-bold">{editing ? t("editTitle") : t("addTitle")}</h2>
+            <div className="mt-3">
+              <KnowledgeForm key={editing?.id ?? "new"} item={editing ? { id: editing.id, title: editing.title, body: editing.body, topic: editing.topic } : undefined} />
+            </div>
+          </Card>
+          <Card>
+            <h2 className="font-bold">{t("pdfs")}</h2>
+            <p className="text-sm text-muted">{t("pdfsHint")}</p>
+            <div className="mt-3">
+              <PdfUpload />
+            </div>
+            {(docs ?? []).length ? (
+              <ul className="mt-3 divide-y divide-ink/10 text-sm">
+                {((docs ?? []) as { id: string; title: string; status: string; error: string | null; pages: number | null }[]).map((d) => (
+                  <li key={d.id} className="flex items-center justify-between gap-2 py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{d.title}</span>
+                      <span className="text-xs text-muted">
+                        {t(`docState.${d.status}`)}
+                        {d.pages ? ` · ${d.pages} ${t("pages")}` : ""}
+                        {d.error ? ` · ${d.error}` : ""}
+                      </span>
+                    </span>
+                    <form action={deleteAiDocument}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <button className="text-xs font-semibold text-red-700 hover:underline">{t("delete")}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Card>
+          <Card>
+            <h2 className="font-bold">{t("settings")}</h2>
+            <div className="mt-3">
+              <SettingsForm
+                instructions={typeof set.get("instructions") === "string" ? (set.get("instructions") as string) : ""}
+                topics={Array.isArray(set.get("research_topics")) ? (set.get("research_topics") as string[]) : []}
+                every={Number(set.get("research_every_hours") ?? 168)}
+              />
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

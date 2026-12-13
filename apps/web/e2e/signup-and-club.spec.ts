@@ -190,6 +190,16 @@ test("la administración verifica el club", async ({ page }) => {
   await row.getByRole("button", { name: "Verificar" }).click();
   await expect(row).toContainText("Verificado");
 
+  // IA propia: panel de la memoria base (el servidor de IA no está conectado en las pruebas)
+  await page.goto("/es/admin/ai");
+  await expect(page.getByTestId("ai-status")).toContainText("Apagado");
+  await page.getByLabel("Título", { exact: true }).fill("Bandeja e2e");
+  await page.getByLabel("Contenido").fill("Codo alto y golpe de control.");
+  await page.getByRole("button", { name: "Añadir", exact: true }).click();
+  await expect(page.getByText("Cambios guardados.")).toBeVisible();
+  await page.getByRole("link", { name: /Tus conocimientos/ }).click();
+  await expect(page.getByTestId("ai-knowledge-list")).toContainText("Bandeja e2e");
+
   // La página pública del club ya es visible, con su precio y sus pistas
   await page.goto(`/es/clubs/${clubSlug}`);
   await expect(page.getByRole("heading", { name: clubName })).toBeVisible();
