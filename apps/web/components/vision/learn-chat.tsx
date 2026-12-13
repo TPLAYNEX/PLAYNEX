@@ -89,10 +89,12 @@ export function LearnChat({ recent }: { recent: string[] }) {
               ) : a.answered ? (
                 <>
                   {a.ai ? <p className="whitespace-pre-line">{a.ai}</p> : null}
-                  <div>
-                    <h3 className="font-bold text-petrol">{a.hits[0]!.title}</h3>
-                    <p className="mt-1 whitespace-pre-line">{a.hits[0]!.body}</p>
-                  </div>
+                  {a.hits[0] && !a.ai ? (
+                    <div>
+                      <h3 className="font-bold text-petrol">{a.hits[0].title}</h3>
+                      <p className="mt-1 whitespace-pre-line">{a.hits[0].body}</p>
+                    </div>
+                  ) : null}
                   {a.mine.length ? (
                     <div className="rounded-xl bg-brand/15 p-3">
                       <p className="font-semibold">{t("yourData")}</p>
@@ -108,10 +110,10 @@ export function LearnChat({ recent }: { recent: string[] }) {
                       </ul>
                     </div>
                   ) : null}
-                  {a.hits.length > 1 ? (
+                  {a.hits.length > (a.ai ? 0 : 1) ? (
                     <div>
-                      <p className="font-semibold">{t("alsoRelated")}</p>
-                      {a.hits.slice(1).map((h) => (
+                      <p className="font-semibold">{a.ai ? t("methodologyRef") : t("alsoRelated")}</p>
+                      {a.hits.slice(a.ai ? 0 : 1).map((h) => (
                         <details key={h.id} className="mt-2 rounded-xl bg-surface p-3">
                           <summary className="cursor-pointer font-semibold">{h.title}</summary>
                           <p className="mt-1 whitespace-pre-line">{h.body}</p>
@@ -169,7 +171,6 @@ export function LearnChat({ recent }: { recent: string[] }) {
           {t("ask")}
         </button>
       </form>
-      <p className="px-5 pb-3 text-xs text-muted">{t("honesty")}</p>
     </section>
   );
 }

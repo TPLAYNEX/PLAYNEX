@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { usePathname } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { LearnChat } from "./learn-chat";
 
 /**
@@ -11,6 +11,7 @@ import { LearnChat } from "./learn-chat";
  */
 export function LearnPopup() {
   const t = useTranslations("Vision.learn");
+  const tv = useTranslations("Vision");
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -21,10 +22,24 @@ export function LearnPopup() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  if (pathname === "/vision" || pathname.startsWith("/vision/learn")) return null;
+  // En Vision el chat ya está abierto en la página; en «Nuevo análisis» sobra el botón de análisis
+  const showChat = !(pathname === "/vision" || pathname.startsWith("/vision/learn"));
+  const showNew = !pathname.startsWith("/vision/new");
+  if (!showChat && !showNew) return null;
+  const fab =
+    "flex items-center gap-2 rounded-full px-4 py-3 text-sm font-bold shadow-[0_10px_30px_-8px_rgb(0_0_0/0.6)] transition hover:brightness-110";
 
   return (
     <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3">
+      {showNew && !open ? (
+        <Link href="/vision/new" className={`${fab} border border-brand/40 bg-surface text-ink`} data-testid="new-analysis-fab">
+          <svg viewBox="0 0 24 24" className="h-5 w-5 text-petrol" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 10l5-3v10l-5-3M4 7h11v10H4z" />
+          </svg>
+          <span className="hidden sm:inline">{tv("newAnalysis")}</span>
+          <span className="sr-only sm:hidden">{tv("newAnalysis")}</span>
+        </Link>
+      ) : null}
       {open ? (
         <div
           className="w-[min(26rem,calc(100vw-2rem))] shadow-2xl"
@@ -35,6 +50,7 @@ export function LearnPopup() {
           <LearnChat recent={[]} />
         </div>
       ) : null}
+      {showChat ? (
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -53,6 +69,7 @@ export function LearnPopup() {
         )}
         <span className="hidden sm:inline">{open ? t("close") : t("title")}</span>
       </button>
+      ) : null}
     </div>
   );
 }

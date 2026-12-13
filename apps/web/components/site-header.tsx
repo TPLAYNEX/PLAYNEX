@@ -30,9 +30,16 @@ export async function SiteHeader() {
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático del logo */}
           <img src="/brand/playnex-logo-negativo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
         </Link>
-        {/* Menú: Jugar (desplegable), Vision, Registrar mi club y Mi cuenta */}
+        {/* Menú: Jugar (desplegable), Buscar, Vision, Registrar club y Mi cuenta */}
         <nav className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm sm:gap-4">
           <PlayMenu showRanking={!clubMember} />
+          <Link href="/search" className="inline-flex shrink-0 items-center gap-1 font-semibold hover:text-petrol" data-testid="search-link">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            {t("search")}
+          </Link>
           {user ? (
             <Link href="/vision" className="shrink-0 font-semibold text-brand-dark hover:text-petrol">
               {t("vision")}

@@ -194,6 +194,12 @@ test("la administración verifica el club", async ({ page }) => {
   await page.goto(`/es/clubs/${clubSlug}`);
   await expect(page.getByRole("heading", { name: clubName })).toBeVisible();
   await expect(page.getByTestId("club-image")).toBeVisible();
+
+  // Buscador: al escribir aparecen los resultados relacionados
+  await page.getByTestId("search-link").click();
+  await page.getByTestId("search-input").fill(clubName);
+  await expect(page.getByTestId("search-results")).toContainText(clubName);
+  await page.goto(`/es/clubs/${clubSlug}`);
   await expect(page.getByTestId("price-range")).toContainText("20,00");
   await expect(page.getByText("Calle del Pádel 1, 18500 Guadix")).toBeVisible();
   await expect(page.getByText("Pista 1")).toBeVisible();

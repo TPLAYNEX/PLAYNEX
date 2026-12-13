@@ -6,8 +6,8 @@ import "server-only";
  * Solo se usa si el propietario lo aprueba (es un servicio de pago): hace falta
  *  1) el secreto ANTHROPIC_API_KEY en Cloudflare, y
  *  2) platform_settings.vision_ai = {"enabled": true}.
- * Responde únicamente con lo que hay en la memoria de PLAYNEX y los datos del jugador
- * (se le pasan como contexto); si la memoria no lo cubre, debe decirlo.
+ * La IA redacta la respuesta; la metodología del entrenador (si la hay) y la base de PLAYNEX
+ * se le pasan como complemento y referencia, junto con los datos del jugador.
  */
 import type { createClient } from "@/lib/supabase/server";
 
@@ -19,21 +19,43 @@ export async function aiEnabled(supabase: DB): Promise<boolean> {
   return Boolean((data?.value as { enabled?: boolean } | null)?.enabled);
 }
 
-export async function aiAnswer(question: string, context: { title: string; body: string }[], playerData: string): Promise<string | null> {
+export type AiContext = {
+  /** Metodología del entrenador (la suya si quien pregunta es entrenador, o la de su entrenador). */
+  coach: { name: string; text: string } | null;
+  /** Metodología base de PLAYNEX y memoria relacionada con la pregunta. */
+  base: { title: string; body: string }[];
+  /** Datos del jugador (notas de sus análisis). */
+  player: string;
+};
+
+/**
+ * La IA desarrolla la respuesta con su conocimiento de pádel. La metodología del entrenador y la
+ * base de PLAYNEX sirven de complemento y referencia: si hablan del tema, la respuesta las sigue
+ * (primero la del entrenador). No se inventan datos del jugador.
+ */
+export async function aiAnswer(question: string, ctx: AiContext): Promise<string | null> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return null;
-  const memory = context.map((c) => `## ${c.title}\n${c.body}`).join("\n\n");
+  const base = ctx.base.map((c) => `## ${c.title}\n${c.body}`).join("\n\n");
+  const coach = ctx.coach ? `Metodología del entrenador «${ctx.coach.name}»:\n${ctx.coach.text}` : "(no hay metodología de entrenador)";
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({
       model: process.env.VISION_AI_MODEL ?? "claude-haiku-5-5",
-      max_tokens: 700,
+      max_tokens: 900,
       system:
-        "Eres el asistente de PLAYNEX Vision (pádel). Responde en el idioma de la pregunta, de forma sencilla y práctica, " +
-        "usando SOLO la memoria de metodología y los datos del jugador que se te dan. Si no lo cubren, dilo y no inventes. " +
-        "No des consejos médicos.",
-      messages: [{ role: "user", content: `Memoria PLAYNEX:\n${memory}\n\nDatos del jugador:\n${playerData || "(sin datos)"}\n\nPregunta: ${question}` }],
+        "Eres el entrenador virtual de PLAYNEX Vision (pádel). Responde en el idioma de la pregunta, de forma sencilla, práctica y bien explicada. " +
+        "Desarrolla tú la respuesta con tu conocimiento de pádel. Usa como complemento y referencia la metodología que se te da: " +
+        "si hay metodología del entrenador y trata el tema, síguela y menciónala; si no, apóyate en la metodología base de PLAYNEX. " +
+        "Si lo que sabes contradice la metodología del entrenador, prevalece la del entrenador. " +
+        "No inventes datos del jugador: usa solo los que se te dan. No des consejos médicos.",
+      messages: [
+        {
+          role: "user",
+          content: `${coach}\n\nMetodología base PLAYNEX:\n${base || "(nada relacionado)"}\n\nDatos del jugador:\n${ctx.player || "(sin datos)"}\n\nPregunta: ${question}`,
+        },
+      ],
     }),
   }).catch(() => null);
   if (!res?.ok) return null;

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Pelota de pádel: ilustración propia de PLAYNEX (sin derechos de terceros) -->
+  <defs>
+    <radialGradient id="felt" cx="0.36" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#f4ff8a"/>
+      <stop offset="0.45" stop-color="#d7f23c"/>
+      <stop offset="0.85" stop-color="#8fae17"/>
+      <stop offset="1" stop-color="#4f6609"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3ef0b0" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#3ef0b0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shine" cx="0.32" cy="0.26" r="0.3">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="fuzz" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 0.6  0 0 0 0.12 0" result="g"/>
+      <feComposite in="g" in2="SourceGraphic" operator="in" result="gr"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gr"/></feMerge>
+    </filter>
+    <clipPath id="ball"><circle cx="1080" cy="470" r="360"/></clipPath>
+  </defs>
+  <circle cx="1080" cy="470" r="560" fill="url(#glow)"/>
+  <g filter="url(#fuzz)">
+    <circle cx="1080" cy="470" r="360" fill="url(#felt)"/>
+  </g>
+  <g clip-path="url(#ball)" fill="none" stroke-linecap="round">
+    <path d="M760 250 C 960 380, 960 560, 760 700" stroke="#ffffff" stroke-opacity="0.92" stroke-width="26"/>
+    <path d="M1400 240 C 1200 370, 1200 570, 1400 700" stroke="#ffffff" stroke-opacity="0.92" stroke-width="26"/>
+  </g>
+  <circle cx="1080" cy="470" r="360" fill="url(#shine)"/>
+  <circle cx="1080" cy="470" r="360" fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="6"/>
+  <!-- Estela de movimiento -->
+  <g stroke="#3ef0b0" stroke-linecap="round" fill="none" opacity="0.5">
+    <path d="M120 380 H 640" stroke-width="10"/>
+    <path d="M220 470 H 690" stroke-width="14"/>
+    <path d="M160 560 H 650" stroke-width="10"/>
+  </g>
+</svg>

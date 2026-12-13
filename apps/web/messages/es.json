@@ -16,7 +16,8 @@
     "play": "Jugar",
     "competitions": "Competición",
     "registerClub": "Registrar club",
-    "notifications": "Avisos"
+    "notifications": "Avisos",
+    "search": "Buscar"
   },
   "Footer": {
     "privacy": "Privacidad",
@@ -1699,7 +1700,8 @@
       },
       "chatHint": "Escribe tu pregunta y te respondo aquí mismo.",
       "welcome": "¡Hola! Pregúntame sobre técnica, tus golpes o tus análisis. Por ejemplo: «¿cómo hago una bandeja?».",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "methodologyRef": "Según la metodología"
     },
     "coaches": {
       "title": "Mi entrenador o club",
@@ -2006,6 +2008,34 @@
     "learn": "¿Qué quieres aprender hoy?",
     "plan": "Plan",
     "profile": "Mi perfil Vision",
-    "tutorials": "Tutoriales"
+    "tutorials": "Tutoriales",
+    "search": "Buscar"
+  },
+  "Search": {
+    "title": "Buscar",
+    "label": "Qué quieres buscar",
+    "placeholder": "Escribe una palabra: un club, un torneo, un jugador, un golpe…",
+    "hint": "Escribe al menos 2 letras y verás todo lo relacionado: apartados, clubes, torneos, jugadores, golpes y temas de técnica.",
+    "none": "No hay nada con «{q}». Prueba con otra palabra.",
+    "strokeDetail": "Golpe de la metodología · analizarlo",
+    "groups": {
+      "sections": "Apartados",
+      "clubs": "Clubes",
+      "tournaments": "Torneos",
+      "players": "Jugadores",
+      "strokes": "Golpes",
+      "knowledge": "Técnica y metodología"
+    },
+    "sections": {
+      "play": "Jugar",
+      "bookings": "Reservas",
+      "competitions": "Competición",
+      "rankings": "Ranking",
+      "americanos": "Americanos",
+      "vision": "PLAYNEX Vision",
+      "newAnalysis": "Nuevo análisis",
+      "registerClub": "Registrar club",
+      "account": "Mi cuenta"
+    }
   }
 }

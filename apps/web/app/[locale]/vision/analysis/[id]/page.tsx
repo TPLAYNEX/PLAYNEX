@@ -129,10 +129,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
             ← PLAYNEX Vision
           </Link>
           <h1 className="mt-auto pt-10 text-3xl font-black tracking-tight text-petrol sm:text-4xl">{video.title || t("title")}</h1>
-          <p className="mt-1 text-sm text-ink/80">
-            {t("meta", { frames: analysis.frames_with_player, total: analysis.frames_analyzed })} · {t(`views.${video.camera_view}` as "views.back")}
-          </p>
-          {photoUrl ? <p className="mt-1 text-xs text-muted">{t("heroFrame")}</p> : null}
         </div>
       </section>
 
@@ -197,6 +193,10 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
           ) : null}
         </Card>
       ) : null}
+
+      <div className="mt-4" data-testid="global-toggle-wrap">
+        <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
+      </div>
 
       {notices.length ? (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -305,9 +305,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
         </Card>
       ) : null}
 
-      <div className="mt-6">
-        <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
-      </div>
 
       <form action={deleteVideo} className="mt-6">
         <input type="hidden" name="id" value={video.id} />

@@ -49,8 +49,14 @@ export default async function HomePage({ params }: PageProps) {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-16 sm:px-6">
+      {/* Pelota de pádel de fondo en toda la pantalla (ilustración propia) */}
+      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- ilustración propia en SVG */}
+        <img src="/images/padel-ball.svg" alt="" className="h-full w-full object-cover opacity-45" />
+        <div className="absolute inset-0 bg-gradient-to-b from-paper/20 via-paper/55 to-paper/85" />
+      </div>
       {/* Portada */}
-      <section className="relative mt-6 overflow-hidden rounded-3xl border border-brand/20 bg-surface">
+      <section className="relative mt-6 overflow-hidden rounded-3xl border border-brand/25 bg-surface/60 backdrop-blur-sm">
         <CourtArt className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.22]" />
         <div className="relative grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.15fr_1fr] lg:p-14">
           <div className="flex flex-col gap-5">
@@ -58,7 +64,6 @@ export default async function HomePage({ params }: PageProps) {
               {t("badge")}
             </span>
             <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight text-petrol sm:text-6xl">{t("title")}</h1>
-            <p className="max-w-xl text-lg text-muted">{t("subtitle")}</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/signup" className={buttonClass.brand}>
                 {t("ctaPlayer")}
@@ -70,7 +75,6 @@ export default async function HomePage({ params }: PageProps) {
           </div>
           <div className="rounded-2xl border border-brand/20 bg-paper/70 p-4 backdrop-blur">
             <CourtDiagram />
-            <p className="mt-3 text-center text-xs text-muted">{t("courtCaption")}</p>
           </div>
         </div>
       </section>

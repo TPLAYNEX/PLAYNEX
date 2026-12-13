@@ -539,10 +539,51 @@ export async function askVision(question: string): Promise<LearnAnswer> {
     }
   }
   const out = hits.map((h) => ({ id: h.id, kind: h.kind, title: h.title, snippet: h.snippet, body: byId.get(h.id)?.text ?? "" }));
-  const ai = answered && (await aiEnabled(supabase))
-    ? await aiAnswer(q, out, mine.map((m) => `${m.stroke}: ${m.overall ?? "sin nota"} /10 (${m.date.slice(0, 10)})`).join("\n"))
+  // Con IA (si el propietario la activa): la IA desarrolla la respuesta y usa como complemento la
+  // metodología del entrenador y la base de PLAYNEX
+  const ai = (await aiEnabled(supabase))
+    ? await aiAnswer(q, {
+        coach: await coachMethodology(supabase, user.id),
+        base: out,
+        player: mine.map((m) => `${m.stroke}: ${m.overall ?? "sin nota"} /10 (${m.date.slice(0, 10)})`).join("\n"),
+      })
     : null;
-  return { question: q, mine, answered, ai, hits: out };
+  return { question: q, mine, answered: answered || Boolean(ai), ai, hits: out };
+}
+
+/**
+ * Metodología de entrenador para la IA: la propia si quien pregunta es entrenador con golpes
+ * personalizados; si no, la de su entrenador (vínculo activo). Texto con objetivo y pasos por golpe.
+ */
+async function coachMethodology(
+  supabase: Awaited<ReturnType<typeof getUser>>["supabase"],
+  userId: string,
+): Promise<{ name: string; text: string } | null> {
+  const { data: links } = await supabase.rpc("vision_my_coaching");
+  const rows = (links ?? []) as { player_id: string; coach_id: string; coach_name: string; status: string; methodology_name?: string | null }[];
+  const own = await supabase.from("vision_coach_stroke_guides").select("stroke, steps, objective").eq("coach_id", userId);
+  let guides = (own.data ?? []) as { stroke: string; steps: { title: string; detail?: string }[]; objective?: string | null }[];
+  let name = "";
+  if (guides.length) {
+    const { data: m } = await supabase.from("vision_coach_methodologies").select("name").eq("coach_id", userId).maybeSingle();
+    name = (m?.name as string | undefined) ?? "propia";
+  } else {
+    const link = rows.find((l) => l.player_id === userId && l.status === "active");
+    if (!link) return null;
+    const { data } = await supabase.from("vision_coach_stroke_guides").select("stroke, steps, objective").eq("coach_id", link.coach_id);
+    guides = (data ?? []) as typeof guides;
+    name = link.methodology_name || link.coach_name;
+  }
+  if (!guides.length) return null;
+  const text = guides
+    .slice(0, 40)
+    .map((g) => {
+      const steps = (g.steps ?? []).map((st, i) => `${i + 1}. ${st.title}${st.detail ? `: ${st.detail}` : ""}`).join("\n");
+      return `### ${g.stroke}${g.objective ? `\nObjetivo: ${g.objective}` : ""}\n${steps}`;
+    })
+    .join("\n\n")
+    .slice(0, 12000);
+  return { name, text };
 }
 
 // Memoria (equipo técnico) ----------------------------------------------------------------------

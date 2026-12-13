@@ -16,7 +16,8 @@
     "play": "Play",
     "competitions": "Competitions",
     "registerClub": "Register club",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "search": "Search"
   },
   "Footer": {
     "privacy": "Privacy",
@@ -1699,7 +1700,8 @@
       },
       "chatHint": "Type your question and I'll answer right here.",
       "welcome": "Hi! Ask me about technique, your strokes or your analyses. For example: “how do I hit a bandeja?”.",
-      "close": "Close"
+      "close": "Close",
+      "methodologyRef": "From the methodology"
     },
     "coaches": {
       "title": "My coach or club",
@@ -2006,6 +2008,34 @@
     "learn": "What do you want to learn today?",
     "plan": "Plan",
     "profile": "My Vision profile",
-    "tutorials": "Tutorials"
+    "tutorials": "Tutorials",
+    "search": "Search"
+  },
+  "Search": {
+    "title": "Search",
+    "label": "What do you want to find",
+    "placeholder": "Type a word: a club, a tournament, a player, a stroke…",
+    "hint": "Type at least 2 letters to see everything related: sections, clubs, tournaments, players, strokes and technique topics.",
+    "none": "Nothing found for “{q}”. Try another word.",
+    "strokeDetail": "Methodology stroke · analyse it",
+    "groups": {
+      "sections": "Sections",
+      "clubs": "Clubs",
+      "tournaments": "Tournaments",
+      "players": "Players",
+      "strokes": "Strokes",
+      "knowledge": "Technique and methodology"
+    },
+    "sections": {
+      "play": "Play",
+      "bookings": "Bookings",
+      "competitions": "Competitions",
+      "rankings": "Rankings",
+      "americanos": "Americanos",
+      "vision": "PLAYNEX Vision",
+      "newAnalysis": "New analysis",
+      "registerClub": "Register club",
+      "account": "My account"
+    }
   }
 }
