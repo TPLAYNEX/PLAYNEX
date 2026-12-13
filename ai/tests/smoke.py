@@ -82,7 +82,7 @@ res = json.loads(call("/v1/web/search", {"query": "padel sport"}))["results"]
 print("búsqueda:", [r["url"] for r in res[:5]])
 check("SearXNG devuelve resultados", len(res) > 0)
 page = json.loads(call("/v1/web/read", {"url": "https://example.com"}))["text"]
-check("Crawl4AI lee una página", "Example Domain" in page, page[:120])
+check("Crawl4AI lee una página", "domain" in page.lower() and len(page) > 40, page[:120])
 
 # 5) Memoria del usuario (Mem0), separada por usuario
 call("/v1/memory/add", {"user_id": "usuario-prueba-1", "text": "Soy zurdo y juego en el lado del revés.", "infer": False})

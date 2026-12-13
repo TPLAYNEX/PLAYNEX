@@ -1,7 +1,6 @@
 """Acceso a la memoria base (Supabase + pgvector)."""
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from psycopg.rows import dict_row
@@ -52,8 +51,8 @@ async def setting(key: str, default: Any) -> Any:
     rows = await fetch("select value from public.ai_settings where key = %s", key)
     if not rows:
         return default
-    val = rows[0]["value"]
-    return json.loads(val) if isinstance(val, str) else val
+    # psycopg ya convierte jsonb en valores de Python (texto, lista, número…)
+    return rows[0]["value"]
 
 
 async def match_knowledge(embedding: list[float], k: int = 6) -> list[dict]:
