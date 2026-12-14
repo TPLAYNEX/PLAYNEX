@@ -1,0 +1,68 @@
+name: Crear el servidor gratuito en Oracle
+
+# Intenta crear el servidor gratuito «playnex-ia» (Ampere, Ubuntu 24.04, 100 GB) en Oracle Cloud
+# hasta que Oracle tenga hueco. Se repite solo cada pocas horas; cuando lo consigue:
+#   1) abre un aviso (issue) en GitHub con la IP, que llega por correo,
+#   2) lanza la instalación de la IA si ya existe el secreto AI_GATEWAY_TOKEN.
+# Secretos necesarios (GitHub → Settings → Secrets → Actions):
+#   OCI_CONFIG  texto del «Configuration file preview» de la API key de Oracle
+#   OCI_KEY     contenido del archivo de clave privada de esa API key
+on:
+  schedule:
+    - cron: "7 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+concurrency:
+  group: oracle-servidor
+  cancel-in-progress: false
+
+jobs:
+  crear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
+      OCI_KEY: ${{ secrets.OCI_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Comprobar secretos
+        id: s
+        run: |
+          if [ -z "$OCI_CONFIG" ] || [ -z "$OCI_KEY" ]; then
+            echo "::notice::Faltan los secretos OCI_CONFIG y/o OCI_KEY; no se intenta nada."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Conectar con Oracle
+        if: steps.s.outputs.ok == 'true'
+        run: bash ai/oracle/setup.sh
+      - name: Crear red y servidor (reintentando)
+        if: steps.s.outputs.ok == 'true'
+        id: c
+        run: bash ai/oracle/crear.sh
+      - name: Avisar e instalar la IA
+        if: steps.c.outputs.created == 'true'
+        run: |
+          ip="${{ steps.c.outputs.ip }}"
+          url="https://$(echo "$ip" | tr . -).sslip.io"
+          echo "::notice::Servidor creado. IP $ip · dirección de la IA $url"
+          {
+            echo "## Servidor de Oracle creado"
+            echo "- IP pública: \`$ip\`"
+            echo "- Dirección de la IA (cuando esté instalada): $url"
+            echo "- Tamaño: \`${{ steps.c.outputs.shape }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          gh issue create --title "Servidor de IA creado en Oracle ($ip)" --body "$(cat "$GITHUB_STEP_SUMMARY")" || true
+          if [ -n "${{ secrets.AI_GATEWAY_TOKEN }}" ]; then
+            gh workflow run ia-servidor.yml -f chat_model=qwen3:1.7b
+            echo "Instalación de la IA lanzada."
+          else
+            echo "::warning::Falta el secreto AI_GATEWAY_TOKEN; la IA se instalará cuando exista."
+          fi

@@ -2,9 +2,9 @@ name: Instalar o actualizar el servidor de IA
 
 # Instala (la primera vez) o actualiza el servidor de IA en una máquina Linux propia o gratuita,
 # por SSH. Necesita en GitHub → Settings → Secrets → Actions:
-#   AI_SERVER_HOST      IP o nombre del servidor
-#   AI_SERVER_USER      usuario SSH (p. ej. ubuntu)
-#   AI_SERVER_SSH_KEY   clave privada SSH para entrar
+#   AI_SERVER_HOST      IP o nombre del servidor (opcional con Oracle: se busca sola con OCI_CONFIG/OCI_KEY)
+#   AI_SERVER_USER      usuario SSH (opcional, por defecto ubuntu)
+#   AI_SERVER_SSH_KEY   clave privada SSH (opcional con Oracle: se usa OCI_KEY)
 #   AI_GATEWAY_TOKEN    secreto compartido con la web (openssl rand -hex 32)
 #   AI_DOMAIN           (opcional) dominio con HTTPS; si no, se usa uno gratuito de sslip.io con la IP
 # Los demás valores (base de datos, claves de Supabase) se obtienen solos con SUPABASE_ACCESS_TOKEN.
@@ -13,9 +13,13 @@ on:
     inputs:
       chat_model:
         description: Modelo de Qwen
-        default: qwen3:4b
+        default: qwen3:1.7b
         type: choice
         options: [qwen3:1.7b, qwen3:4b, qwen3:8b, qwen3:14b]
+
+permissions:
+  contents: read
+  actions: write
 
 jobs:
   install:
@@ -23,12 +27,24 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      HOST: ${{ secrets.AI_SERVER_HOST }}
-      USER_SSH: ${{ secrets.AI_SERVER_USER }}
+      HOST_SECRET: ${{ secrets.AI_SERVER_HOST }}
+      USER_SSH: ${{ secrets.AI_SERVER_USER || 'ubuntu' }}
+      SSH_KEY: ${{ secrets.AI_SERVER_SSH_KEY || secrets.OCI_KEY }}
+      OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
+      OCI_KEY: ${{ secrets.OCI_KEY }}
     steps:
       - uses: actions/checkout@v5
+      - name: Buscar el servidor
+        run: |
+          if [ -n "$HOST_SECRET" ]; then echo "HOST=$HOST_SECRET" >> "$GITHUB_ENV"; exit 0; fi
+          [ -n "$OCI_CONFIG" ] || { echo "::error::Falta AI_SERVER_HOST (o OCI_CONFIG/OCI_KEY para buscarlo en Oracle)"; exit 1; }
+          bash ai/oracle/setup.sh
+          ip=$(bash ai/oracle/ip.sh)
+          [ -n "$ip" ] || { echo "::error::Todavía no existe el servidor playnex-ia en Oracle"; exit 1; }
+          echo "HOST=$ip" >> "$GITHUB_ENV"
       - name: Comprobar secretos
         run: |
+          [ -n "$SSH_KEY" ] || { echo "::error::Falta la clave SSH (AI_SERVER_SSH_KEY u OCI_KEY)"; exit 1; }
           for v in HOST USER_SSH; do [ -n "${!v}" ] || { echo "::error::Falta el secreto del servidor ($v)"; exit 1; }; done
           [ -n "${{ secrets.AI_GATEWAY_TOKEN }}" ] || { echo "::error::Falta AI_GATEWAY_TOKEN"; exit 1; }
       - name: Datos de Supabase (sin pegarlos a mano)
@@ -65,8 +81,9 @@ jobs:
           rm supabase.env
       - name: Copiar e instalar por SSH
         run: |
-          mkdir -p ~/.ssh && echo "${{ secrets.AI_SERVER_SSH_KEY }}" > ~/.ssh/id && chmod 600 ~/.ssh/id
-          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          mkdir -p ~/.ssh && printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed -n '/-----BEGIN/,/-----END/p' > ~/.ssh/id && chmod 600 ~/.ssh/id
+          # Un servidor recién creado tarda un poco en aceptar SSH
+          for i in $(seq 1 30); do ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null && break; sleep 10; done
           rsync -az --delete --exclude .env -e "ssh -i ~/.ssh/id" ai/ "$USER_SSH@$HOST:~/playnex-ai/"
           ssh -i ~/.ssh/id "$USER_SSH@$HOST" 'bash -s' < ai/install.sh
       - name: Comprobar
@@ -76,3 +93,7 @@ jobs:
         run: |
           domain="${{ secrets.AI_DOMAIN }}"; [ -n "$domain" ] || domain="$(echo "$HOST" | tr . -).sslip.io"
           echo "::notice::Dirección del servidor de IA para la web: https://$domain"
+      - name: Volver a publicar la web para conectarla con la IA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml || echo "::warning::Lanza «Publicar» a mano para conectar la web"
