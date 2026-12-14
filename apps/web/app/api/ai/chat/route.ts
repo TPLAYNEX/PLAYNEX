@@ -1,14 +1,21 @@
+import { MIN_ANSWER_SCORE, searchKnowledge } from "@playnex/core";
 import { aiGateway, type AiSource } from "@/lib/ai-gateway";
+import { claudeChatStream, claudeConfig } from "@/lib/ai-claude";
 import { getUser } from "@/lib/auth";
-import { playerContext } from "@/lib/vision";
+import { coachMethodology, knowledgeDocs, playerContext } from "@/lib/vision";
+
+/** Preguntas al día por usuario cuando responde Claude (servicio de pago). AI_DAILY_LIMIT lo cambia. */
+const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 40;
 
 /**
- * Chat con la IA propia: guarda la conversación (solo la ve su dueño), añade los datos del
- * jugador (perfil y análisis de Vision) y reenvía la respuesta de Qwen según se genera.
+ * Chat con la IA: guarda la conversación (solo la ve su dueño), añade los datos del jugador
+ * (perfil y análisis de Vision) y reenvía la respuesta según se genera. Responde el servidor
+ * propio (Qwen) o Claude (API de Anthropic) según lo que esté configurado.
  */
 export async function POST(request: Request) {
   const gw = aiGateway();
-  if (!gw) return Response.json({ error: "ai_offline" }, { status: 503 });
+  const useClaude = Boolean(claudeConfig()) && process.env.AI_PROVIDER !== "own";
+  if (!gw && !useClaude) return Response.json({ error: "ai_offline" }, { status: 503 });
   const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
 
@@ -16,6 +23,17 @@ export async function POST(request: Request) {
   const message = typeof body.message === "string" ? body.message.trim().slice(0, 4000) : "";
   if (message.length < 2) return Response.json({ error: "vision_question_short" }, { status: 400 });
   const web = body.web === "on" || body.web === "off" ? body.web : "auto";
+
+  if (useClaude) {
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await supabase
+      .from("ai_messages")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("role", "user")
+      .gte("created_at", since);
+    if ((count ?? 0) >= DAILY_LIMIT) return Response.json({ error: "vision_rate_limited" }, { status: 429 });
+  }
 
   // Conversación (nueva o la que ya estaba abierta)
   let conversationId = typeof body.conversationId === "string" && /^[0-9a-f-]{36}$/i.test(body.conversationId) ? body.conversationId : null;
@@ -59,16 +77,43 @@ export async function POST(request: Request) {
     /* sin contexto: la IA responde igualmente */
   }
 
-  const upstream = await fetch(`${gw.url}/v1/chat`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${gw.token}`, "content-type": "application/json" },
-    body: JSON.stringify({ user_id: user.id, message, history, player_context: context.join("\n"), web }),
-  }).catch(() => null);
-  if (!upstream?.ok || !upstream.body) return Response.json({ error: "ai_offline" }, { status: 503 });
+  let upstreamBody: ReadableStream<Uint8Array> | null = null;
+  if (useClaude) {
+    // Memoria base: metodología de PLAYNEX y conocimientos aprobados desde el panel de admin
+    const knowledge: Parameters<typeof claudeChatStream>[0]["knowledge"] = [];
+    let instructions = "";
+    try {
+      const docs = await knowledgeDocs(supabase);
+      const byId = new Map(docs.map((d) => [d.id, d]));
+      for (const h of searchKnowledge(message, docs, 3).filter((x) => x.score >= MIN_ANSWER_SCORE)) {
+        knowledge.push({ title: h.title, body: (byId.get(h.id)?.text ?? h.snippet).slice(0, 4000), kind: "playnex", ref: h.id, url: null });
+      }
+      const { data } = await supabase.rpc("ai_chat_context", { p_q: message });
+      const ctx = (data ?? {}) as { instructions?: string; knowledge?: { title: string; body: string; source: string; origin_url: string | null }[] };
+      instructions = ctx.instructions ?? "";
+      for (const k of ctx.knowledge ?? []) {
+        knowledge.push({ title: k.title, body: k.body, kind: k.source === "external" ? "approved_external" : "own", ref: k.title, url: k.origin_url });
+      }
+    } catch {
+      /* sin memoria: responde igualmente */
+    }
+    const coach = await coachMethodology(supabase, user.id).catch(() => null);
+    upstreamBody = await claudeChatStream({ message, history, instructions, knowledge, coach, player: context.join("\n"), web });
+  }
+  // Servidor propio: si es el elegido, o como respaldo si Claude no responde
+  if (!upstreamBody && gw) {
+    const upstream = await fetch(`${gw.url}/v1/chat`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${gw.token}`, "content-type": "application/json" },
+      body: JSON.stringify({ user_id: user.id, message, history, player_context: context.join("\n"), web }),
+    }).catch(() => null);
+    upstreamBody = upstream?.ok ? upstream.body : null;
+  }
+  if (!upstreamBody) return Response.json({ error: "ai_offline" }, { status: 503 });
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
-  const reader = upstream.body.getReader();
+  const reader = upstreamBody.getReader();
   let answer = "";
   let sources: AiSource[] = [];
   let buffer = "";

@@ -139,3 +139,38 @@ export async function playerMethodology(supabase: DB, playerId: string): Promise
     }),
   );
 }
+
+/**
+ * Metodología de entrenador para la IA: la propia si quien pregunta es entrenador con golpes
+ * personalizados; si no, la de su entrenador (vínculo activo). Texto con objetivo y pasos por golpe.
+ */
+export async function coachMethodology(
+  supabase: DB,
+  userId: string,
+): Promise<{ name: string; text: string } | null> {
+  const { data: links } = await supabase.rpc("vision_my_coaching");
+  const rows = (links ?? []) as { player_id: string; coach_id: string; coach_name: string; status: string; methodology_name?: string | null }[];
+  const own = await supabase.from("vision_coach_stroke_guides").select("stroke, steps, objective").eq("coach_id", userId);
+  let guides = (own.data ?? []) as { stroke: string; steps: { title: string; detail?: string }[]; objective?: string | null }[];
+  let name = "";
+  if (guides.length) {
+    const { data: m } = await supabase.from("vision_coach_methodologies").select("name").eq("coach_id", userId).maybeSingle();
+    name = (m?.name as string | undefined) ?? "propia";
+  } else {
+    const link = rows.find((l) => l.player_id === userId && l.status === "active");
+    if (!link) return null;
+    const { data } = await supabase.from("vision_coach_stroke_guides").select("stroke, steps, objective").eq("coach_id", link.coach_id);
+    guides = (data ?? []) as typeof guides;
+    name = link.methodology_name || link.coach_name;
+  }
+  if (!guides.length) return null;
+  const text = guides
+    .slice(0, 40)
+    .map((g) => {
+      const steps = (g.steps ?? []).map((st, i) => `${i + 1}. ${st.title}${st.detail ? `: ${st.detail}` : ""}`).join("\n");
+      return `### ${g.stroke}${g.objective ? `\nObjetivo: ${g.objective}` : ""}\n${steps}`;
+    })
+    .join("\n\n")
+    .slice(0, 12000);
+  return { name, text };
+}

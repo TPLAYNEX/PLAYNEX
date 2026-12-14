@@ -59,7 +59,7 @@ export function LearnChat({
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const patch = (fn: (a: LearnAnswer) => LearnAnswer) => setAnswers((list) => list.map((a) => (a.id === id ? fn(a) : a)));
     if (!res.ok) {
-      setAnswers((a) => [...a, { id, question: text, hits: [], mine: [], answered: false, error: res.status === 401 ? "notLoggedIn" : "generic" }]);
+      setAnswers((a) => [...a, { id, question: text, hits: [], mine: [], answered: false, error: res.status === 401 ? "notLoggedIn" : res.status === 429 ? "vision_rate_limited" : "generic" }]);
       return true;
     }
     setAnswers((a) => [...a, { id, question: text, hits: [], mine: [], answered: true, ai: "", sources: [], streaming: true }]);
