@@ -31,7 +31,6 @@ export function LearnChat({
   const [pending, start] = useTransition();
   const [asking, setAsking] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [webOn, setWebOn] = useState(false);
   // Al cerrar la conversación (lista vacía) se empieza una nueva
   useEffect(() => {
     if (!answers.length) setConversationId(null);
@@ -53,7 +52,7 @@ export function LearnChat({
     const res = await fetch("/api/ai/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: text, conversationId, web: webOn ? "on" : "auto" }),
+      body: JSON.stringify({ message: text, conversationId, web: "auto" }),
     }).catch(() => null);
     if (!res || res.status === 503 || !res.body) return false;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -124,7 +123,6 @@ export function LearnChat({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-bold">{t("title")}</h2>
-          <p className="text-xs text-muted">{t("chatHint")}</p>
         </div>
         {headerActions}
       </header>
@@ -216,12 +214,8 @@ export function LearnChat({
         <div ref={endRef} />
       </div>
 
-      <label className="flex items-center gap-2 border-t border-ink/10 px-4 pt-2 text-xs text-muted">
-        <input type="checkbox" checked={webOn} onChange={(e) => setWebOn(e.target.checked)} className="accent-petrol" />
-        {t("webToggle")}
-      </label>
       <form
-        className="flex items-end gap-2 p-3"
+        className="flex items-end gap-2 border-t border-ink/10 p-3"
         onSubmit={(e) => {
           e.preventDefault();
           ask(question);

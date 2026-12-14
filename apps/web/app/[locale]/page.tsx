@@ -35,7 +35,6 @@ export default async function HomePage({ params }: PageProps) {
     stats = {};
   }
 
-  const strokes = stats.strokes && stats.strokes > 0 ? stats.strokes : FAMILIES.reduce((s, f) => s + f.count, 0);
   const maxFamily = Math.max(...FAMILIES.map((f) => f.count));
 
   const features: { key: string; href: string; icon: ReactNode }[] = [
@@ -111,13 +110,9 @@ export default async function HomePage({ params }: PageProps) {
       </section>
 
       {/* PLAYNEX Vision: metodología base */}
-      <section aria-labelledby="vision-title" className="grid gap-6 rounded-3xl border border-brand/20 bg-surface p-6 sm:p-10 lg:grid-cols-2">
+      <section aria-label="PLAYNEX Vision" className="grid gap-6 rounded-3xl border border-brand/20 bg-surface p-6 sm:p-10 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <span className="text-sm font-bold uppercase tracking-wider text-petrol">PLAYNEX Vision</span>
-          <h2 id="vision-title" className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-            {t("visionTitle")}
-          </h2>
-          <p className="text-muted">{t("visionText", { strokes })}</p>
           <ol className="mt-2 flex flex-col gap-3">
             {(["1", "2", "3"] as const).map((n) => (
               <li key={n} className="flex gap-3">
@@ -134,9 +129,7 @@ export default async function HomePage({ params }: PageProps) {
           </Link>
         </div>
         <div className="rounded-2xl bg-paper p-5 ring-1 ring-brand/15">
-          <p className="text-sm font-bold">{t("familiesTitle")}</p>
-          <p className="text-xs text-muted">{t("familiesHint")}</p>
-          <ul className="mt-4 flex flex-col gap-3" data-testid="home-families">
+          <ul className="flex flex-col gap-3" data-testid="home-families">
             {FAMILIES.map((f) => (
               <li key={f.key}>
                 <div className="flex items-baseline justify-between text-sm">
