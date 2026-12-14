@@ -1868,11 +1868,15 @@
     },
     "aiReview": {
       "title": "AI analysis",
-      "hint": "The AI looks at the impact photo and your stroke's measured data and explains how to improve it following our methodology.",
+      "hint": "A short summary of the whole analysis: your score, the best part, the main thing to fix and the key drill.",
       "button": "Analyse my stroke with AI",
       "loading": "The AI is looking at your stroke…",
       "error": "The AI couldn't answer right now. Try again in a while.",
-      "disclaimer": "AI-generated comment based on the measured data and the impact photo. It can be wrong: your coach has the final say."
+      "disclaimer": "AI-generated comment based on the measured data and the impact photo. It can be wrong: your coach has the final say.",
+      "complementTitle": "The AI completes your analysis",
+      "complementHint": "What the numbers don't say: what the impact photo shows, why it happens and drills to fix it, following our methodology.",
+      "summaryLoading": "The AI is summarising your analysis…",
+      "retry": "Try again"
     }
   },
   "Competitions": {

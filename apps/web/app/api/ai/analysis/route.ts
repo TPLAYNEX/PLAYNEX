@@ -4,21 +4,29 @@ import { getUser } from "@/lib/auth";
 import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } from "@/lib/vision";
 
 /**
- * La IA (Claude) comenta un análisis de Vision: recibe la foto del impacto y los datos REALES
- * medidos (notas, posiciones, puntos fuertes y a mejorar) y explica qué hacer para mejorar,
- * según la metodología del entrenador o la nuestra. Se guarda para no pedirlo (ni pagarlo) dos veces.
+ * La IA (Claude) y un análisis de Vision. Recibe la foto del impacto y los datos REALES medidos
+ * (notas, posiciones, puntos fuertes y a mejorar), según la metodología del entrenador o la nuestra.
+ *   mode "complement" → se pide solo al abrir el informe: completa el análisis y da ejercicios.
+ *   mode "summary"    → botón «Análisis con IA»: resume el análisis realizado.
+ * Cada texto se guarda para no pedirlo (ni pagarlo) dos veces; si ya existe, se devuelve el guardado.
  */
+const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+const streamHeaders = { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", "x-accel-buffering": "no" };
+
 export async function POST(request: Request) {
   if (!claudeConfig()) return Response.json({ error: "ai_offline" }, { status: 503 });
   const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
-  const body = (await request.json().catch(() => ({}))) as { analysisId?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { analysisId?: unknown; mode?: unknown };
   const id = typeof body.analysisId === "string" && /^[0-9a-f-]{36}$/i.test(body.analysisId) ? body.analysisId : null;
   if (!id) return Response.json({ error: "generic" }, { status: 400 });
+  const mode = body.mode === "summary" ? "summary" : "complement";
 
-  // Ya hecho: no se vuelve a pedir
-  const { data: saved } = await supabase.from("ai_analysis_reviews").select("content").eq("analysis_id", id).maybeSingle();
-  if (saved) return Response.json({ error: "exists" }, { status: 409 });
+  // Ya hecho: se devuelve el guardado sin volver a pedirlo
+  const { data: savedRows } = await supabase.from("ai_analysis_reviews").select("kind, content").eq("analysis_id", id);
+  const savedOf = (k: string) => ((savedRows ?? []) as { kind: string; content: string }[]).find((r) => r.kind === k)?.content ?? null;
+  const saved = savedOf(mode);
+  if (saved) return new Response(sse("token", saved) + sse("done", { saved: true }), { headers: streamHeaders });
 
   // Solo se ve lo que los permisos dejan ver (el dueño y su entrenador)
   const { data: analysis } = await supabase
@@ -81,18 +89,25 @@ export async function POST(request: Request) {
       content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } });
     }
   }
+  const complement = savedOf("complement");
   content.push({
     type: "text",
     text:
       `${content.length ? "La imagen es el fotograma del momento del impacto. " : "No hay foto del impacto. "}` +
       `Datos medidos por el análisis de vídeo:\n${lines.join("\n")}\n\n` +
-      "Explícame mi golpe y cómo mejorarlo.",
+      (mode === "summary"
+        ? `${complement ? `Complemento de la IA ya mostrado en el informe:\n${complement}\n\n` : ""}Resúmeme el análisis de mi golpe.`
+        : "Completa el análisis de mi golpe."),
   });
 
+  const task =
+    mode === "summary"
+      ? "Tarea: RESUMIR el análisis ya hecho en 5-7 viñetas muy breves: la nota y qué significa, lo mejor del golpe, lo principal a corregir (1-2 cosas), el ejercicio clave y el siguiente objetivo. Nada nuevo que no esté en los datos o en el complemento."
+      : "Tarea: COMPLETAR el análisis medido (el jugador ya ve las notas y las listas; no las repitas tal cual). Aporta lo que los números no dicen: 1) Lo que se ve en la foto del impacto. 2) Por qué pasa lo principal a corregir (máximo 3) y cómo corregirlo según los pasos del golpe. 3) Ejercicios concretos (2-4, con series o tiempo orientativos). 4) Un consejo para el próximo vídeo si la grabación limita el análisis.";
   const system = [
-    "Eres el entrenador virtual de PLAYNEX Vision (pádel). Comentas el análisis de un golpe para el jugador, en español, cercano, claro y práctico.",
+    "Eres el entrenador virtual de PLAYNEX Vision (pádel). Hablas al jugador sobre el análisis de su golpe, en español, cercano, claro y práctico.",
     "Usa SOLO los datos medidos que se te dan y lo que se ve en la foto. No inventes medidas, ángulos ni notas. Si algo no se pudo medir, no lo valores. Si la foto no deja ver algo con claridad, dilo.",
-    "Estructura: 1) Resumen en 2-3 frases. 2) Lo que haces bien. 3) Lo más importante a corregir (máximo 3), explicado según los pasos del golpe. 4) Ejercicios concretos para practicarlo (2-4, con series o tiempo orientativos). 5) Un consejo para el próximo vídeo si la grabación limita el análisis.",
+    task,
     "Prioridad: la metodología del entrenador (si la hay) y después nuestra metodología; tu conocimiento solo como complemento.",
     NAMING,
     "No des diagnósticos médicos. Usa listas cortas y negritas solo en lo importante.",
@@ -106,14 +121,12 @@ export async function POST(request: Request) {
     system,
     messages: [{ role: "user", content }],
     webSearch: false,
-    maxTokens: 1600,
+    maxTokens: mode === "summary" ? 600 : 1600,
     status: "thinking",
     onDone: async (text) => {
-      await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, content: text.slice(0, 20000), model });
+      await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, kind: mode, content: text.slice(0, 20000), model });
     },
   });
   if (!stream) return Response.json({ error: "ai_offline" }, { status: 503 });
-  return new Response(stream, {
-    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", "x-accel-buffering": "no" },
-  });
+  return new Response(stream, { headers: streamHeaders });
 }
