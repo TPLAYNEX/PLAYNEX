@@ -30,23 +30,25 @@ export async function SiteHeader() {
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático del logo */}
           <img src="/brand/playnex-logo-negativo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
         </Link>
-        {/* Menú: Jugar (desplegable), Buscar, Vision, Registrar club y Mi cuenta */}
+        {/* Menú: Jugar (desplegable), Buscar, Vision, Registrar club y Mi cuenta. En el móvil, casi todo pasa a la barra inferior */}
         <nav className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm sm:gap-4">
-          <PlayMenu showRanking={!clubMember} />
+          <div className="hidden md:block">
+            <PlayMenu showRanking={!clubMember} />
+          </div>
           <Link href="/search" className="inline-flex shrink-0 items-center gap-1 font-semibold hover:text-petrol" data-testid="search-link">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" />
             </svg>
-            {t("search")}
+            <span className="hidden md:inline">{t("search")}</span>
           </Link>
           {user ? (
-            <Link href="/vision" className="shrink-0 font-semibold text-brand-dark hover:text-petrol">
+            <Link href="/vision" className="hidden shrink-0 font-semibold text-brand-dark hover:text-petrol md:inline">
               {t("vision")}
             </Link>
           ) : null}
           {!clubMember ? (
-            <Link href="/clubs/new" className="shrink-0 rounded-full bg-mist px-3 py-1.5 font-bold text-brand-dark ring-1 ring-brand/40 hover:bg-brand/20" data-testid="register-club-link">
+            <Link href="/clubs/new" className="hidden shrink-0 rounded-full md:inline bg-mist px-3 py-1.5 font-bold text-brand-dark ring-1 ring-brand/40 hover:bg-brand/20" data-testid="register-club-link">
               {t("registerClub")}
             </Link>
           ) : null}

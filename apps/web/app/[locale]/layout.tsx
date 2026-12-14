@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteHeader } from "@/components/site-header";
 import { LearnPopup } from "@/components/vision/learn-popup";
+import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { getUser } from "@/lib/auth";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -58,7 +59,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
 
   return (
     <html lang={locale} className={`${inter.variable} ${manrope.variable}`}>
-      <body className="flex min-h-dvh flex-col">
+      <body className="flex min-h-dvh flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <NextIntlClientProvider>
           <SiteHeader />
           <Breadcrumbs />
@@ -78,6 +79,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
               </div>
             </div>
           </footer>
+          <MobileTabBar loggedIn={loggedIn} />
         </NextIntlClientProvider>
       </body>
     </html>

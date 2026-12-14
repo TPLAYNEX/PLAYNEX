@@ -19,6 +19,15 @@
     "notifications": "Avisos",
     "search": "Buscar"
   },
+  "MobileNav": {
+    "label": "Menú",
+    "home": "Inicio",
+    "play": "Jugar",
+    "analyze": "Analizar",
+    "vision": "Vision",
+    "account": "Cuenta",
+    "login": "Entrar"
+  },
   "Footer": {
     "privacy": "Privacidad",
     "terms": "Condiciones de uso",

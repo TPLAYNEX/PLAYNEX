@@ -109,7 +109,7 @@ export function LearnPopup() {
   );
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3">
+    <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-3 md:bottom-4">
       {showChat ? (
         // El chat sigue montado al minimizar: así no se pierde lo escrito
         <div className={open ? "w-[min(26rem,calc(100vw-2rem))] shadow-2xl" : "hidden"} role="dialog" aria-label={t("title")} data-testid="learn-popup">
@@ -162,7 +162,7 @@ export function LearnPopup() {
       ) : null}
 
       {showNew && !open ? (
-        <Link href="/vision/new" className={`${fab} border border-brand/40 bg-surface text-ink`} data-testid="new-analysis-fab">
+        <Link href="/vision/new" className={`${fab} hidden border border-brand/40 bg-surface text-ink md:flex`} data-testid="new-analysis-fab">
           <svg viewBox="0 0 24 24" className="h-5 w-5 text-petrol" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 10l5-3v10l-5-3M4 7h11v10H4z" />
           </svg>

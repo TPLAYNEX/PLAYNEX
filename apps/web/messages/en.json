@@ -19,6 +19,15 @@
     "notifications": "Notifications",
     "search": "Search"
   },
+  "MobileNav": {
+    "label": "Menu",
+    "home": "Home",
+    "play": "Play",
+    "analyze": "Analyse",
+    "vision": "Vision",
+    "account": "Account",
+    "login": "Log in"
+  },
   "Footer": {
     "privacy": "Privacy",
     "terms": "Terms of use",
