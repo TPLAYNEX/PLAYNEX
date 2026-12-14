@@ -22,7 +22,7 @@ export async function aiEnabled(supabase: DB): Promise<boolean> {
 export type AiContext = {
   /** Metodología del entrenador (la suya si quien pregunta es entrenador, o la de su entrenador). */
   coach: { name: string; text: string } | null;
-  /** Metodología base de PLAYNEX y memoria relacionada con la pregunta. */
+  /** Nuestra metodología (memoria base) relacionada con la pregunta. */
   base: { title: string; body: string }[];
   /** Datos del jugador (notas de sus análisis). */
   player: string;
@@ -47,13 +47,13 @@ export async function aiAnswer(question: string, ctx: AiContext): Promise<string
       system:
         "Eres el entrenador virtual de PLAYNEX Vision (pádel). Responde en el idioma de la pregunta, de forma sencilla, práctica y bien explicada. " +
         "Desarrolla tú la respuesta con tu conocimiento de pádel. Usa como complemento y referencia la metodología que se te da: " +
-        "si hay metodología del entrenador y trata el tema, síguela y menciónala; si no, apóyate en la metodología base de PLAYNEX. " +
+        "si hay metodología del entrenador y trata el tema, síguela y menciónala; si no, apóyate en nuestra metodología (la memoria base). Llámala siempre «nuestra metodología», nunca «metodología PLAYNEX». " +
         "Si lo que sabes contradice la metodología del entrenador, prevalece la del entrenador. " +
         "No inventes datos del jugador: usa solo los que se te dan. No des consejos médicos.",
       messages: [
         {
           role: "user",
-          content: `${coach}\n\nMetodología base PLAYNEX:\n${base || "(nada relacionado)"}\n\nDatos del jugador:\n${ctx.player || "(sin datos)"}\n\nPregunta: ${question}`,
+          content: `${coach}\n\nNuestra metodología (memoria base):\n${base || "(nada relacionado)"}\n\nDatos del jugador:\n${ctx.player || "(sin datos)"}\n\nPregunta: ${question}`,
         },
       ],
     }),

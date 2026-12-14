@@ -1694,7 +1694,7 @@
     },
     "learn": {
       "title": "¿Qué quieres aprender hoy?",
-      "subtitle": "Pregunta lo que quieras sobre técnica, tus golpes o tu análisis. Las respuestas salen de la memoria de metodología PLAYNEX y de tus propios datos.",
+      "subtitle": "Pregunta lo que quieras sobre técnica, preparación física, tus golpes o tu análisis. Las respuestas siguen nuestra metodología y tus propios datos, y se completan con internet cuando hace falta.",
       "label": "Tu pregunta",
       "placeholder": "Por ejemplo: ¿cómo mejoro la flexión de piernas en la salida de pared?",
       "ask": "Preguntar",
@@ -1725,7 +1725,7 @@
       "resume": "Seguir conversación",
       "webToggle": "Buscar también en internet (con fuentes)",
       "sources": {
-        "playnex": "Memoria PLAYNEX (metodología)",
+        "playnex": "Nuestra metodología",
         "own": "Conocimientos del propietario",
         "approved_external": "Fuentes externas aprobadas",
         "web": "Internet",
@@ -1865,6 +1865,14 @@
       "requestsTitle": "Solicitudes de jugadores",
       "accept": "Aceptar",
       "reject": "Rechazar"
+    },
+    "aiReview": {
+      "title": "Análisis con IA",
+      "hint": "La IA mira la foto del impacto y los datos medidos de tu golpe y te explica cómo mejorarlo según nuestra metodología.",
+      "button": "Analizar mi golpe con la IA",
+      "loading": "La IA está mirando tu golpe…",
+      "error": "La IA no ha podido responder ahora. Prueba de nuevo en un rato.",
+      "disclaimer": "Comentario generado por IA a partir de los datos medidos y la foto del impacto. Puede equivocarse: tu entrenador tiene la última palabra."
     }
   },
   "Competitions": {

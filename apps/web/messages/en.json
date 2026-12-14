@@ -1694,7 +1694,7 @@
     },
     "learn": {
       "title": "What do you want to learn today?",
-      "subtitle": "Ask anything about technique, your strokes or your analysis. Answers come from the PLAYNEX methodology memory and your own data.",
+      "subtitle": "Ask anything about technique, fitness, your strokes or your analysis. Answers follow our methodology and your own data, completed with the internet when needed.",
       "label": "Your question",
       "placeholder": "For example: how do I improve knee bend when playing off the back wall?",
       "ask": "Ask",
@@ -1725,7 +1725,7 @@
       "resume": "Continue conversation",
       "webToggle": "Also search the internet (with sources)",
       "sources": {
-        "playnex": "PLAYNEX memory (methodology)",
+        "playnex": "Our methodology",
         "own": "Owner's knowledge",
         "approved_external": "Approved external sources",
         "web": "Internet",
@@ -1865,6 +1865,14 @@
       "requestsTitle": "Player requests",
       "accept": "Accept",
       "reject": "Decline"
+    },
+    "aiReview": {
+      "title": "AI analysis",
+      "hint": "The AI looks at the impact photo and your stroke's measured data and explains how to improve it following our methodology.",
+      "button": "Analyse my stroke with AI",
+      "loading": "The AI is looking at your stroke…",
+      "error": "The AI couldn't answer right now. Try again in a while.",
+      "disclaimer": "AI-generated comment based on the measured data and the impact photo. It can be wrong: your coach has the final say."
     }
   },
   "Competitions": {

@@ -6,6 +6,8 @@ import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
 import { GlobalToggle } from "@/components/vision/global-toggle";
+import { AiStrokeReview } from "@/components/vision/ai-stroke-review";
+import { claudeConfig } from "@/lib/ai-claude";
 import { StrokeGuidePanel, type ExplainedCheck, type Movement, type Skeleton } from "@/components/vision/stroke-guide";
 import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
@@ -134,6 +136,9 @@ export default async function AnalysisPage({
     const { data } = await supabase.storage.from("vision-videos").createSignedUrl(video.storage_path, 3600);
     videoUrl = data?.signedUrl ?? null;
   }
+  // Análisis con IA (Claude): solo si está activada; si ya se pidió, se muestra el guardado
+  const aiOn = Boolean(claudeConfig());
+  const { data: aiReview } = aiOn ? await supabase.from("ai_analysis_reviews").select("content").eq("analysis_id", id).maybeSingle() : { data: null };
   const kindTone = (k: string) => (k === "measured" ? "success" : k === "estimated" ? "warning" : "neutral");
 
   return (
@@ -240,6 +245,8 @@ export default async function AnalysisPage({
       <div className="mt-4" data-testid="global-toggle-wrap">
         <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
       </div>
+
+      {aiOn && ev ? <AiStrokeReview analysisId={id} initial={(aiReview?.content as string | undefined) ?? null} /> : null}
 
       {notices.length ? (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">

@@ -258,7 +258,7 @@ export function LearnChat({
 }
 
 /** Texto de la IA con los enlaces [título](url) y las **negritas** convertidos. */
-function RichText({ text }: { text: string }) {
+export function RichText({ text }: { text: string }) {
   const parts = text.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*)/g);
   return (
     <>
@@ -291,7 +291,7 @@ function SourceList({ sources }: { sources: AiSource[] }) {
           <ul className="mt-0.5 space-y-0.5">
             {g.items.map((s) => (
               <li key={s.ref}>
-                <span className="text-muted">[{s.ref}]</span>{" "}
+                {s.kind === "web" ? null : <><span className="text-muted">[{s.ref}]</span>{" "}</>}
                 {s.url ? (
                   <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-petrol">
                     {s.title}
