@@ -646,9 +646,9 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await expect(page.getByLabel("Desde dónde se grabó")).toHaveCount(0);
   await expect(page.getByLabel("Tipo", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("");
-  // Toma de lado obligatoria, el resto opcionales, y aviso de fiabilidad
-  await expect(page.getByTestId("vision-take-plan")).toContainText("Cuanto más completo sea el contenido");
-  await expect(page.getByTestId("take-side")).toContainText("Obligatoria");
+  // Cualquier toma vale sola (la de lado, recomendada); varias tomas = el mismo golpe exacto
+  await expect(page.getByTestId("vision-take-plan")).toContainText("mismo golpe exacto");
+  await expect(page.getByTestId("take-side")).toContainText("Recomendada");
   await expect(page.getByTestId("take-back")).toContainText("Opcional");
   await expect(page.getByTestId("take-front")).toContainText("Opcional");
   await expect(page.getByTestId("vision-analyze")).toBeDisabled();

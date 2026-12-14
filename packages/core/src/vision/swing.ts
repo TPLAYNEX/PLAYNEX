@@ -168,17 +168,28 @@ export function scoreBand(score: number | null): ScoreBand | null {
 }
 
 /**
- * Las tomas de espaldas y de frente COMPLEMENTAN a la de lado: para cada medida se hace la media
- * de las tomas que la tienen (las medidas pesan el doble que las estimadas, y cada una según su
- * fiabilidad). Lo que solo se ve desde un ángulo sale de ese ángulo.
+ * Peso de cada ángulo en la evaluación conjunta: la toma de lado es la que mejor muestra el golpe
+ * y cuenta el doble; espaldas y frente la complementan.
  */
-export function mergeTakeMetrics(takes: Metric[][]): Metric[] {
+export const VIEW_WEIGHT: Record<string, number> = { side: 2, back: 1, front: 1 };
+
+/**
+ * Las tomas de espaldas y de frente COMPLEMENTAN a la de lado: para cada medida se hace la media
+ * de las tomas que la tienen (las medidas pesan el doble que las estimadas, cada una según su
+ * fiabilidad y según el peso de su ángulo, si se da). Lo que solo se ve desde un ángulo sale de ese ángulo.
+ */
+export function mergeTakeMetrics(takes: Metric[][], takeWeights?: number[]): Metric[] {
   const codes = [...new Set(takes.flat().map((m) => m.code))];
   return codes.map((code) => {
-    const all = takes.map((ms) => ms.find((m) => m.code === code)).filter((m): m is Metric => Boolean(m));
+    const tw = new Map<Metric, number>();
+    takes.forEach((ms, i) => {
+      const m = ms.find((x) => x.code === code);
+      if (m) tw.set(m, takeWeights?.[i] ?? 1);
+    });
+    const all = [...tw.keys()];
     const valid = all.filter((m) => m.value !== null && m.kind !== "not_evaluable");
     if (!valid.length) return all[0]!;
-    const w = (m: Metric) => (m.kind === "measured" ? 2 : 1) * Math.max(0.05, m.confidence);
+    const w = (m: Metric) => (m.kind === "measured" ? 2 : 1) * Math.max(0.05, m.confidence) * (tw.get(m) ?? 1);
     const ws = valid.reduce((a, m) => a + w(m), 0);
     return {
       ...valid[0]!,

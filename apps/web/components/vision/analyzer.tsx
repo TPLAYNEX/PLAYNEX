@@ -19,6 +19,7 @@ import {
   findContacts,
   levelFrames,
   mergeTakeMetrics,
+  VIEW_WEIGHT,
   levelFromLine,
   qualityReport,
   swingMetrics,
@@ -52,6 +53,7 @@ const BONES: [number, number][] = [
 ];
 const EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 /** La toma de lado es la obligatoria; de espaldas y de frente, opcionales. */
+// Cualquier toma se puede analizar sola; la de lado es la recomendada (mide más y pesa más en la nota conjunta)
 const TAKES: { view: CameraView; required: boolean }[] = [
   { view: "side", required: true },
   { view: "back", required: false },
@@ -439,7 +441,10 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const main = results?.find((r) => r.view === "side") ?? null;
+  // Toma principal: la de lado si la hay; si no, la que más parámetros ha podido medir
+  const evaluable = (r: TakeResult) => r.metrics.filter((m) => m.kind !== "not_evaluable" && m.value !== null).length;
+  const main = results?.find((r) => r.view === "side") ?? (results ? [...results].sort((a, b) => evaluable(b) - evaluable(a))[0] ?? null : null);
+  const [sameStroke, setSameStroke] = useState(false);
   // Detección: se prefiere la toma de espaldas o de frente (ahí se distingue derecha y revés)
   const detection: StrokeDetection | null = results
     ? ([...results].sort((a, b) => Number(a.view === "side") - Number(b.view === "side")).find((r) => r.detection.stroke)?.detection ??
@@ -457,7 +462,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   };
 
   const analyzeAll = async () => {
-    if (!has.side) return setError("sideRequired");
+    if (!count) return;
     setError(null);
     setResults(null);
     const views = TAKES.filter((x) => has[x.view]).map((x) => x.view);
@@ -468,7 +473,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       if (r) out.push(r);
     }
     setAnalyzing(null);
-    if (!out.some((r) => r.view === "side")) return setError("analysisFailed");
+    if (!out.length) return setError("analysisFailed");
     setResults(out);
   };
 
@@ -476,12 +481,17 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
     if (!main || !results) return;
     if (!finalStroke) return setError("vision_stroke_required");
     if (!consentOthers) return setError("consentOthers");
+    if (results.length > 1 && !sameStroke) return setError("sameStroke");
     setSaving(true);
     setError(null);
     const takeGroup = crypto.randomUUID();
     const ordered = [main, ...results.filter((r) => r !== main)];
-    // Las tomas de espaldas y de frente complementan a la de lado: una sola evaluación con la media
-    const combined = mergeTakeMetrics(results.map((r) => r.metrics));
+    // Evaluación conjunta (en la toma principal): media de todas las tomas, con la de lado pesando el doble.
+    // Cada toma guarda además sus propias medidas, y el informe muestra su nota por separado.
+    const combined = mergeTakeMetrics(
+      results.map((r) => r.metrics),
+      results.map((r) => VIEW_WEIGHT[r.view] ?? 1),
+    );
     let mainId: string | null = null;
     for (const r of ordered) {
       const videoId = crypto.randomUUID();
@@ -617,10 +627,11 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       ))}
 
       <div className="space-y-2">
-        <button type="button" className={`${buttonClass.primary} w-full sm:w-auto`} onClick={analyzeAll} disabled={busy || !has.side} data-testid="vision-analyze">
+        <button type="button" className={`${buttonClass.primary} w-full sm:w-auto`} onClick={analyzeAll} disabled={busy || !count} data-testid="vision-analyze">
           {t("analyzeStroke", { n: count })}
         </button>
-        {!has.side ? <p className="text-xs text-muted">{t("sideFirst")}</p> : null}
+        {!count ? <p className="text-xs text-muted">{t("sideFirst")}</p> : null}
+        {count > 1 ? <p className="text-xs font-semibold text-petrol">{t("sameStrokeNote")}</p> : null}
         {analyzing ? (
           <>
             <div role="progressbar" aria-valuenow={analyzing.p} aria-valuemin={0} aria-valuemax={100} className="h-3 overflow-hidden rounded-full bg-mist">
@@ -670,6 +681,12 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
               <input type="checkbox" checked={consentOthers} onChange={(e) => setConsentOthers(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />
               <span>{t("consentOthers")}</span>
             </label>
+            {results.length > 1 ? (
+              <label className="flex items-start gap-2" data-testid="vision-same-stroke">
+                <input type="checkbox" checked={sameStroke} onChange={(e) => setSameStroke(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />
+                <span className="font-semibold">{t("sameStroke")}</span>
+              </label>
+            ) : null}
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={keepVideo} onChange={(e) => setKeepVideo(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />
               <span>{t("keepVideo")}</span>

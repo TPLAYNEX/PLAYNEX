@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
 import { findContacts } from "./strokes";
-import { mergeTakeMetrics, positionScore, scoreBand, strokeScore, swingMetrics, wristPath } from "./swing";
+import { reliability } from "./methodology";
+import { mergeTakeMetrics, positionScore, scoreBand, strokeScore, swingMetrics, VIEW_WEIGHT, wristPath } from "./swing";
 
 /** Golpe: la muñeca va atrás (preparación), impacta rápido en t = 1 y termina hacia delante; la cadera avanza. */
 function hit(): PoseFrame[] {
@@ -52,6 +53,23 @@ describe("movimiento del golpe", () => {
     expect(mergeTakeMetrics([[m(30, "measured")], [m(60, "estimated")]])[0]!.value).toBe(40); // 30·2 + 60·1 / 3
     expect(mergeTakeMetrics([[m(null, "not_evaluable", 0)], [m(50, "estimated", 0.5)]])[0]!.value).toBe(50);
     expect(mergeTakeMetrics([[m(30, "measured")], [m(60, "estimated")]])[0]!.note).toBe("Media de 2 tomas");
+  });
+  it("en la nota conjunta la toma de lado pesa más", () => {
+    const m = (value: number) => ({ code: "x", value, unit: "°", kind: "measured" as const, confidence: 1, frames: 1 });
+    // lado (peso 2) = 30, espaldas (peso 1) = 60 → (30·2 + 60) / 3 = 40
+    expect(mergeTakeMetrics([[m(30)], [m(60)]], [VIEW_WEIGHT.side!, VIEW_WEIGHT.back!])[0]!.value).toBe(40);
+    // sin pesos, la media es la normal
+    expect(mergeTakeMetrics([[m(30)], [m(60)]])[0]!.value).toBe(45);
+  });
+  it("fiabilidad según los parámetros medidos", () => {
+    const ind = (score: number | null, confidence = 1) => ({ score, confidence });
+    const twenty = (n: number, c = 1) => Array.from({ length: 20 }, (_, i) => ind(i < n ? 7 : null, c));
+    expect(reliability({ indicators: twenty(20) as never }).pct).toBe(100);
+    // solo 3 de 20 parámetros, con calidad media: fiabilidad baja (~13 %)
+    expect(reliability({ indicators: twenty(3, 0.6) as never })).toEqual({ pct: 13, evaluated: 3, total: 20 });
+    expect(reliability({ indicators: twenty(0) as never }).pct).toBe(0);
+    // más parámetros → más fiabilidad
+    expect(reliability({ indicators: twenty(12, 0.6) as never }).pct).toBeGreaterThan(reliability({ indicators: twenty(3, 0.6) as never }).pct);
   });
   it("sin golpes: no evaluable", () => {
     expect(swingMetrics([], [], 1000, 1000).every((m) => m.kind === "not_evaluable")).toBe(true);

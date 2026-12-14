@@ -1311,7 +1311,8 @@
         "vision_no_methodology": "The methodology isn't available right now.",
         "vision_stroke_required": "Choose which stroke it is before saving.",
         "sideRequired": "The side take is required.",
-        "vision_limit_reached": "You've reached the free plan's stroke limit. Pro is unlimited."
+        "vision_limit_reached": "You've reached the free plan's stroke limit. Pro is unlimited.",
+        "sameStroke": "Confirm that all takes are of the same exact stroke."
       },
       "stroke": "Stroke to analyse",
       "strokeHint": "If you don't know, leave it blank: after reading the video we'll tell you what it looks like.",
@@ -1320,7 +1321,7 @@
       "takesPlan": "For {stroke} the required take is {view}. {n, plural, =0 {There are no optional takes.} one {You can then add # optional take to refine the analysis.} other {You can then add # optional takes to refine the analysis.}}",
       "takesAuto": "Upload a video of the stroke (ideally one type of stroke, repeated several times). We'll tell you which stroke it looks like and you can correct it.",
       "takeTitle": "Take {view}",
-      "takeRequired": "Required",
+      "takeRequired": "Recommended",
       "takeOptional": "Optional",
       "howTo": {
         "back": "Phone in landscape behind the court, as high as possible and centred, with the whole player in frame.",
@@ -1347,9 +1348,9 @@
       "saveGlobal": "Add to global analysis",
       "saveDraft": "Save as draft",
       "saveHelp": "Drafts are saved but don't count in your global evaluation or change your plan. You can change it later.",
-      "takesNotice": "The side take is required; back and front are optional. The more complete the content (more takes of the same stroke), the more reliable the analysis.",
+      "takesNotice": "You can analyse any take: side, from behind or front. The side take is recommended: it measures the most parameters and weighs the most in the score. If you upload several takes, they must be of the SAME exact stroke (the same moment recorded at once from different angles): more parameters are measured and reliability goes up.",
       "analyzeStroke": "Analyse the stroke ({n, plural, one {# take} other {# takes}})",
-      "sideFirst": "Upload the side take first to analyse.",
+      "sideFirst": "Upload at least one take to analyse.",
       "analyzingTake": "Analysing the {view} take ({n} of {of}): {p} %",
       "resultsTitle": "Analysis result",
       "takeSummary": "{seconds} seconds analysed, {hits, plural, =0 {no strokes found} one {# stroke found} other {# strokes found}}.",
@@ -1360,7 +1361,9 @@
       "limitTitle": "You've used your free analyses",
       "limitText": "The free plan includes {n} analysed strokes. With Pro you analyse strokes without limit.",
       "proSoon": "Pro can't be purchased online yet: ask the PLAYNEX team.",
-      "freeCounter": "Free plan: {left} of {n} strokes left to analyse."
+      "freeCounter": "Free plan: {left} of {n} strokes left to analyse.",
+      "sameStrokeNote": "Several takes: they must be of the same exact stroke, recorded at once from different angles.",
+      "sameStroke": "I confirm all takes are of the same exact stroke (the same moment recorded from different angles)."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1460,7 +1463,14 @@
       "delete": "Delete this analysis and its video",
       "notEvaluable": "Not assessable",
       "heroFrame": "Background: a frame of your stroke at the moment of impact.",
-      "methodologyTip": "From the methodology"
+      "methodologyTip": "From the methodology",
+      "overallCombined": "Combined score ({n} takes)",
+      "reliability": "Reliability",
+      "reliabilityParams": "{n} of {total} parameters measured",
+      "reliabilityLow": "Low reliability: few parameters could be measured from this angle. Add a side take of the same stroke for a fuller analysis.",
+      "byTake": "Score of each take",
+      "reliabilityShort": "Reliability {pct}% · {n}/{total} parameters",
+      "byTakeNote": "The combined score merges all takes (the side take counts double), so it is more reliable than each one alone."
     },
     "plan": {
       "title": "Your training plan",

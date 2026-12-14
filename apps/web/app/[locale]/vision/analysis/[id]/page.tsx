@@ -1,4 +1,4 @@
-import { RETIRED_AREAS, SCORE_BANDS, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { RETIRED_AREAS, SCORE_BANDS, evaluate, reliability, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -127,6 +127,31 @@ export default async function AnalysisPage({
     const { data: meth } = await supabase.from("vision_methodologies").select("config").eq("id", ev.methodology_id).maybeSingle();
     const cfg = meth?.config as { indicators?: { code: string; metric: string }[] } | undefined;
     metricOf = new Map((cfg?.indicators ?? []).map((i) => [i.code, i.metric]));
+  }
+  // Fiabilidad de la nota (cuántos parámetros se han podido medir) y, si hay varias tomas del mismo
+  // golpe, la nota de cada toma por separado (la guardada es la conjunta, con la de lado pesando más)
+  const evReliability = ev ? reliability(ev) : null;
+  type TakeNote = { view: string; overall: number | null; pct: number; evaluated: number; total: number };
+  let takeNotes: TakeNote[] = [];
+  if (ev && takes.length > 1) {
+    const { data: meth } = await supabase.from("vision_methodologies").select("config").eq("id", ev.methodology_id).maybeSingle();
+    const cfg = meth?.config as Parameters<typeof evaluate>[1] | undefined;
+    if (cfg) {
+      const { data: all } = await supabase.from("vision_metrics").select("analysis_id, code, value, unit, kind, confidence, frames").in("analysis_id", groupIds);
+      type Row = { analysis_id: string; code: string; value: number | null; unit: string; kind: "measured" | "estimated" | "not_evaluable"; confidence: number; frames: number };
+      const order = ["side", "back", "front"];
+      takeNotes = takes
+        .filter((tk) => tk.vision_analyses[0])
+        .sort((a, b) => order.indexOf(a.camera_view) - order.indexOf(b.camera_view))
+        .map((tk) => {
+          const aid = tk.vision_analyses[0]!.id;
+          const ms = ((all ?? []) as Row[])
+            .filter((m) => m.analysis_id === aid)
+            .map((m) => ({ code: m.code, value: m.value === null ? null : Number(m.value), unit: m.unit, kind: m.kind, confidence: Number(m.confidence), frames: m.frames }));
+          const e = evaluate(ms, cfg);
+          return { view: tk.camera_view, overall: e.overall, ...reliability(e) };
+        });
+    }
   }
   const quality = analysis.quality as { usable?: boolean; problems?: string[] };
   // Avisos informativos (ya no hay duración ni calidad mínimas)
@@ -265,13 +290,36 @@ export default async function AnalysisPage({
         <Card className="mt-6" data-testid="vision-evaluation">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("overall")}</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted">{takeNotes.length > 1 ? t("overallCombined", { n: takeNotes.length }) : t("overall")}</p>
               <p className="text-5xl font-black text-petrol">
                 {ev.overall !== null ? nf.format(Number(ev.overall)) : "—"}
                 <span className="text-lg text-muted"> /10</span>
               </p>
             </div>
+            {evReliability ? (
+              <div className="text-right" data-testid="vision-reliability">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("reliability")}</p>
+                <p className={`text-2xl font-black ${evReliability.pct >= 60 ? "text-petrol" : evReliability.pct >= 30 ? "text-amber-600" : "text-red-600"}`}>{evReliability.pct}%</p>
+                <p className="text-xs text-muted">{t("reliabilityParams", { n: evReliability.evaluated, total: evReliability.total })}</p>
+              </div>
+            ) : null}
           </div>
+          {evReliability && evReliability.pct < 30 ? <p className="mt-2 rounded-xl bg-amber-50 p-2 text-xs text-amber-900">{t("reliabilityLow")}</p> : null}
+          {takeNotes.length > 1 ? (
+            <div className="mt-4" data-testid="vision-take-notes">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("byTake")}</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {takeNotes.map((n) => (
+                  <div key={n.view} className="rounded-xl bg-mist p-3">
+                    <p className="text-sm font-semibold">{tv(n.view as "side")}</p>
+                    <p className="text-2xl font-black">{n.overall !== null ? nf.format(Number(n.overall)) : "—"}<span className="text-sm text-muted"> /10</span></p>
+                    <p className="text-xs text-muted">{t("reliabilityShort", { pct: n.pct, n: n.evaluated, total: n.total })}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted">{t("byTakeNote")}</p>
+            </div>
+          ) : null}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code) && a.score !== null).map((a) => {
               const inds = (ev.indicators ?? []).filter((i) => i.area === a.code && i.score !== null);

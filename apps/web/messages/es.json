@@ -1311,7 +1311,8 @@
         "vision_no_methodology": "La metodología no está disponible ahora mismo.",
         "vision_stroke_required": "Elige qué golpe es antes de guardar.",
         "sideRequired": "La toma de lado es obligatoria.",
-        "vision_limit_reached": "Has llegado al límite de golpes del plan gratuito. Con el plan Pro analizas sin límite."
+        "vision_limit_reached": "Has llegado al límite de golpes del plan gratuito. Con el plan Pro analizas sin límite.",
+        "sameStroke": "Confirma que todas las tomas son del mismo golpe exacto."
       },
       "stroke": "Golpe que vas a analizar",
       "strokeHint": "Si no lo sabes, déjalo en blanco: al leer el vídeo te diremos cuál parece.",
@@ -1320,7 +1321,7 @@
       "takesPlan": "Para {stroke} la toma obligatoria es {view}. {n, plural, =0 {No hay tomas opcionales.} one {Después puedes añadir # toma opcional para afinar el análisis.} other {Después puedes añadir # tomas opcionales para afinar el análisis.}}",
       "takesAuto": "Sube un vídeo del golpe (mejor un solo tipo de golpe, repetido varias veces). Al analizarlo te diremos qué golpe parece y podrás corregirlo.",
       "takeTitle": "Toma {view}",
-      "takeRequired": "Obligatoria",
+      "takeRequired": "Recomendada",
       "takeOptional": "Opcional",
       "howTo": {
         "back": "Móvil en horizontal detrás de la pista, lo más alto posible y centrado, con el jugador entero en el encuadre.",
@@ -1347,9 +1348,9 @@
       "saveGlobal": "Añadir al análisis global",
       "saveDraft": "Guardar como borrador",
       "saveHelp": "En borrador se guarda, pero no cuenta en tu evaluación global ni cambia tu plan. Lo puedes cambiar después.",
-      "takesNotice": "La toma de lado es obligatoria; de espaldas y de frente son opcionales. Cuanto más completo sea el contenido (más tomas del mismo golpe), más fiables son los resultados del análisis.",
+      "takesNotice": "Puedes analizar cualquier toma: de lado, desde detrás o de frente. La de lado es la recomendada: es la que más parámetros mide y la que más pesa en la nota. Si subes varias tomas, tienen que ser del MISMO golpe exacto (el mismo momento grabado a la vez desde distintos ángulos): así se miden más parámetros y la fiabilidad sube.",
       "analyzeStroke": "Analizar el golpe ({n, plural, one {# toma} other {# tomas}})",
-      "sideFirst": "Sube primero la toma de lado para poder analizar.",
+      "sideFirst": "Sube al menos una toma para analizar.",
       "analyzingTake": "Analizando la toma {view} ({n} de {of}): {p} %",
       "resultsTitle": "Resultado del análisis",
       "takeSummary": "{seconds} segundos analizados, {hits, plural, =0 {ningún golpe encontrado} one {# golpe encontrado} other {# golpes encontrados}}.",
@@ -1360,7 +1361,9 @@
       "limitTitle": "Has usado tus análisis gratuitos",
       "limitText": "El plan gratuito incluye {n} golpes analizados. Con el plan Pro analizas golpes sin límite.",
       "proSoon": "El plan Pro todavía no se puede contratar desde la web: pídeselo al equipo PLAYNEX.",
-      "freeCounter": "Plan gratuito: te quedan {left} de {n} golpes por analizar."
+      "freeCounter": "Plan gratuito: te quedan {left} de {n} golpes por analizar.",
+      "sameStrokeNote": "Varias tomas: tienen que ser del mismo golpe exacto, grabado a la vez desde distintos ángulos.",
+      "sameStroke": "Confirmo que todas las tomas son del mismo golpe exacto (el mismo momento grabado desde distintos ángulos)."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1460,7 +1463,14 @@
       "delete": "Borrar este análisis y su vídeo",
       "notEvaluable": "No evaluable",
       "heroFrame": "De fondo: un fotograma de tu golpe en el momento del impacto.",
-      "methodologyTip": "Según la metodología"
+      "methodologyTip": "Según la metodología",
+      "overallCombined": "Nota conjunta ({n} tomas)",
+      "reliability": "Fiabilidad",
+      "reliabilityParams": "{n} de {total} parámetros medidos",
+      "reliabilityLow": "Fiabilidad baja: desde este ángulo se han podido medir pocos parámetros. Añade una toma de lado del mismo golpe para un análisis más completo.",
+      "byTake": "Nota de cada toma",
+      "reliabilityShort": "Fiabilidad {pct}% · {n}/{total} parámetros",
+      "byTakeNote": "La nota conjunta combina todas las tomas (la de lado pesa el doble) y por eso es más fiable que cada una por separado."
     },
     "plan": {
       "title": "Tu plan de entrenamiento",

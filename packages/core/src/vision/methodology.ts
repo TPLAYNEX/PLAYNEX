@@ -141,3 +141,17 @@ export function evaluate(metrics: Metric[], config: MethodologyConfig): Evaluati
 
   return { overall, confidence, areas, indicators, strengths, issues };
 }
+
+/**
+ * Fiabilidad de una evaluación (0–100 %): qué parte de los parámetros de la metodología se ha
+ * podido medir y con qué calidad. Con pocos parámetros (por ejemplo, un solo ángulo que no deja
+ * ver casi nada) la nota se da igualmente, pero con una fiabilidad baja.
+ *   fiabilidad = parámetros medidos / parámetros totales × (0,6 + 0,4 × calidad media de los medidos)
+ */
+export function reliability(ev: Pick<Evaluation, "indicators">): { pct: number; evaluated: number; total: number } {
+  const total = ev.indicators.length;
+  const done = ev.indicators.filter((i) => i.score !== null);
+  if (!total || !done.length) return { pct: 0, evaluated: 0, total };
+  const quality = done.reduce((s, i) => s + clamp(Number(i.confidence) || 0, 0, 1), 0) / done.length;
+  return { pct: Math.round((done.length / total) * (0.6 + 0.4 * quality) * 100), evaluated: done.length, total };
+}
