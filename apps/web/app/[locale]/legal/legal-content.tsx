@@ -12,12 +12,12 @@ const OWNER = "[NOMBRE DEL TITULAR O SOCIEDAD] · [NIF] · [DOMICILIO] · [EMAIL
 export const privacy: Record<"es" | "en", LegalDoc> = {
   es: {
     title: "Política de privacidad",
-    updated: "Borrador · 30/11/2026",
+    updated: "Borrador · 15/12/2026",
     sections: [
       { heading: "Responsable", body: <>Responsable del tratamiento: {OWNER}.</> },
       {
         heading: "Qué datos tratamos",
-        body: "Datos de cuenta (nombre, email, fecha de nacimiento), datos de perfil deportivo (nivel, mano, posición), datos de uso de la plataforma (reservas, partidos, competiciones) y, si eres responsable de un club, los datos de tu club.",
+        body: "Datos de cuenta (nombre, email, fecha de nacimiento), datos de perfil deportivo (nivel, mano, posición), datos de uso de la plataforma (reservas, partidos, competiciones), los vídeos y análisis que subes a Vision, tus conversaciones con el asistente de inteligencia artificial y, si eres responsable de un club, los datos de tu club.",
       },
       {
         heading: "Para qué",
@@ -28,8 +28,27 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
         body: "Cuando reservas en un club, ese club accede a los datos necesarios para gestionar tu reserva. Para los datos que cada club gestiona sobre sus clientes, el club es el responsable y PLAYNEX actúa como encargado del tratamiento.",
       },
       {
+        heading: "Inteligencia artificial (Anthropic)",
+        body: (
+          <>
+            El asistente «¿Qué quieres aprender hoy?» y el análisis con IA de Vision usan Claude, un modelo de Anthropic PBC (Estados Unidos), que actúa como encargado del
+            tratamiento. Solo cuando usas estas funciones se le envía lo necesario para responder: tu pregunta y la conversación, tu nivel y mano dominante, los datos
+            medidos de tus análisis y, en el análisis de golpes, la foto del momento del impacto. Según sus condiciones comerciales, Anthropic no usa estos datos para
+            entrenar sus modelos y los borra en un máximo de 30 días, salvo que deba conservarlos más tiempo por ley o para hacer cumplir su política de uso. La
+            transferencia a Estados Unidos se ampara en las garantías del RGPD recogidas en el acuerdo de tratamiento de datos de Anthropic. Las conversaciones y los
+            comentarios de la IA se guardan en tu cuenta de PLAYNEX y solo los ves tú (y tu entrenador, en el caso de tus análisis). Las respuestas de la IA pueden
+            contener errores: no sustituyen a un entrenador ni a un profesional sanitario. No incluyas en tus preguntas datos de salud ni de terceros. Más información
+            en{" "}
+            <a href="https://privacy.claude.com" target="_blank" rel="noopener noreferrer" className="underline">
+              privacy.claude.com
+            </a>
+            .
+          </>
+        ),
+      },
+      {
         heading: "Dónde se guardan",
-        body: "En servidores de proveedores ubicados en la Unión Europea, con los que existen contratos de encargo de tratamiento.",
+        body: "En servidores de proveedores ubicados en la Unión Europea, con los que existen contratos de encargo de tratamiento, salvo lo indicado sobre la inteligencia artificial.",
       },
       {
         heading: "Menores",
@@ -44,12 +63,12 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
   },
   en: {
     title: "Privacy policy",
-    updated: "Draft · 30/11/2026",
+    updated: "Draft · 15/12/2026",
     sections: [
       { heading: "Controller", body: <>Data controller: {OWNER}.</> },
       {
         heading: "Data we process",
-        body: "Account data (name, email, date of birth), sports profile (level, hand, side), platform usage (bookings, matches, competitions) and, if you manage a club, your club's data.",
+        body: "Account data (name, email, date of birth), sports profile (level, hand, side), platform usage (bookings, matches, competitions), the videos and analyses you upload to Vision, your conversations with the AI assistant and, if you manage a club, your club's data.",
       },
       {
         heading: "Purposes",
@@ -59,7 +78,25 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
         heading: "Clubs",
         body: "When you book at a club, that club accesses the data needed to manage your booking. For customer data each club manages, the club is the controller and PLAYNEX acts as processor.",
       },
-      { heading: "Storage", body: "On servers of providers located in the European Union, under data processing agreements." },
+      {
+        heading: "Artificial intelligence (Anthropic)",
+        body: (
+          <>
+            The «What do you want to learn today?» assistant and Vision's AI analysis use Claude, a model by Anthropic PBC (United States), acting as data processor.
+            Only when you use these features is it sent what it needs to answer: your question and the conversation, your level and dominant hand, the measured data of
+            your analyses and, for stroke analysis, the photo of the moment of impact. Under its commercial terms, Anthropic does not use this data to train its models
+            and deletes it within 30 days, unless it must keep it longer by law or to enforce its usage policy. The transfer to the United States relies on the GDPR
+            safeguards in Anthropic&apos;s data processing agreement. Conversations and AI comments are stored in your PLAYNEX account and only you can see them (and your
+            coach, for your analyses). AI answers may contain mistakes: they do not replace a coach or a healthcare professional. Do not include health data or other
+            people&apos;s data in your questions. More information at{" "}
+            <a href="https://privacy.claude.com" target="_blank" rel="noopener noreferrer" className="underline">
+              privacy.claude.com
+            </a>
+            .
+          </>
+        ),
+      },
+      { heading: "Storage", body: "On servers of providers located in the European Union, under data processing agreements, except as stated about artificial intelligence." },
       { heading: "Minors", body: "Children under 14 may only sign up with the consent of a parent or legal guardian." },
       {
         heading: "Your rights",
