@@ -1,3 +1,4 @@
+import { STROKE_FAMILIES } from "@playnex/core";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui";
@@ -11,20 +12,14 @@ type PageProps = {
 type Stats = Partial<Record<"clubs" | "countries" | "courts" | "players" | "bookings" | "matches" | "tournaments" | "analyses" | "strokes", number>>;
 
 /** Familias de la metodología base («Guía de objetivos tácticos») y nº de golpes de cada una. */
-const FAMILIES = [
-  { key: "serve", count: 1 },
-  { key: "baseline", count: 10 },
-  { key: "lobs", count: 6 },
-  { key: "volleys", count: 10 },
-  { key: "dropShot", count: 1 },
-  { key: "overheads", count: 4 },
-  { key: "smashes", count: 4 },
-] as const;
+// Familias de golpes de la guía, con sus golpes (la cifra sale de la lista)
+const FAMILIES = STROKE_FAMILIES.map((f) => ({ ...f, count: f.strokes.length }));
 
 export default async function HomePage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("Home");
+  const ts = await getTranslations("Vision.admin.strokes");
 
   let stats: Stats = {};
   try {
@@ -133,13 +128,29 @@ export default async function HomePage({ params }: PageProps) {
           <ul className="flex flex-col gap-3" data-testid="home-families">
             {FAMILIES.map((f) => (
               <li key={f.key}>
-                <div className="flex items-baseline justify-between text-sm">
-                  <span className="font-semibold">{t(`families.${f.key}`)}</span>
-                  <span className="text-muted">{t("strokeCount", { n: f.count })}</span>
-                </div>
-                <div className="mt-1 h-2 rounded-full bg-ink/10">
-                  <div className="h-2 rounded-full bg-brand" style={{ width: `${Math.max(8, (f.count / maxFamily) * 100)}%` }} />
-                </div>
+                <details className="group">
+                  <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden" data-testid={`family-${f.key}`}>
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="font-semibold">
+                        <span className="mr-1 inline-block text-brand transition-transform group-open:rotate-90" aria-hidden="true">
+                          ▸
+                        </span>
+                        {t(`families.${f.key}` as "families.serve")}
+                      </span>
+                      <span className="text-muted">{t("strokeCount", { n: f.count })}</span>
+                    </div>
+                    <div className="mt-1 h-2 rounded-full bg-ink/10">
+                      <div className="h-2 rounded-full bg-brand" style={{ width: `${Math.max(8, (f.count / maxFamily) * 100)}%` }} />
+                    </div>
+                  </summary>
+                  <ul className="mt-2 flex flex-wrap gap-1.5 pl-4">
+                    {f.strokes.map((s) => (
+                      <li key={s} className="rounded-full bg-mist px-2.5 py-1 text-xs font-semibold">
+                        {ts(s as "saque")}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               </li>
             ))}
           </ul>

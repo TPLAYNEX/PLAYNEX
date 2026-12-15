@@ -33,6 +33,34 @@ export const STROKES_BY_CATEGORY: Record<StrokeCategory, readonly string[]> = {
   ],
 };
 
+/**
+ * Familias de golpes de la guía (las que se muestran en el inicio), con sus golpes.
+ * Entre todas suman exactamente los golpes activos.
+ */
+export const STROKE_FAMILIES: readonly { key: string; strokes: readonly string[] }[] = [
+  { key: "serve", strokes: ["saque"] },
+  {
+    key: "baseline",
+    strokes: [
+      "derecha_plana", "reves_plano", "derecha_liftada", "reves_liftado",
+      "salida_pared_derecha", "salida_pared_reves",
+      "doble_pared_abierta_derecha", "doble_pared_abierta_reves", "doble_pared_cerrada_derecha", "doble_pared_cerrada_reves",
+    ],
+  },
+  { key: "lobs", strokes: ["globo_alto_derecha", "globo_alto_reves", "globo_rapido_derecha", "globo_rapido_reves", "chiquita_derecha", "chiquita_reves"] },
+  {
+    key: "volleys",
+    strokes: [
+      "volea_cortada_derecha", "volea_cortada_reves", "volea_plana_derecha", "volea_plana_reves",
+      "volea_bloqueo_derecha", "volea_bloqueo_reves", "volea_reja_derecha", "volea_reja_reves",
+      "volea_transicion_derecha", "volea_transicion_reves",
+    ],
+  },
+  { key: "dropShot", strokes: ["dejada"] },
+  { key: "overheads", strokes: ["bandeja", "vibora", "gancho", "rulo"] },
+  { key: "smashes", strokes: ["remate_liftado", "remate_plano", "remate_por_tres", "remate_por_cuatro"] },
+];
+
 /** Golpes activos, en el orden de la metodología. */
 export const STROKE_CODES: readonly string[] = [...STROKES_BY_CATEGORY.attack, ...STROKES_BY_CATEGORY.defense, ...STROKES_BY_CATEGORY.transition];
 /** Golpes de la primera versión (siguen existiendo en análisis antiguos). */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LM, levelFrames, levelFromLine, type Landmark, type PoseFrame } from "./metrics";
 import { dataWeight } from "./methodology";
-import { checkPositions, contactMetrics, contactMetricsAll, decompressPose, detectStroke, findContact, findContacts, frameAt, NOT_DETECTABLE, STROKE_CODES, strokeCategory, timeline } from "./strokes";
+import { checkPositions, contactMetrics, contactMetricsAll, decompressPose, detectStroke, findContact, findContacts, frameAt, NOT_DETECTABLE, STROKE_CODES, STROKE_FAMILIES, strokeCategory, timeline } from "./strokes";
 import { compressPose } from "./metrics";
 
 /**
@@ -193,5 +193,11 @@ describe("ajustes de la evaluación", () => {
     expect(dataWeight({ kind: "estimated", confidence: 0.6 })).toBe(1);
     expect(dataWeight({ kind: "estimated", confidence: 0.2 })).toBe(0.5);
     expect(dataWeight({ kind: "estimated", confidence: 0.01 })).toBe(0.1);
+  });
+  it("las familias del inicio reúnen todos los golpes, cada uno una vez", () => {
+    const all = STROKE_FAMILIES.flatMap((f) => f.strokes);
+    expect(all.length).toBe(STROKE_CODES.length);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual([...STROKE_CODES].sort());
   });
 });
