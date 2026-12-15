@@ -5,7 +5,7 @@
 #   WAIT_SECONDS espera entre intentos (por defecto 240; Oracle limita las peticiones seguidas)
 set -euo pipefail
 export OCI_CLI_SUPPRESS_FILE_PERMISSIONS_WARNING=True
-MAX_MINUTES=${MAX_MINUTES:-330}
+MAX_MINUTES=${MAX_MINUTES:-50}
 WAIT_SECONDS=${WAIT_SECONDS:-240}
 ten=$(sed -n 's/^tenancy=//p' ~/.oci/config)
 here=$(cd "$(dirname "$0")" && pwd)
