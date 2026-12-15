@@ -58,16 +58,3 @@ metodología, como antes.
 - Más usuarios a la vez: subir `OLLAMA_NUM_PARALLEL` y la RAM, o añadir GPU.
 - Muchos más: varias máquinas con Ollama detrás de un balanceador; la pasarela no guarda estado
   (todo está en Supabase y `memdb`), así que se puede replicar.
-
-## Servidor gratuito en Oracle Cloud (automático)
-
-Oracle a menudo responde «Out of capacity» al crear el servidor gratuito Ampere. El proceso
-**«Crear el servidor gratuito en Oracle»** (`.github/workflows/oracle-servidor.yml`) lo reintenta solo:
-
-1. Necesita dos secretos en GitHub: `OCI_CONFIG` (texto del «Configuration file preview» de la API key)
-   y `OCI_KEY` (contenido del archivo de clave privada). La misma clave sirve para entrar por SSH.
-2. Crea la red `playnex-red` con subred pública y abre los puertos 22, 80 y 443.
-3. Prueba 2 OCPU / 12 GB y, si no hay hueco, 1 OCPU / 6 GB, cada 4 minutos durante ~5,5 h,
-   y se repite automáticamente cada 6 horas hasta conseguirlo.
-4. Al conseguirlo abre un aviso en GitHub (llega por correo) con la IP y, si existe `AI_GATEWAY_TOKEN`,
-   lanza la instalación de la IA, que a su vez vuelve a publicar la web con la dirección de la IA.

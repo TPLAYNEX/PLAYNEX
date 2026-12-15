@@ -2,9 +2,9 @@ name: Instalar o actualizar el servidor de IA
 
 # Instala (la primera vez) o actualiza el servidor de IA en una máquina Linux propia o gratuita,
 # por SSH. Necesita en GitHub → Settings → Secrets → Actions:
-#   AI_SERVER_HOST      IP o nombre del servidor (opcional con Oracle: se busca sola con OCI_CONFIG/OCI_KEY)
+#   AI_SERVER_HOST      IP o nombre del servidor
 #   AI_SERVER_USER      usuario SSH (opcional, por defecto ubuntu)
-#   AI_SERVER_SSH_KEY   clave privada SSH (opcional con Oracle: se usa OCI_KEY)
+#   AI_SERVER_SSH_KEY   clave privada SSH
 #   AI_GATEWAY_TOKEN    secreto compartido con la web (openssl rand -hex 32)
 #   AI_DOMAIN           (opcional) dominio con HTTPS; si no, se usa uno gratuito de sslip.io con la IP
 # Los demás valores (base de datos, claves de Supabase) se obtienen solos con SUPABASE_ACCESS_TOKEN.
@@ -29,22 +29,16 @@ jobs:
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       HOST_SECRET: ${{ secrets.AI_SERVER_HOST }}
       USER_SSH: ${{ secrets.AI_SERVER_USER || 'ubuntu' }}
-      SSH_KEY: ${{ secrets.AI_SERVER_SSH_KEY || secrets.OCI_KEY }}
-      OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
-      OCI_KEY: ${{ secrets.OCI_KEY }}
+      SSH_KEY: ${{ secrets.AI_SERVER_SSH_KEY }}
     steps:
       - uses: actions/checkout@v5
       - name: Buscar el servidor
         run: |
-          if [ -n "$HOST_SECRET" ]; then echo "HOST=$HOST_SECRET" >> "$GITHUB_ENV"; exit 0; fi
-          [ -n "$OCI_CONFIG" ] || { echo "::error::Falta AI_SERVER_HOST (o OCI_CONFIG/OCI_KEY para buscarlo en Oracle)"; exit 1; }
-          bash ai/oracle/setup.sh
-          ip=$(bash ai/oracle/ip.sh)
-          [ -n "$ip" ] || { echo "::error::Todavía no existe el servidor playnex-ia en Oracle"; exit 1; }
-          echo "HOST=$ip" >> "$GITHUB_ENV"
+          [ -n "$HOST_SECRET" ] || { echo "::error::Falta el secreto AI_SERVER_HOST"; exit 1; }
+          echo "HOST=$HOST_SECRET" >> "$GITHUB_ENV"
       - name: Comprobar secretos
         run: |
-          [ -n "$SSH_KEY" ] || { echo "::error::Falta la clave SSH (AI_SERVER_SSH_KEY u OCI_KEY)"; exit 1; }
+          [ -n "$SSH_KEY" ] || { echo "::error::Falta el secreto AI_SERVER_SSH_KEY"; exit 1; }
           for v in HOST USER_SSH; do [ -n "${!v}" ] || { echo "::error::Falta el secreto del servidor ($v)"; exit 1; }; done
           [ -n "${{ secrets.AI_GATEWAY_TOKEN }}" ] || { echo "::error::Falta AI_GATEWAY_TOKEN"; exit 1; }
       - name: Datos de Supabase (sin pegarlos a mano)

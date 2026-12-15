@@ -25,9 +25,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       AI_GATEWAY_URL_SECRET: ${{ secrets.AI_GATEWAY_URL }}
       AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
-      OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      OCI_KEY: ${{ secrets.OCI_KEY }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -90,16 +88,9 @@ jobs:
       # También la copia de Netlify: así los enlaces de los emails (recuperar contraseña) vuelven
       # a la web desde la que se pidieron, y no a la de Cloudflare
       # IA propia: la web sabe dónde está el servidor de IA (solo si ya existe)
-      - name: Dirección de la IA (secreto o servidor de Oracle)
+      - name: Dirección de la IA propia
         if: steps.check.outputs.ready == 'true' && env.AI_GATEWAY_TOKEN != ''
-        run: |
-          url="$AI_GATEWAY_URL_SECRET"
-          if [ -z "$url" ] && [ -n "$OCI_CONFIG" ]; then
-            bash ai/oracle/setup.sh
-            ip=$(bash ai/oracle/ip.sh)
-            [ -z "$ip" ] || url="https://$(echo "$ip" | tr . -).sslip.io"
-          fi
-          echo "AI_GATEWAY_URL=$url" >> "$GITHUB_ENV"
+        run: echo "AI_GATEWAY_URL=$AI_GATEWAY_URL_SECRET" >> "$GITHUB_ENV"
 
       - name: IA propia — conectar la web con el servidor de IA
         if: steps.check.outputs.ready == 'true' && env.AI_GATEWAY_URL != '' && env.AI_GATEWAY_TOKEN != ''

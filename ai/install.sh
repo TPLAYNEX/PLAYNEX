@@ -10,7 +10,7 @@ if ! command -v docker >/dev/null; then
 fi
 DOCKER="docker"; docker ps >/dev/null 2>&1 || DOCKER="sudo docker"
 
-# 1b) Oracle Cloud trae el cortafuegos de Ubuntu cerrado: se abren 80 y 443 (HTTPS)
+# 1b) Algunos proveedores (p. ej. Oracle Cloud) traen el cortafuegos de Ubuntu cerrado: se abren 80 y 443 (HTTPS)
 if sudo iptables -L INPUT -n 2>/dev/null | grep -q "REJECT"; then
   for port in 80 443; do
     sudo iptables -C INPUT -p tcp --dport $port -j ACCEPT 2>/dev/null || sudo iptables -I INPUT 5 -p tcp --dport $port -j ACCEPT
