@@ -1,4 +1,4 @@
-"""Servidor de IA de PLAYNEX: une Qwen (Ollama), la memoria base (pgvector), internet (SearXNG +
+"""Servidor de IA de PuntoLab: une Qwen (Ollama), la memoria base (pgvector), internet (SearXNG +
 Crawl4AI) y la memoria de cada usuario (Mem0). La web le habla con un token secreto."""
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ async def lifespan(_app: FastAPI):
     await db.close_pool()
 
 
-app = FastAPI(title="PLAYNEX IA", lifespan=lifespan)
+app = FastAPI(title="PuntoLab IA", lifespan=lifespan)
 
 
 def auth(authorization: str = Header(default="")) -> None:
@@ -91,14 +91,14 @@ def sse(event: str, data) -> bytes:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
 
 
-SYSTEM = """Eres la inteligencia artificial de PLAYNEX, una plataforma internacional de pádel.
+SYSTEM = """Eres la inteligencia artificial de PuntoLab, una plataforma internacional de pádel.
 Puedes conversar sobre cualquier tema. Responde en el idioma del usuario, claro y práctico, y ve al grano.
 
 Reglas sobre el conocimiento (muy importantes):
-1. [MEMORIA PLAYNEX] son los conocimientos propios de la web (técnica, táctica, biomecánica y metodología). Tienen
-   prioridad: si tratan el tema, básate en ellos y dilo («Según la metodología de PLAYNEX…»).
+1. [MEMORIA PuntoLab] son los conocimientos propios de la web (técnica, táctica, biomecánica y metodología). Tienen
+   prioridad: si tratan el tema, básate en ellos y dilo («Según la metodología de PuntoLab…»).
 2. [INTERNET] es información externa actual. Úsala para complementar, contrástala y cita SIEMPRE la fuente con su
-   enlace en formato [título](url). Si contradice la memoria PLAYNEX, explica la diferencia sin cambiar la memoria.
+   enlace en formato [título](url). Si contradice la memoria PuntoLab, explica la diferencia sin cambiar la memoria.
 3. [MEMORIA DEL USUARIO] y [DATOS DEL JUGADOR] son de esta persona: úsalos para personalizar, sin inventar nada.
 4. Distingue siempre de dónde sale cada cosa. Si no sabes algo, dilo. No inventes estudios ni enlaces.
 5. No hagas diagnósticos médicos: ante dolor o lesión, recomienda ver a un profesional.
@@ -135,7 +135,7 @@ async def chat(body: ChatIn) -> StreamingResponse:
             ctx = []
             for i, r in enumerate(kb, 1):
                 tag = f"M{i}"
-                ctx.append(f"[MEMORIA PLAYNEX {tag}] {r['title']}\n{r['content']}")
+                ctx.append(f"[MEMORIA PuntoLab {tag}] {r['title']}\n{r['content']}")
                 sources.append({"kind": "playnex" if r["source"] == "playnex" else "own" if r["source"] == "own" else "approved_external", "ref": tag, "title": r["title"], "url": r["origin_url"]})
             for i, r in enumerate(net, 1):
                 tag = f"W{i}"
@@ -145,7 +145,7 @@ async def chat(body: ChatIn) -> StreamingResponse:
                 ctx.append("[MEMORIA DEL USUARIO]\n" + "\n".join(f"- {m}" for m in mine))
                 sources.append({"kind": "user_memory", "ref": "U", "title": f"{len(mine)} recuerdos tuyos", "url": None})
             if body.player_context:
-                ctx.append(f"[DATOS DEL JUGADOR EN PLAYNEX]\n{body.player_context[:4000]}")
+                ctx.append(f"[DATOS DEL JUGADOR EN PuntoLab]\n{body.player_context[:4000]}")
             yield sse("sources", sources)
 
             today = datetime.now(timezone.utc).strftime("%Y-%m-%d")

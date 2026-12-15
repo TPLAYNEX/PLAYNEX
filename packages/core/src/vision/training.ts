@@ -1,5 +1,5 @@
 /**
- * PLAYNEX Vision · motor de entrenamiento personalizado.
+ * PuntoLab Vision · motor de entrenamiento personalizado.
  * 1) Prioriza los errores (impacto × distancia a la referencia × confianza).
  * 2) Elige ejercicios de la biblioteca para los focos, según nivel y edad.
  * 3) Reparte sesiones semanales según la disponibilidad del jugador.

@@ -1,4 +1,4 @@
-# Marca PLAYNEX — «Teselas»
+# Marca PuntoLab — «Teselas»
 
 Logo elegido por el propietario el 5 de diciembre de 2026.
 

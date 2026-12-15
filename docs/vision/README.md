@@ -1,8 +1,8 @@
-# PLAYNEX Vision — documentación técnica
+# PuntoLab Vision — documentación técnica
 
-Apartado de PLAYNEX que analiza a un jugador a partir de vídeos de móvil y genera un plan de entrenamiento que se adapta a su evolución.
+Apartado de PuntoLab que analiza a un jugador a partir de vídeos de móvil y genera un plan de entrenamiento que se adapta a su evolución.
 
-Estudio de la Fase 1 (aprobado el 7 de diciembre de 2026): documento «PLAYNEX Vision — Fase 1: estudio técnico y arquitectura».
+Estudio de la Fase 1 (aprobado el 7 de diciembre de 2026): documento «PuntoLab Vision — Fase 1: estudio técnico y arquitectura».
 
 | Documento | Contenido |
 |---|---|

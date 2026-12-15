@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = safeNextPath(searchParams.get("next"), "/es/account");
 
-  // Enlaces con token_hash (plantillas de PLAYNEX): funcionan en cualquier dispositivo
+  // Enlaces con token_hash (plantillas de PuntoLab): funcionan en cualquier dispositivo
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
   if (tokenHash && (type === "recovery" || type === "email" || type === "signup")) {

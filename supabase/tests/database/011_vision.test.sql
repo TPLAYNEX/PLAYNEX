@@ -1,4 +1,4 @@
--- Pruebas de PLAYNEX Vision: privacidad de los datos del jugador, metodología y etiquetado.
+-- Pruebas de PuntoLab Vision: privacidad de los datos del jugador, metodología y etiquetado.
 begin;
 
 create extension if not exists pgtap with schema extensions;
@@ -40,7 +40,7 @@ select throws_ok(
 -- 5: los jugadores no editan la metodología
 select throws_ok(
   $$ insert into public.vision_methodologies (sport_id, version, name, config) select id, 99, 'Pirata', '{}' from public.sports where code = 'padel' $$,
-  '42501', null, 'Solo el equipo de PLAYNEX cambia la metodología'
+  '42501', null, 'Solo el equipo de PuntoLab cambia la metodología'
 );
 
 -- Otro jugador no ve nada ni puede colgar análisis en vídeos ajenos

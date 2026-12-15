@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-// Manifest de la PWA: permite instalar PLAYNEX en la pantalla de inicio.
+// Manifest de la PWA: permite instalar PuntoLab en la pantalla de inicio.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "PLAYNEX",
-    short_name: "PLAYNEX",
+    name: "PuntoLab",
+    short_name: "PuntoLab",
     description: "Reserva, juega y compite.",
     start_url: "/",
     id: "/",

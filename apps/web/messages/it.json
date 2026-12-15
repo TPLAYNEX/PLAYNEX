@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "PLAYNEX — Prenota, gioca e competi",
+    "title": "PuntoLab — Prenota, gioca e competi",
     "description": "Prenota campi da padel, trova partite del tuo livello e competi in tornei e campionati."
   },
   "Nav": {
@@ -20,7 +20,7 @@
   "Home": {
     "badge": "Anteprima",
     "title": "Prenota, gioca e competi.",
-    "subtitle": "PLAYNEX riunisce prenotazioni dei campi, partite aperte e competizioni di padel in un unico posto.",
+    "subtitle": "PuntoLab riunisce prenotazioni dei campi, partite aperte e competizioni di padel in un unico posto.",
     "ctaPlayer": "Crea un account giocatore",
     "ctaClub": "Registra il mio club",
     "players": "Per i giocatori",
@@ -31,7 +31,7 @@
     "organizersText": "Tornei, campionati, tabelloni e classifiche senza fogli di calcolo."
   },
   "Login": {
-    "title": "Accedi a PLAYNEX",
+    "title": "Accedi a PuntoLab",
     "email": "Email",
     "password": "Password",
     "submit": "Accedi",
@@ -43,7 +43,7 @@
   },
   "Signup": {
     "title": "Crea il tuo account",
-    "subtitle": "Gratis. Per prenotare, giocare e competere in qualsiasi club PLAYNEX.",
+    "subtitle": "Gratis. Per prenotare, giocare e competere in qualsiasi club PuntoLab.",
     "firstName": "Nome",
     "lastName": "Cognome",
     "email": "Email",
@@ -52,7 +52,7 @@
     "birthDate": "Data di nascita",
     "acceptTerms": "Accetto i <link>termini d'uso</link>.",
     "acceptPrivacy": "Ho letto l'<link>informativa sulla privacy</link>.",
-    "marketing": "Voglio ricevere le novità di PLAYNEX (facoltativo).",
+    "marketing": "Voglio ricevere le novità di PuntoLab (facoltativo).",
     "guardianConsent": "Sono il genitore o il tutore legale e autorizzo questa registrazione.",
     "submit": "Crea account",
     "submitting": "Creazione account…",
@@ -144,7 +144,7 @@
   },
   "Clubs": {
     "title": "Club",
-    "subtitle": "Club verificati su PLAYNEX. Prenota un campo in pochi secondi.",
+    "subtitle": "Club verificati su PuntoLab. Prenota un campo in pochi secondi.",
     "none": "Ancora nessun club verificato.",
     "book": "Prenota",
     "info": "Vedi club"

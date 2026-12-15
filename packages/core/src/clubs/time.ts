@@ -1,6 +1,6 @@
 /**
  * Fechas y horas en la zona horaria de cada club, sin librerías externas.
- * Regla de PLAYNEX: en base de datos todo va en UTC; la interfaz muestra la
+ * Regla de PuntoLab: en base de datos todo va en UTC; la interfaz muestra la
  * hora local del club.
  */
 

@@ -545,7 +545,7 @@ export async function askVision(question: string): Promise<LearnAnswer> {
   }
   const out = hits.map((h) => ({ id: h.id, kind: h.kind, title: h.title, snippet: h.snippet, body: byId.get(h.id)?.text ?? "" }));
   // Con IA (si el propietario la activa): la IA desarrolla la respuesta y usa como complemento la
-  // metodología del entrenador y la base de PLAYNEX
+  // metodología del entrenador y la base de PuntoLab
   const ai = (await aiEnabled(supabase))
     ? await aiAnswer(q, {
         coach: await coachMethodology(supabase, user.id),
@@ -767,7 +767,7 @@ export async function saveCoachSettings(formData: FormData) {
   refresh();
 }
 
-/** El equipo PLAYNEX asigna el plan de Vision (gratuito o Pro) mientras el cobro no esté activado. */
+/** El equipo PuntoLab asigna el plan de Vision (gratuito o Pro) mientras el cobro no esté activado. */
 export async function setVisionPlan(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, user } = await getUser();
   if (!user) return { error: "notLoggedIn" };

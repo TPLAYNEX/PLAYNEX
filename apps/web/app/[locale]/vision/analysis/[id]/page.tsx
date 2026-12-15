@@ -179,7 +179,7 @@ export default async function AnalysisPage({
       <section className="relative overflow-hidden rounded-3xl border border-brand/25 bg-paper/30" data-testid="analysis-hero">
         <div className="relative flex min-h-56 flex-col justify-end p-6 sm:min-h-72">
           <Link href="/vision" className="self-start rounded-full bg-paper/70 px-3 py-1 text-sm font-semibold text-ink backdrop-blur hover:text-petrol">
-            ← PLAYNEX Vision
+            ← PuntoLab Vision
           </Link>
           <h1 className="mt-auto pt-10 text-3xl font-black tracking-tight text-petrol sm:text-4xl">{video.title || t("title")}</h1>
         </div>

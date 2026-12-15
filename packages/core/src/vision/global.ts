@@ -1,5 +1,5 @@
 /**
- * PLAYNEX Vision · evaluación global del jugador.
+ * PuntoLab Vision · evaluación global del jugador.
  * Junta SOLO los análisis que el jugador ha añadido al global (los demás quedan en borrador),
  * separados por familia de golpe. Cada análisis pesa según su fiabilidad.
  */

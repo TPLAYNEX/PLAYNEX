@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "PLAYNEX — Reserva, joga e compete",
+    "title": "PuntoLab — Reserva, joga e compete",
     "description": "Reserva campos de padel, encontra jogos do teu nível e compete em torneios e ligas."
   },
   "Nav": {
@@ -20,7 +20,7 @@
   "Home": {
     "badge": "Pré-visualização",
     "title": "Reserva, joga e compete.",
-    "subtitle": "O PLAYNEX junta reservas de campos, jogos abertos e competições de padel num só lugar.",
+    "subtitle": "O PuntoLab junta reservas de campos, jogos abertos e competições de padel num só lugar.",
     "ctaPlayer": "Criar conta de jogador",
     "ctaClub": "Registar o meu clube",
     "players": "Para jogadores",
@@ -31,7 +31,7 @@
     "organizersText": "Torneios, ligas, quadros e rankings sem folhas de cálculo."
   },
   "Login": {
-    "title": "Entrar no PLAYNEX",
+    "title": "Entrar no PuntoLab",
     "email": "Email",
     "password": "Palavra-passe",
     "submit": "Entrar",
@@ -43,7 +43,7 @@
   },
   "Signup": {
     "title": "Cria a tua conta",
-    "subtitle": "Grátis. Para reservar, jogar e competir em qualquer clube PLAYNEX.",
+    "subtitle": "Grátis. Para reservar, jogar e competir em qualquer clube PuntoLab.",
     "firstName": "Nome",
     "lastName": "Apelidos",
     "email": "Email",
@@ -52,7 +52,7 @@
     "birthDate": "Data de nascimento",
     "acceptTerms": "Aceito os <link>termos de uso</link>.",
     "acceptPrivacy": "Li a <link>política de privacidade</link>.",
-    "marketing": "Quero receber novidades do PLAYNEX (opcional).",
+    "marketing": "Quero receber novidades do PuntoLab (opcional).",
     "guardianConsent": "Sou o pai, a mãe ou o tutor legal e autorizo este registo.",
     "submit": "Criar conta",
     "submitting": "A criar conta…",
@@ -144,7 +144,7 @@
   },
   "Clubs": {
     "title": "Clubes",
-    "subtitle": "Clubes verificados no PLAYNEX. Reserva campo em segundos.",
+    "subtitle": "Clubes verificados no PuntoLab. Reserva campo em segundos.",
     "none": "Ainda não há clubes verificados.",
     "book": "Reservar",
     "info": "Ver clube"

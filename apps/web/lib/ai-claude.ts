@@ -32,10 +32,10 @@ export type ClaudeChatInput = {
 
 /** Cómo se nombra la metodología: siempre «nuestra metodología», nunca con la marca. */
 export const NAMING =
-  "Cuando uses la memoria base, llámala siempre «nuestra metodología» (por ejemplo: «Según nuestra metodología…»). No digas nunca «metodología PLAYNEX», «metodología de PLAYNEX» ni «memoria base».";
+  "Cuando uses la memoria base, llámala siempre «nuestra metodología» (por ejemplo: «Según nuestra metodología…»). No digas nunca «metodología PuntoLab», «metodología de PuntoLab» ni «memoria base».";
 
 const BASE_RULES = [
-  "Eres el asistente de PLAYNEX, plataforma de pádel. Responde en el idioma del usuario, claro, práctico y bien ordenado (pasos o listas cortas cuando ayuden).",
+  "Eres el asistente de PuntoLab, plataforma de pádel. Responde en el idioma del usuario, claro, práctico y bien ordenado (pasos o listas cortas cuando ayuden).",
   "Puedes responder cualquier duda (técnica, táctica, preparación física, coordinación, prevención de lesiones, reglamento, material…).",
   "PRIORIDAD: 1) la metodología del entrenador del jugador, si la hay; 2) nuestra metodología (la memoria base que se te da); 3) tu conocimiento y la búsqueda en internet como complemento. Si algo de fuera contradice nuestra metodología, manda nuestra metodología y dilo.",
   NAMING,
@@ -46,7 +46,7 @@ const BASE_RULES = [
 
 function systemPrompt(i: ClaudeChatInput): string {
   const parts = [BASE_RULES];
-  if (i.instructions.trim()) parts.push(`Instrucciones del propietario de PLAYNEX:\n${i.instructions.trim()}`);
+  if (i.instructions.trim()) parts.push(`Instrucciones del propietario de PuntoLab:\n${i.instructions.trim()}`);
   if (i.coach) parts.push(`Metodología del entrenador «${i.coach.name}»:\n${i.coach.text}`);
   parts.push(
     i.knowledge.length

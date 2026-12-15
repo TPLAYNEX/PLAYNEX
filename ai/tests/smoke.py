@@ -1,4 +1,4 @@
-"""Prueba real del servidor de IA de PLAYNEX (se ejecuta en GitHub Actions con un Qwen pequeño).
+"""Prueba real del servidor de IA de PuntoLab (se ejecuta en GitHub Actions con un Qwen pequeño).
 Comprueba cada componente: Ollama/Qwen, memoria base (pgvector), SearXNG, Crawl4AI y Mem0."""
 import json
 import os
@@ -61,7 +61,7 @@ check("Memoria base accesible", health["knowledge"].get("ok"), health["knowledge
 subprocess.run(
     ["psql", PG, "-v", "ON_ERROR_STOP=1", "-c",
      "insert into public.ai_knowledge (title, body, topic) values ('Dato de prueba ZQX', "
-     "'En PLAYNEX el ejercicio ZQX consiste en 30 bandejas seguidas apuntando a la reja con el codo alto.', 'technique')"],
+     "'En PuntoLab el ejercicio ZQX consiste en 30 bandejas seguidas apuntando a la reja con el codo alto.', 'technique')"],
     check=True,
 )
 t = time.time()
@@ -72,7 +72,7 @@ check("Metodología de Vision copiada", sync["playnex"] >= 1 or sync["embedded"]
 
 # 3) Chat con la memoria base, sin internet
 t = time.time()
-text, sources, err = chat("¿En qué consiste el ejercicio ZQX de PLAYNEX?", web="off")
+text, sources, err = chat("¿En qué consiste el ejercicio ZQX de PuntoLab?", web="off")
 print("respuesta:", text[:500], f"({time.time() - t:.0f}s)")
 check("Respuesta progresiva de Qwen", len(text) > 20 and not err, err or "")
 check("Usa la memoria base como fuente", any("ZQX" in (s.get("title") or "") for s in sources), [s.get("title") for s in sources])

@@ -1,5 +1,5 @@
 /**
- * PLAYNEX Vision · movimiento del golpe.
+ * PuntoLab Vision · movimiento del golpe.
  * Para cada golpe del vídeo se analizan sus fases alrededor del impacto:
  *  preparación (desde que la muñeca está más atrasada hasta el impacto), velocidad en el impacto,
  *  amplitud del gesto, terminación (recorrido después del impacto) y transferencia del peso

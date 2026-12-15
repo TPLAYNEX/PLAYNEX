@@ -146,7 +146,7 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await expect(page.getByText("Carla R. (tú)")).toBeVisible();
   await page.getByLabel("Email").fill(`nadie-${unique}@test.playnex`);
   await page.getByRole("button", { name: "Añadir", exact: true }).click();
-  await expect(page.getByText(/No hay ninguna cuenta de PLAYNEX/)).toBeVisible();
+  await expect(page.getByText(/No hay ninguna cuenta de PuntoLab/)).toBeVisible();
 
   // Resumen completo
   await page.getByRole("link", { name: "Resumen" }).click();
@@ -415,7 +415,7 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
   // El club crea el torneo, una categoría de eliminatoria directa y lo publica
   await login(page, email);
   await page.goto(`/es/club/${clubSlug}/tournaments`);
-  await page.getByLabel("Nombre del torneo").fill("Open PLAYNEX");
+  await page.getByLabel("Nombre del torneo").fill("Open PuntoLab");
   await page.getByLabel("Empieza").fill(date);
   await page.getByLabel("Termina").fill(date);
   await page.getByRole("button", { name: "Crear torneo" }).click();
@@ -436,7 +436,7 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
   await page.getByTestId("play-menu-button").click();
   await page.getByTestId("play-menu-competitions").click();
   await page.getByTestId("play-menu-competitions-sub").getByRole("menuitem", { name: "Competición", exact: true }).click();
-  await page.getByTestId(`tournament-${tournamentId}`).getByRole("link", { name: "Open PLAYNEX" }).click();
+  await page.getByTestId(`tournament-${tournamentId}`).getByRole("link", { name: "Open PuntoLab" }).click();
   await page.getByLabel("Nombre de usuario de tu pareja").fill(`@${ines.username}`);
   await page.getByRole("button", { name: "Inscribirnos" }).click();
   await expect(page.getByText("Estás inscrito: Carla R. / Ines")).toBeVisible();
@@ -488,9 +488,9 @@ test("torneo: el club lo crea, las parejas se inscriben y el cuadro avanza con l
 
   // Mis competiciones: la organizo (con su pestaña de gestión) y estoy inscrita
   await page.goto("/es/account/competitions");
-  await expect(page.getByTestId("my-organized")).toContainText("Open PLAYNEX");
-  await expect(page.getByTestId("my-entered")).toContainText("Open PLAYNEX");
-  await page.getByTestId("my-organized").getByRole("link", { name: "Open PLAYNEX" }).first().click();
+  await expect(page.getByTestId("my-organized")).toContainText("Open PuntoLab");
+  await expect(page.getByTestId("my-entered")).toContainText("Open PuntoLab");
+  await page.getByTestId("my-organized").getByRole("link", { name: "Open PuntoLab" }).first().click();
   await expect(page.getByTestId("tournament-tabs")).toBeVisible();
   await page.getByTestId("tournament-tabs").getByRole("link", { name: "Gestión" }).click();
   await expect(page).toHaveURL(new RegExp(`/es/club/${clubSlug}/tournaments/${tournamentId}$`));
@@ -608,7 +608,7 @@ test("expansión: más idiomas, selector de idioma y mapa del sitio", async ({ p
   expect(await sitemap.text()).toContain("/es/clubs/");
 });
 
-test("PLAYNEX Vision: perfil, analizador y administración de la metodología", async ({ page }) => {
+test("PuntoLab Vision: perfil, analizador y administración de la metodología", async ({ page }) => {
   await login(page, email);
   await page.getByRole("banner").getByRole("link", { name: "Vision" }).click();
   await expect(page).toHaveURL(/\/es\/vision$/);
@@ -655,14 +655,14 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await page.getByLabel("Golpe que vas a analizar").selectOption("bandeja");
   await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("bandeja");
 
-  // Área entrenador (la cuenta de pruebas es del equipo PLAYNEX)
+  // Área entrenador (la cuenta de pruebas es del equipo PuntoLab)
   await page.goto("/es/vision");
   await expect(page.getByTestId("vision-account")).toContainText("Cuenta de entrenador o club");
   await page.getByTestId("vision-coach-area").click();
   await expect(page).toHaveURL(/\/es\/vision\/coach$/);
   await page.getByLabel("Nombre de usuario del jugador").fill("nadie_existe_xyz");
   await page.getByRole("button", { name: "Invitar jugador" }).click();
-  await expect(page.getByText("No hay ninguna cuenta de PLAYNEX con ese nombre de usuario.")).toBeVisible();
+  await expect(page.getByText("No hay ninguna cuenta de PuntoLab con ese nombre de usuario.")).toBeVisible();
   // La posición biomecánica cuenta o no en la nota del golpe (decide el entrenador)
   await expect(page.getByTestId("coach-settings")).toContainText("Incluir la posición biomecánica en la nota del golpe");
   // Metodología personalizada del entrenador: añadir un paso a la víbora
@@ -698,7 +698,7 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   // Planes de Vision (gratuito 3 golpes / Pro ilimitado)
   await page.getByTestId("vision-plans").getByLabel("Email del jugador").fill("nadie-existe@playnex.test");
   await page.getByTestId("vision-plans").getByRole("button", { name: "Asignar plan" }).click();
-  await expect(page.getByTestId("vision-plans")).toContainText("No hay ninguna cuenta de PLAYNEX con ese email.");
+  await expect(page.getByTestId("vision-plans")).toContainText("No hay ninguna cuenta de PuntoLab con ese email.");
   // Memoria de metodología y preguntas sin respuesta
   await expect(page.getByTestId("vision-memory")).toContainText("Cómo mejorar la flexión de piernas (defensa)");
   await expect(page.getByTestId("vision-unanswered")).toContainText("receta de paella valenciana");

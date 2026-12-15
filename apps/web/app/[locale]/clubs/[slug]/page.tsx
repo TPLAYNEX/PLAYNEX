@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const club = await loadClub(slug);
   if (!club) return {};
   const city = club.venue?.city ? ` · ${club.venue.city}` : "";
-  return { title: `${club.org.name}${city} · PLAYNEX` };
+  return { title: `${club.org.name}${city} · PuntoLab` };
 }
 
 export default async function PublicClubPage({ params }: Props) {

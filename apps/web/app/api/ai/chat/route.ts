@@ -79,7 +79,7 @@ export async function POST(request: Request) {
 
   let upstreamBody: ReadableStream<Uint8Array> | null = null;
   if (useClaude) {
-    // Memoria base: metodología de PLAYNEX y conocimientos aprobados desde el panel de admin
+    // Memoria base: metodología de PuntoLab y conocimientos aprobados desde el panel de admin
     const knowledge: Parameters<typeof claudeChatStream>[0]["knowledge"] = [];
     let instructions = "";
     try {

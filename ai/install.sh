@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o actualiza el servidor de IA de PLAYNEX en Ubuntu/Debian (se ejecuta en el servidor).
+# Instala o actualiza el servidor de IA de PuntoLab en Ubuntu/Debian (se ejecuta en el servidor).
 set -euo pipefail
 cd ~/playnex-ai
 

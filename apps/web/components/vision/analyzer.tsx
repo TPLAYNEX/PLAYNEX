@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PLAYNEX Vision · analizador en el propio dispositivo.
+ * PuntoLab Vision · analizador en el propio dispositivo.
  * El vídeo NO sale del móvil salvo que el jugador decida guardarlo: aquí se
  * extrae el esqueleto (MediaPipe Pose, Apache 2.0), se calculan las métricas
  * con @playnex/core y al servidor solo se envían esos datos.

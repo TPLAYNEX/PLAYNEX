@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Conexión con el servidor de IA propio de PLAYNEX (Ollama + Qwen, SearXNG, Crawl4AI, Mem0).
+ * Conexión con el servidor de IA propio de PuntoLab (Ollama + Qwen, SearXNG, Crawl4AI, Mem0).
  * Sin AI_GATEWAY_URL / AI_GATEWAY_TOKEN la IA está «apagada» y el chat responde con la memoria.
  */
 export function aiGateway(): { url: string; token: string } | null {

@@ -1,4 +1,4 @@
-# Arquitectura de PLAYNEX
+# Arquitectura de PuntoLab
 
 Documento completo (decisiones, base de datos, módulos, costes, fases y riesgos):
 https://claude.ai/artifact/PCEErHLKujmQv53yMjb1Yr

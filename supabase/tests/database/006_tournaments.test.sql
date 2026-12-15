@@ -84,7 +84,7 @@ select set_config('request.jwt.claims', '{"sub":"a7000000-0000-0000-0000-0000000
 -- 6
 select throws_ok(
   $$ select public.register_tournament_team('a7500000-0000-0000-0000-000000000001', 'nadie@test.playnex') $$,
-  'P0001', 'partner_not_found', 'La pareja debe tener cuenta en PLAYNEX'
+  'P0001', 'partner_not_found', 'La pareja debe tener cuenta en PuntoLab'
 );
 -- 7
 select throws_ok(

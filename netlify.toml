@@ -1,4 +1,4 @@
-# Copia de pruebas de PLAYNEX en Netlify (dic 2026), para comprobar si evita los bloqueos de LaLiga
+# Copia de pruebas de PuntoLab en Netlify (dic 2026), para comprobar si evita los bloqueos de LaLiga
 # a Cloudflare. La web principal sigue en Cloudflare. Esta copia se publica desde
 # la rama «netlify»: solo se publica cuando se sube algo a esa rama, para no gastar los
 # créditos del plan gratis (cada publicación gasta 15).

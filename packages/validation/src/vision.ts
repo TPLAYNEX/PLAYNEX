@@ -9,7 +9,7 @@ const scale = z.discriminatedUnion("type", [
   z.object({ type: z.literal("range"), min: num, max: num, tolerance: num.positive() }).refine((s) => s.min <= s.max, "order"),
 ]);
 
-/** Metodología de PLAYNEX Vision: se valida entera antes de guardar una versión. */
+/** Metodología de PuntoLab Vision: se valida entera antes de guardar una versión. */
 export const methodologyConfigSchema = z
   .object({
     areas: z.array(z.object({ code, name: z.string().min(2).max(60), weight: num.min(0).max(10) })).min(1).max(12),
@@ -47,7 +47,7 @@ export const methodologyConfigSchema = z
     });
   });
 
-/** Perfil de PLAYNEX Vision. */
+/** Perfil de PuntoLab Vision. */
 export const visionProfileSchema = z.object({
   experienceYears: z.coerce.number().min(0).max(80),
   goals: z.array(z.string().trim().min(2).max(80)).max(8),

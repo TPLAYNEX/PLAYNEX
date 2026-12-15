@@ -35,7 +35,7 @@ export function ErrorScreen({ error, reset }: { error: Error & { digest?: string
   return (
     <div style={{ minHeight: "100vh", background: "#1b2126", color: "#f2f5f4", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, sans-serif" }}>
       <div style={{ maxWidth: 420, textAlign: "center" }}>
-        <p style={{ fontSize: 28, fontWeight: 900, color: "#3ef0b0" }}>PLAYNEX</p>
+        <p style={{ fontSize: 28, fontWeight: 900, color: "#3ef0b0" }}>PuntoLab</p>
         <p style={{ marginTop: 12, fontSize: 18, fontWeight: 700 }}>Algo ha fallado al abrir esta página.</p>
         <p style={{ marginTop: 8, fontSize: 14, color: "#a7b3ae" }}>Pulsa «Recargar». Si vuelve a pasar, el equipo ya ha recibido el aviso del error.</p>
         <div style={{ marginTop: 20, display: "flex", gap: 8, justifyContent: "center" }}>

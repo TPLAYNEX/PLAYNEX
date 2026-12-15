@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
-/** Componentes base del sistema de diseño de PLAYNEX. */
+/** Componentes base del sistema de diseño de PuntoLab. */
 
 export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");

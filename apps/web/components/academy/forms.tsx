@@ -27,7 +27,7 @@ export function CreateAcademyForm() {
   );
 }
 
-/** Invitar por el email de la cuenta de PLAYNEX (solo usuarios registrados). */
+/** Invitar por el email de la cuenta de PuntoLab (solo usuarios registrados). */
 export function InviteMemberForm({ academyId, canInviteCoach }: { academyId: string; canInviteCoach: boolean }) {
   const t = useTranslations("Academy");
   const [state, action] = useActionState(inviteMember, initialFormState);

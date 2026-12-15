@@ -1,4 +1,4 @@
-"""Configuración del servidor de IA de PLAYNEX (todo por variables de entorno)."""
+"""Configuración del servidor de IA de PuntoLab (todo por variables de entorno)."""
 import os
 
 

@@ -21,7 +21,7 @@ export const matchOptionsSchema = z
   })
   .refine((v) => v.levelMin <= v.levelMax, { path: ["levelMax"], message: "range" });
 
-/** Partido fuera de un club de PLAYNEX: lugar, día, hora y duración. */
+/** Partido fuera de un club de PuntoLab: lugar, día, hora y duración. */
 export const externalMatchSchema = z.object({
   locationName: z.string().trim().min(2).max(120),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

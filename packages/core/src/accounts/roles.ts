@@ -1,5 +1,5 @@
 /**
- * Roles de PLAYNEX. Deben coincidir con los enums de la base de datos
+ * Roles de PuntoLab. Deben coincidir con los enums de la base de datos
  * (supabase/migrations/*_organizations_and_roles.sql).
  */
 

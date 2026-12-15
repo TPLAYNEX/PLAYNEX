@@ -10,7 +10,7 @@ type EvalRow = { analysis_id: string; created_at: string; stroke: string | null;
 
 /**
  * Ficha del jugador para su academia: las evaluaciones que él ha incluido en su evaluación general,
- * su evolución desde que usa PLAYNEX, las observaciones del entrenador y la propuesta de la IA.
+ * su evolución desde que usa PuntoLab, las observaciones del entrenador y la propuesta de la IA.
  */
 export default async function AcademyPlayerPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ a?: string }> }) {
   const { locale, id } = await params;

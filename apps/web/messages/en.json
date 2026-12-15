@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "PLAYNEX — Book, play and compete",
+    "title": "PuntoLab — Book, play and compete",
     "description": "Book padel courts, find matches at your level and compete in tournaments and leagues."
   },
   "Nav": {
@@ -33,7 +33,7 @@
     "privacy": "Privacy",
     "terms": "Terms of use",
     "language": "Language",
-    "copyright": "© {year} PLAYNEX. All rights reserved."
+    "copyright": "© {year} PuntoLab. All rights reserved."
   },
   "Home": {
     "badge": "Preview",
@@ -41,9 +41,9 @@
     "subtitle": "Court bookings, open matches, tournaments, rankings and video stroke analysis. All of padel in one place.",
     "ctaPlayer": "Create a player account",
     "ctaClub": "Register my club",
-    "ctaVision": "Discover PLAYNEX Vision",
+    "ctaVision": "Discover PuntoLab Vision",
     "courtCaption": "A 20 × 10 m court: net, service lines and the path of a lob.",
-    "factsTitle": "What's inside PLAYNEX",
+    "factsTitle": "What's inside PuntoLab",
     "facts": {
       "strokes": "strokes in Vision's base methodology",
       "families": "stroke families: from serve to smash",
@@ -85,7 +85,7 @@
         "tags": "Local|Provincial|Regional|National"
       },
       "vision": {
-        "title": "PLAYNEX Vision",
+        "title": "PuntoLab Vision",
         "text": "Film your stroke with your phone and review technique and mechanics, with the base methodology or your coach's.",
         "tags": "Technique|Mechanics|Improvement plan"
       },
@@ -96,7 +96,7 @@
       }
     },
     "visionTitle": "Your stroke, measured with method.",
-    "visionText": "Vision's base methodology follows the PLAYNEX tactical objectives guide: {strokes} strokes, each with its objective, its steps and the positions checked in the video.",
+    "visionText": "Vision's base methodology follows the PuntoLab tactical objectives guide: {strokes} strokes, each with its objective, its steps and the positions checked in the video.",
     "visionSteps": {
       "1": {
         "title": "Film from the side",
@@ -129,7 +129,7 @@
   },
   "Signup": {
     "title": "Create your account",
-    "subtitle": "Free. Use it to book, play and compete at any PLAYNEX club.",
+    "subtitle": "Free. Use it to book, play and compete at any PuntoLab club.",
     "firstName": "First name",
     "lastName": "Last name",
     "email": "Email",
@@ -138,7 +138,7 @@
     "birthDate": "Date of birth",
     "acceptTerms": "I accept the <link>terms of use</link>.",
     "acceptPrivacy": "I have read the <link>privacy policy</link>.",
-    "marketing": "Send me PLAYNEX news (optional).",
+    "marketing": "Send me PuntoLab news (optional).",
     "guardianConsent": "I am the parent or legal guardian and I authorize this sign-up.",
     "submit": "Create account",
     "submitting": "Creating account…",
@@ -148,7 +148,7 @@
     "usernameHint": "Your partner and coach will find you with it. Leave it empty and we'll create one."
   },
   "Login": {
-    "title": "Log in to PLAYNEX",
+    "title": "Log in to PuntoLab",
     "email": "Email",
     "password": "Password",
     "submit": "Log in",
@@ -270,7 +270,7 @@
     "subtitle": "Free during launch. We'll review the details before publishing it.",
     "name": "Club name",
     "slug": "Web address",
-    "slugHint": "Your club will be at playnex/{slug}",
+    "slugHint": "Your club will be at puntolab/{slug}",
     "country": "Country",
     "city": "City",
     "email": "Club contact email",
@@ -278,7 +278,7 @@
     "billingTitle": "Billing details (optional for now)",
     "legalName": "Legal name (optional)",
     "taxId": "Tax ID (optional)",
-    "reviewNote": "Once submitted, your club is pending verification. You will be its owner on PLAYNEX.",
+    "reviewNote": "Once submitted, your club is pending verification. You will be its owner on PuntoLab.",
     "submit": "Register club",
     "submitting": "Registering…",
     "slugOptional": "Web address (optional)",
@@ -321,7 +321,7 @@
       "reports_open": "Open reports",
       "suspended": "Suspended accounts",
       "signups": "Daily sign-ups (last 30 days)",
-      "internal": "Internal report: only the PLAYNEX team sees it. Real platform figures."
+      "internal": "Internal report: only the PuntoLab team sees it. Real platform figures."
     },
     "users": {
       "search": "Search",
@@ -340,7 +340,7 @@
       "setLevel": "Verified level",
       "setLevelHint": "0 to 7. Replaces the current level.",
       "saveLevel": "Save level",
-      "role": "PLAYNEX role",
+      "role": "PuntoLab role",
       "noRole": "None",
       "saveRole": "Save role"
     },
@@ -472,7 +472,7 @@
     },
     "forbidden": "You don't have permission to make this change.",
     "duplicate": "Something with that name already exists.",
-    "memberNotFound": "There's no PLAYNEX account with that email. Ask them to sign up first.",
+    "memberNotFound": "There's no PuntoLab account with that email. Ask them to sign up first.",
     "booking": {
       "slot_taken": "That time was just booked. Choose another.",
       "outside_hours": "Outside the club's opening hours.",
@@ -510,7 +510,7 @@
     },
     "tournament": {
       "registration_closed": "Registration for this category is closed.",
-      "partner_not_found": "No PLAYNEX account with that email. Ask your partner to sign up.",
+      "partner_not_found": "No PuntoLab account with that email. Ask your partner to sign up.",
       "partner_is_you": "That's your own email: enter your partner's.",
       "already_registered": "You or your partner are already registered in this category.",
       "partner_no_level": "Your partner has no level yet: they must take the questionnaire in “My account”.",
@@ -553,12 +553,12 @@
       "invalid_config": "The configuration isn't valid (see the detail)."
     },
     "vision_not_a_coach": "That account isn't a coach or club account.",
-    "vision_coach_not_found": "There's no PLAYNEX account with that email.",
-    "vision_player_not_found": "There's no PLAYNEX account with that email.",
+    "vision_coach_not_found": "There's no PuntoLab account with that email.",
+    "vision_player_not_found": "There's no PuntoLab account with that email.",
     "notPublished": "Publish the tournament before notifying.",
-    "vision_username_not_found": "There's no PLAYNEX account with that username.",
+    "vision_username_not_found": "There's no PuntoLab account with that username.",
     "aiPlaynexManaged": "This is updated automatically from the Vision methodology.",
-    "academy_user_not_found": "There's no PLAYNEX account with that email.",
+    "academy_user_not_found": "There's no PuntoLab account with that email.",
     "academy_already_member": "That person is already a member or has a pending invitation.",
     "academy_exercise_invalid": "Check the drills: each one needs a part, type, minutes (1 to 240) and description.",
     "academy_exercise_empty": "Add at least one drill with its description."
@@ -582,7 +582,7 @@
     "reportSent": "Report sent. Thanks: we'll review it as soon as possible.",
     "vision_invited": "Invitation sent. The player will see it on their Vision page.",
     "taskSent": "Task sent. They'll see it in “My tasks” and in their notifications.",
-    "notified": "Notification sent inside PLAYNEX.",
+    "notified": "Notification sent inside PuntoLab.",
     "notifiedNone": "There's no one new to notify (each person gets a tournament notice only once).",
     "vision_requested": "Request sent. Once the coach accepts, their methodology will apply.",
     "academy_invited": "Invitation sent. Once accepted, they'll appear as an active member."
@@ -631,7 +631,7 @@
     "summary": {
       "created": "Club registered. Set it up while we verify it: once ready, players will see it.",
       "pending": "Your club is pending verification. You can set everything up now: it will be visible as soon as we verify it.",
-      "suspended": "This club is suspended and not visible to players. Please contact PLAYNEX.",
+      "suspended": "This club is suspended and not visible to players. Please contact PuntoLab.",
       "setupTitle": "Setup: {done} of {total}",
       "edit": "Review",
       "start": "Start",
@@ -665,7 +665,7 @@
       "city": "City",
       "postalCode": "Postal code",
       "save": "Save venue",
-      "missing": "This club has no venue. Please contact PLAYNEX."
+      "missing": "This club has no venue. Please contact PuntoLab."
     },
     "hours": {
       "title": "Opening hours",
@@ -751,7 +751,7 @@
       "you": "you",
       "remove": "Remove",
       "addTitle": "Add someone to the team",
-      "addHelp": "They need an existing PLAYNEX account with that email.",
+      "addHelp": "They need an existing PuntoLab account with that email.",
       "email": "Email",
       "role": "Role",
       "add": "Add",
@@ -778,7 +778,7 @@
     },
     "payments": {
       "title": "Online payments",
-      "platformOff": "Online payments aren't active on PLAYNEX yet. Meanwhile, players pay at the club. We'll let you know when you can charge bookings in advance.",
+      "platformOff": "Online payments aren't active on PuntoLab yet. Meanwhile, players pay at the club. We'll let you know when you can charge bookings in advance.",
       "connectHelp": "Connect a Stripe account to charge bookings and entry fees in advance. Money goes straight to your account.",
       "connect": "Connect with Stripe",
       "on": "Online payment on: players pay when booking.",
@@ -856,7 +856,7 @@
     "noCourts": "Add courts to see the schedule.",
     "free": "Free all day.",
     "block": "Block",
-    "fromApp": "PLAYNEX booking",
+    "fromApp": "PuntoLab booking",
     "fromClub": "Club booking",
     "cancelled": "Cancelled",
     "cancel": "Cancel",
@@ -908,8 +908,8 @@
     "cancel": "Cancel match",
     "cancelFreesCourt": "Cancelling also frees the booked court.",
     "newTitle": "Create match",
-    "newSubtitle": "For matches at a venue that isn't on PLAYNEX yet.",
-    "atClubHint": "Playing at a PLAYNEX club? Book the court and choose “Open match” when confirming.",
+    "newSubtitle": "For matches at a venue that isn't on PuntoLab yet.",
+    "atClubHint": "Playing at a PuntoLab club? Book the court and choose “Open match” when confirming.",
     "findClub": "See clubs",
     "form": {
       "modeLegend": "What do you want to do?",
@@ -979,14 +979,14 @@
   },
   "Clubs": {
     "title": "Clubs",
-    "subtitle": "Verified clubs on PLAYNEX. Book a court in seconds.",
+    "subtitle": "Verified clubs on PuntoLab. Book a court in seconds.",
     "none": "No verified clubs yet.",
     "book": "Book",
     "info": "View club"
   },
   "Tournaments": {
     "title": "Tournaments",
-    "subtitle": "Open tournaments at PLAYNEX clubs. Sign up with your partner.",
+    "subtitle": "Open tournaments at PuntoLab clubs. Sign up with your partner.",
     "none": "No open tournaments right now.",
     "status": {
       "draft": "Draft",
@@ -1062,7 +1062,7 @@
     },
     "register": {
       "partnerEmail": "Your partner's email",
-      "partnerHint": "Your partner needs a PLAYNEX account with a calculated level.",
+      "partnerHint": "Your partner needs a PuntoLab account with a calculated level.",
       "submit": "Register us",
       "slots": "Which times can you NOT play?",
       "slotsHint": "Tick only the slots that don't work for you. If all work, tick none.",
@@ -1205,7 +1205,7 @@
   },
   "RankingsHow": {
     "title": "How does the ranking work?",
-    "intro": "PLAYNEX has two rankings: by points (what you win competing over the last year) and by level (how well you play now). Both can be viewed for your town, province, region or the whole of Spain.",
+    "intro": "PuntoLab has two rankings: by points (what you win competing over the last year) and by level (how well you play now). Both can be viewed for your town, province, region or the whole of Spain.",
     "pointsTitle": "Points ranking",
     "pointsText": "Adds up the points you have earned in the last 12 months. Points older than a year stop counting, so the ranking reflects your current form.",
     "tournamentsTitle": "Tournaments: depending on how far you go",
@@ -1238,7 +1238,7 @@
     "title": "My academy",
     "subtitle": "Manage your players and coaches, send training sessions and follow each player's progress.",
     "createTitle": "Do you run an academy?",
-    "createHelp": "Create it to invite your coaches and players by the email of their PLAYNEX account and send them training sessions.",
+    "createHelp": "Create it to invite your coaches and players by the email of their PuntoLab account and send them training sessions.",
     "name": "Academy name",
     "create": "Create academy",
     "chooseAcademy": "Choose academy",
@@ -1268,7 +1268,7 @@
     "deleteTraining": "Delete",
     "noTrainings": "You haven't created any training sessions yet.",
     "members": "Members",
-    "inviteEmail": "Email of their PLAYNEX account",
+    "inviteEmail": "Email of their PuntoLab account",
     "inviteHint": "Registered users only. They'll get a notice and must accept.",
     "inviteRole": "As",
     "invite": "Invite",
@@ -1332,7 +1332,7 @@
   },
   "Report": {
     "title": "Report a problem",
-    "subtitle": "About: {kind}. The PLAYNEX team will review it.",
+    "subtitle": "About: {kind}. The PuntoLab team will review it.",
     "link": "Report a problem",
     "message": "What happened?",
     "messageHint": "Give details (at least 10 characters). Don't include bank details or passwords.",
@@ -1353,7 +1353,7 @@
   },
   "Vision": {
     "title": "Analyse your game and train with a plan made for you",
-    "subtitle": "Record a video with your phone: PLAYNEX Vision measures your posture, balance and movement, evaluates you and builds a training plan that adapts as you improve.",
+    "subtitle": "Record a video with your phone: PuntoLab Vision measures your posture, balance and movement, evaluates you and builds a training plan that adapts as you improve.",
     "editProfile": "My Vision profile",
     "completeProfile": "Complete my profile",
     "newAnalysis": "New analysis",
@@ -1434,7 +1434,7 @@
       },
       "consentOthers": "I have permission from the other people in the video. A photo of the moment of impact is saved for your report.",
       "keepVideo": "Also save the video in my account (private; otherwise only the data is saved).",
-      "consentTraining": "I allow this video to be used to train PLAYNEX Vision models (you can withdraw this anytime).",
+      "consentTraining": "I allow this video to be used to train PuntoLab Vision models (you can withdraw this anytime).",
       "save": "Save and see my evaluation",
       "saving": "Saving…",
       "errors": {
@@ -1500,7 +1500,7 @@
       "levelReset": "Set straight (0°)",
       "limitTitle": "You've used your free analyses",
       "limitText": "The free plan includes {n} analysed strokes. With Pro you analyse strokes without limit.",
-      "proSoon": "Pro can't be purchased online yet: ask the PLAYNEX team.",
+      "proSoon": "Pro can't be purchased online yet: ask the PuntoLab team.",
       "freeCounter": "Free plan: {left} of {n} strokes left to analyse.",
       "sameStrokeNote": "Several takes: they must be of the same exact stroke, recorded at once from different angles.",
       "sameStroke": "I confirm all takes are of the same exact stroke (the same moment recorded from different angles)."
@@ -1773,7 +1773,7 @@
         "info": "Check"
       },
       "draft": "Indicative draft ranges: pending validation by the coaching team.",
-      "validated": "Ranges reviewed by the PLAYNEX coaching team.",
+      "validated": "Ranges reviewed by the PuntoLab coaching team.",
       "sourceUser": "Stroke chosen by you",
       "sourceCorrected": "Stroke corrected by you",
       "sourceDetected": "Stroke detected automatically (estimate)",
@@ -1796,7 +1796,7 @@
       "noMovement": "The stroke couldn't be found in the video to draw its movement.",
       "coachExplain": "How to correct it, according to your coach",
       "strokeScore": "Stroke score",
-      "strokeScoreBase": "Video evaluation with the PLAYNEX base methodology.",
+      "strokeScoreBase": "Video evaluation with the PuntoLab base methodology.",
       "strokeScoreCoach": "Video evaluation with your coach's methodology.",
       "strokeScoreWithPosition": "Video evaluation ({base}) with the biomechanical position ({position}) included: 60 % / 40 %.",
       "objective": "Stroke objective",
@@ -1895,7 +1895,7 @@
       "title": "My coach or club",
       "help": "Link your coach or club so they can upload your personal methodology. You can remove them any time.",
       "email": "Your coach's or club's email",
-      "emailHint": "They need a PLAYNEX coach or club account.",
+      "emailHint": "They need a PuntoLab coach or club account.",
       "add": "Link",
       "remove": "Remove"
     },
@@ -1986,7 +1986,7 @@
       "create": "Create article"
     },
     "coachArea": "Coach area",
-    "inviteFrom": "{name} wants to be your coach on PLAYNEX Vision and personalise your methodology.",
+    "inviteFrom": "{name} wants to be your coach on PuntoLab Vision and personalise your methodology.",
     "accept": "Accept",
     "decline": "Decline",
     "yourCoach": "Your coach: {name}",
@@ -2007,7 +2007,7 @@
     "methodology": {
       "appliedTitle": "Methodology applied",
       "base": "Base methodology",
-      "baseHelp": "No coach has assigned you their methodology. Your strokes are evaluated with PLAYNEX's base methodology.",
+      "baseHelp": "No coach has assigned you their methodology. Your strokes are evaluated with PuntoLab's base methodology.",
       "assignedBy": "Assigned by {coach}",
       "coachDefaultName": "{coach}'s methodology",
       "customStrokes": "{n, plural, one {1 customised stroke} other {# customised strokes}}",
@@ -2040,7 +2040,7 @@
   },
   "Competitions": {
     "title": "Competitions",
-    "subtitle": "Tournaments and leagues from PLAYNEX clubs. Filter by open registration or upcoming.",
+    "subtitle": "Tournaments and leagues from PuntoLab clubs. Filter by open registration or upcoming.",
     "kindLabel": "Type",
     "filterLabel": "Filter",
     "kinds": {
@@ -2127,7 +2127,7 @@
     "notifyTitle": "Notify players",
     "notifyClub": "Notify club members and players",
     "notifyNearby": "Notify players within 100 km",
-    "notifyHelp": "The notice arrives inside PLAYNEX (notification bell), not by email. “Within 100 km” means players who paid bookings at clubs that close to your venue (venues need their location).",
+    "notifyHelp": "The notice arrives inside PuntoLab (notification bell), not by email. “Within 100 km” means players who paid bookings at clubs that close to your venue (venues need their location).",
     "notifyNeedsPublished": "Publish the tournament to notify players.",
     "slotsTitle": "Time slots",
     "slotsHelp": "When registering, each pair ticks the slots they can NOT play, so you can plan the schedule.",
@@ -2152,7 +2152,7 @@
   "Tutorials": {
     "title": "Tutorials",
     "subtitle": "Your reference videos for each stroke. If you're a coach, your linked students see them too.",
-    "paidOnly": "Tutorials are for paid profiles (Pro, coaches and clubs). Ask the PLAYNEX team to activate your plan.",
+    "paidOnly": "Tutorials are for paid profiles (Pro, coaches and clubs). Ask the PuntoLab team to activate your plan.",
     "count": "{n, plural, =0 {no videos} one {1 video} other {# videos}}",
     "videoTitle": "Video title",
     "upload": "Upload video",
@@ -2236,7 +2236,7 @@
       "competitions": "Competitions",
       "rankings": "Rankings",
       "americanos": "Americanos",
-      "vision": "PLAYNEX Vision",
+      "vision": "PuntoLab Vision",
       "newAnalysis": "New analysis",
       "registerClub": "Register club",
       "account": "My account"

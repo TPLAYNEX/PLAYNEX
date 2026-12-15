@@ -1,4 +1,4 @@
-# PLAYNEX — instrucciones para Claude
+# PuntoLab — instrucciones para Claude
 
 Plataforma internacional de pádel (multideporte en el futuro). Propietario: José (no es desarrollador; explicar en español, sin jerga, paso a paso).
 

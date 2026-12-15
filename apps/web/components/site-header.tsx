@@ -26,9 +26,9 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-brand/15 bg-paper/85 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
-        <Link href="/" className="shrink-0" aria-label="PLAYNEX">
+        <Link href="/" className="shrink-0" aria-label="PuntoLab">
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático del logo */}
-          <img src="/brand/playnex-logo-negativo.svg" alt="PLAYNEX" width={150} height={30} className="h-7 w-auto" />
+          <img src="/brand/puntolab-logo-negativo.svg" alt="PuntoLab" width={150} height={30} className="h-7 w-auto" />
         </Link>
         {/* Menú: Jugar (desplegable), Buscar, Vision, Registrar club y Mi cuenta. En el móvil, casi todo pasa a la barra inferior */}
         <nav className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm sm:gap-4">

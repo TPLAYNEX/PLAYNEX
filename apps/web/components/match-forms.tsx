@@ -175,7 +175,7 @@ const TIMES = Array.from({ length: 34 }, (_, i) => {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`;
 });
 
-/** Partido en un sitio que no está en PLAYNEX. */
+/** Partido en un sitio que no está en PuntoLab. */
 export function ExternalMatchForm({
   defaultMin,
   defaultMax,
@@ -187,7 +187,7 @@ export function ExternalMatchForm({
   defaultMax: number;
   timeZone: string;
   minDate: string;
-  /** Clubes de PLAYNEX para elegir el lugar (nombre ya con la ciudad). */
+  /** Clubes de PuntoLab para elegir el lugar (nombre ya con la ciudad). */
   clubs: string[];
 }) {
   const t = useTranslations("Matches.form");

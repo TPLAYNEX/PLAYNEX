@@ -1,6 +1,6 @@
 /**
- * PLAYNEX Vision · geometría básica sobre el esqueleto 2D.
- * Algoritmo original de PLAYNEX (ver docs/vision/algoritmos.md).
+ * PuntoLab Vision · geometría básica sobre el esqueleto 2D.
+ * Algoritmo original de PuntoLab (ver docs/vision/algoritmos.md).
  */
 export type Point = { x: number; y: number };
 

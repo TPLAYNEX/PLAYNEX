@@ -25,7 +25,7 @@ async function load(id: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const { tour } = await load(id);
-  return tour ? { title: `${tour.name} · ${tour.club_name} · PLAYNEX` } : {};
+  return tour ? { title: `${tour.name} · ${tour.club_name} · PuntoLab` } : {};
 }
 
 export default async function TournamentPage({ params }: Props) {

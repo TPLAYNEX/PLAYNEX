@@ -14,7 +14,7 @@ El selector de idioma está al pie de cada página y mantiene la página en la q
 
 ## App móvil
 
-- **Ya disponible:** PLAYNEX se puede instalar desde el navegador del móvil (en Android, «Instalar app»; en iPhone, Compartir → «Añadir a pantalla de inicio»). Tiene icono, pantalla completa y accesos directos (Reservar, Partidos, Torneos).
+- **Ya disponible:** PuntoLab se puede instalar desde el navegador del móvil (en Android, «Instalar app»; en iPhone, Compartir → «Añadir a pantalla de inicio»). Tiene icono, pantalla completa y accesos directos (Reservar, Partidos, Torneos).
 - **Para publicar en las tiendas** hacen falta las cuentas de desarrollador: Apple (99 $ al año) y Google Play (25 € una vez). Con ellas se empaqueta la misma web como app nativa: Trusted Web Activity en Android y Capacitor en iPhone. No hay que reescribir la web.
 
 ## Otros deportes

@@ -1,6 +1,6 @@
-"""Genera el kit final del logo PLAYNEX — propuesta «Teselas».
+"""Genera el kit final del logo PuntoLab — propuesta «Teselas».
 
-Salida en /home/claude/playnex-brand/kit: SVG (texto convertido a trazos) y PNG.
+Salida en la carpeta brand/ del proyecto: SVG (texto convertido a trazos) y PNG.
 """
 import os
 import subprocess
@@ -10,7 +10,9 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 
 FONT = "/home/claude/outfitio/outfit-fonts/fonts/ttf/Outfit-SemiBold.ttf"
-OUT = "/home/claude/playnex-brand/kit"
+OUT = os.path.dirname(os.path.abspath(__file__))
+NAME = "PuntoLab"
+PREFIX = "puntolab"
 
 PETROL = "#0D4C5A"
 TURQ = "#2BD4C4"
@@ -20,7 +22,7 @@ WHITE = "#FFFFFF"
 BLACK = "#0A1F24"
 
 
-def wordmark_path(text="PLAYNEX", size=100.0, tracking=0.08):
+def wordmark_path(text=NAME, size=100.0, tracking=0.03):
     """Devuelve (d, ancho, alto_mayúsculas) del texto como trazo, con la línea base en y=cap."""
     font = TTFont(FONT)
     gs = font.getGlyphSet()
@@ -59,7 +61,7 @@ def symbol(fg, acc, stroke=10):
     )
 
 
-def doc(w, h, body, bg=None, title="PLAYNEX"):
+def doc(w, h, body, bg=None, title=NAME):
     rect = f'<rect width="{w}" height="{h}" fill="{bg}"/>' if bg else ""
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:g}" height="{h:g}" viewBox="0 0 {w:g} {h:g}" role="img" aria-label="{title}">'
@@ -95,7 +97,7 @@ def vertical(fg, acc, bg=None):
 
 
 def symbol_only(fg, acc, bg=None):
-    return doc(90, 90, f'<g transform="translate(-15 -15)">{symbol(fg, acc)}</g>', bg, "PLAYNEX símbolo")
+    return doc(90, 90, f'<g transform="translate(-15 -15)">{symbol(fg, acc)}</g>', bg, f"{NAME} símbolo")
 
 
 def app_icon(size=1024, radius=True):
@@ -105,8 +107,8 @@ def app_icon(size=1024, radius=True):
         f'<g transform="translate(60 60) scale(0.78) translate(-60 -60)">{symbol(WHITE, TURQ)}</g>'
     )
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 120 120" role="img" aria-label="PLAYNEX">'
-        f"<title>PLAYNEX</title>{body}</svg>\n"
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 120 120" role="img" aria-label="{NAME}">'
+        f"<title>{NAME}</title>{body}</svg>\n"
     )
 
 
@@ -116,7 +118,7 @@ def favicon_small():
         f'<rect width="120" height="120" rx="26" fill="{PETROL}"/>'
         f'<g transform="translate(60 60) scale(0.82) translate(-60 -60)">{symbol(WHITE, TURQ, stroke=13)}</g>'
     )
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><title>PLAYNEX</title>{body}</svg>\n'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><title>{NAME}</title>{body}</svg>\n'
 
 
 def write(name, content):
@@ -147,19 +149,19 @@ def main():
     }
     for kind, fn in [("horizontal", horizontal), ("vertical", vertical), ("simbolo", symbol_only)]:
         for v, (fg, acc, bg) in variants.items():
-            p = write(f"playnex-{kind}-{v}.svg", fn(fg, acc, bg))
+            p = write(f"{PREFIX}-{kind}-{v}.svg", fn(fg, acc, bg))
             if kind == "simbolo":
-                png(p, f"playnex-{kind}-{v}-512.png", width=512)
+                png(p, f"{PREFIX}-{kind}-{v}-512.png", width=512)
             else:
-                png(p, f"playnex-{kind}-{v}-2000.png", width=2000)
-                png(p, f"playnex-{kind}-{v}-600.png", width=600)
+                png(p, f"{PREFIX}-{kind}-{v}-2000.png", width=2000)
+                png(p, f"{PREFIX}-{kind}-{v}-600.png", width=600)
         # con fondo, para vista previa y redes
-    p = write("playnex-horizontal-sobre-petroleo.svg", horizontal(WHITE, TURQ, PETROL))
-    p = write("playnex-icono-app.svg", app_icon())
+    p = write(f"{PREFIX}-horizontal-sobre-petroleo.svg", horizontal(WHITE, TURQ, PETROL))
+    p = write(f"{PREFIX}-icono-app.svg", app_icon())
     for s in (1024, 512, 192, 180):
-        png(p, f"playnex-icono-app-{s}.png", width=s)
-    p = write("playnex-icono-app-cuadrado.svg", app_icon(radius=False))
-    png(p, "playnex-icono-app-cuadrado-1024.png", width=1024)
+        png(p, f"{PREFIX}-icono-app-{s}.png", width=s)
+    p = write(f"{PREFIX}-icono-app-cuadrado.svg", app_icon(radius=False))
+    png(p, f"{PREFIX}-icono-app-cuadrado-1024.png", width=1024)
     p = write("favicon.svg", favicon_small())
     for s in (16, 32, 48):
         png(p, f"favicon-{s}.png", width=s)

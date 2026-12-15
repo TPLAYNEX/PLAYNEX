@@ -57,7 +57,7 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
   const signups = days.map((d) => metrics.signups_by_day?.[d] ?? 0);
   const maxSignups = Math.max(1, ...signups);
 
-  // Informe interno «Lo que contiene PLAYNEX» (antes estaba en el inicio)
+  // Informe interno «Lo que contiene PuntoLab» (antes estaba en el inicio)
   const { data: ps } = await supabase.rpc("platform_stats");
   const stats = (ps ?? {}) as Record<string, number>;
   const th = await getTranslations("Home");

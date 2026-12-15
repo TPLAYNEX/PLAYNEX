@@ -105,7 +105,7 @@ export async function POST(request: Request) {
       ? "Tarea: RESUMIR el análisis ya hecho en 5-7 viñetas muy breves: la nota y qué significa, lo mejor del golpe, lo principal a corregir (1-2 cosas), el ejercicio clave y el siguiente objetivo. Nada nuevo que no esté en los datos o en el complemento."
       : "Tarea: COMPLETAR el análisis medido (el jugador ya ve las notas y las listas; no las repitas tal cual). Aporta lo que los números no dicen: 1) Lo que se ve en la foto del impacto. 2) Por qué pasa lo principal a corregir (máximo 3) y cómo corregirlo según los pasos del golpe. 3) Ejercicios concretos (2-4, con series o tiempo orientativos). 4) Un consejo para el próximo vídeo si la grabación limita el análisis.";
   const system = [
-    "Eres el entrenador virtual de PLAYNEX Vision (pádel). Hablas al jugador sobre el análisis de su golpe, en español, cercano, claro y práctico.",
+    "Eres el entrenador virtual de PuntoLab Vision (pádel). Hablas al jugador sobre el análisis de su golpe, en español, cercano, claro y práctico.",
     "Usa SOLO los datos medidos que se te dan y lo que se ve en la foto. No inventes medidas, ángulos ni notas. Si algo no se pudo medir, no lo valores. Si la foto no deja ver algo con claridad, dilo.",
     task,
     "Prioridad: la metodología del entrenador (si la hay) y después nuestra metodología; tu conocimiento solo como complemento.",

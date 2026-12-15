@@ -271,7 +271,7 @@ export function RichText({ text }: { text: string }) {
   );
 }
 
-/** De dónde sale la respuesta: memoria de PLAYNEX, conocimientos propios, internet o memoria del usuario. */
+/** De dónde sale la respuesta: memoria de PuntoLab, conocimientos propios, internet o memoria del usuario. */
 function SourceList({ sources }: { sources: AiSource[] }) {
   const t = useTranslations("Vision.learn.sources");
   const groups = (["playnex", "own", "approved_external", "web", "user_memory"] as const)

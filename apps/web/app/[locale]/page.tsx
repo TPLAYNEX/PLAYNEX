@@ -104,10 +104,10 @@ export default async function HomePage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* PLAYNEX Vision: metodología base */}
-      <section aria-label="PLAYNEX Vision" className="grid gap-6 rounded-3xl border border-brand/20 bg-surface p-6 sm:p-10 lg:grid-cols-2">
+      {/* PuntoLab Vision: metodología base */}
+      <section aria-label="PuntoLab Vision" className="grid gap-6 rounded-3xl border border-brand/20 bg-surface p-6 sm:p-10 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <span className="text-sm font-bold uppercase tracking-wider text-petrol">PLAYNEX Vision</span>
+          <span className="text-sm font-bold uppercase tracking-wider text-petrol">PuntoLab Vision</span>
           <h2 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{t("visionTitle")}</h2>
           <ol className="mt-2 flex flex-col gap-3">
             {(["1", "2", "3"] as const).map((n) => (

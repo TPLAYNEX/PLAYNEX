@@ -1,7 +1,7 @@
-# SearXNG de PLAYNEX: buscador propio, sin claves ni cuotas. Solo lo usa el servidor de IA.
+# SearXNG de PuntoLab: buscador propio, sin claves ni cuotas. Solo lo usa el servidor de IA.
 use_default_settings: true
 general:
-  instance_name: "PLAYNEX buscador"
+  instance_name: "PuntoLab buscador"
 search:
   safe_search: 1
   formats:
