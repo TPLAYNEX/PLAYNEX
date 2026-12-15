@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as { message?: unknown; conversationId?: unknown; web?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { message?: unknown; conversationId?: unknown; web?: unknown; context?: unknown };
   const message = typeof body.message === "string" ? body.message.trim().slice(0, 4000) : "";
   if (message.length < 2) return Response.json({ error: "vision_question_short" }, { status: 400 });
   const web = body.web === "on" || body.web === "off" ? body.web : "auto";
