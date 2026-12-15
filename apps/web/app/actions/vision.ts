@@ -1,6 +1,6 @@
 "use server";
 
-import { addDays, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, todayIn, visualCap, visualMetrics, type Focus, type VisualReview } from "@playnex/core";
+import { addDays, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, todayIn, visualCap, visualMetrics, type Focus, type VisualReview } from "@playnex/core";
 import {
   exerciseSchema,
   fieldsWithErrors,
@@ -18,8 +18,7 @@ import { redirect } from "@/i18n/navigation";
 import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
 import { activeMethodology, coachMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL, strokeGuides } from "@/lib/vision";
-import { visualReview } from "@/lib/vision-visual";
-import { claudeConfig } from "@/lib/ai-claude";
+import { VISION_MODEL, visualReview } from "@/lib/vision-visual";
 import { aiAnswer, aiEnabled } from "@/lib/vision-ai";
 import type { AiSource } from "@/lib/ai-types";
 
@@ -212,19 +211,24 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
       const vm = visualMetrics(visual);
       await supabase.from("vision_metrics").insert(vm.map((m) => ({ analysis_id: analysis.id, user_id: user.id, code: m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence, frames: m.frames, note: m.note ?? null })));
       source = [...source.filter((m) => !m.code.startsWith("ai_")), ...vm];
-      await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysis.id, kind: "visual", content: JSON.stringify(visual), model: claudeConfig()?.model ?? "claude" });
+      await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysis.id, kind: "visual", content: JSON.stringify(visual), model: VISION_MODEL });
     }
   }
 
-  const ev = evaluate(
-    source.map((m) => ({ ...m, value: m.kind === "not_evaluable" ? null : m.value })),
-    config,
+  // Técnica, Mecánica, Antes y Después: también los revisa la IA viendo el vídeo (70 % IA, 30 % datos)
+  const ev = applyVisualAreas(
+    evaluate(
+      source.map((m) => ({ ...m, value: m.kind === "not_evaluable" ? null : m.value })),
+      config,
+    ),
+    visual,
+    config.areas,
   );
   if (visual) {
     ev.overall = visualCap(ev.overall, visual);
     if (!visual.strokeVisible) ev.issues.unshift({ indicator: "ai_visible", label: "En el momento elegido no se ve un golpe claro: elige el golpe correcto en el vídeo", score: 0, priority: 10 });
     else if (visual.matchesStroke === false)
-      ev.issues.unshift({ indicator: "ai_match", label: `Las fotos no parecen ${stroke.replace(/_/g, " ")}${visual.looksLike ? ` (parece ${visual.looksLike})` : ""}: revisa el golpe indicado`, score: 0, priority: 10 });
+      ev.issues.unshift({ indicator: "ai_match", label: `El vídeo no parece ${stroke.replace(/_/g, " ")}${visual.looksLike ? ` (parece ${visual.looksLike})` : ""}: revisa el golpe indicado`, score: 0, priority: 10 });
   }
   const { data: evaluation } = await supabase
     .from("vision_evaluations")

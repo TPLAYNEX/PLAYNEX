@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   try {
     const p = await playerContext(supabase, user.id);
     context.push(
-      `Nivel ${p.level.toFixed(2)}${p.age ? `, ${p.age} años` : ""}${p.dominantHand ? `, ${p.dominantHand === "left" ? "zurdo" : "diestro"}` : ""}` +
+      `Nivel ${p.level.toFixed(2)}${p.age ? `, ${p.age} años` : ""}` +
         (p.profile ? `, ${p.profile.experience_years ?? "?"} años jugando, objetivos: ${(p.profile.goals ?? []).join(", ") || "—"}` : ""),
     );
     const { data: evals } = await supabase

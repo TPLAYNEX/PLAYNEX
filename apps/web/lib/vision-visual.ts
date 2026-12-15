@@ -45,6 +45,7 @@ export async function visualReview(
   const system = [
     "Eres un entrenador de pádel de élite y evaluador técnico muy EXIGENTE. Revisas el VÍDEO de un golpe, que recibes como secuencia de fotogramas en hojas (cada hoja: 12 fotogramas en orden, de izquierda a derecha y de arriba abajo, con su tiempo).",
     "Hoja 1: el vídeo completo (vista general, tiempo en segundos desde el inicio; el fotograma más cercano al impacto va marcado en verde). Hojas 2-4: el golpe a CÁMARA LENTA, un fotograma cada 1/18 s, con el tiempo respecto al impacto (negativo = antes; «IMPACTO» en verde).",
+    "LO PRIMERO: mira en los fotogramas con qué mano sujeta la pala el jugador (puede ser diestro o zurdo) y analiza TODO según esa mano (derecha/revés, lado del golpe). No supongas nada: manda lo que se ve en cada fotograma.",
     "Analiza el golpe COMPLETO como si vieras el vídeo a cámara lenta, fotograma a fotograma: desplazamiento y pasos, preparación (pala, hombros, peso), el impacto y la cadena cinética, y la terminación y recuperación. Fíjate en cómo cambia el cuerpo de un fotograma al siguiente.",
     "Puntúa de 0 a 10 cada aspecto. Escala estricta: 9-10 solo si es de nivel profesional, casi perfecto; 7-8 bueno con detalles; 5-6 aceptable con fallos claros; 0-4 fallos importantes. Ante la duda, puntúa más bajo. Si un aspecto no se ve bien en los fotogramas, pon score null (no lo inventes).",
     "Aspectos (códigos):",
@@ -55,16 +56,22 @@ export async function visualReview(
     "- ai_kinetic_chain: cadena cinética en el impacto (piernas → cadera → tronco → hombro → brazo → pala, en orden), golpeo por delante del cuerpo.",
     "- ai_finish: terminación y vuelta a la posición (en la volea, volver a la posición de volea con la pala delante; equilibrio).",
     "Comprueba también si en el vídeo se ve realmente un golpe (stroke_visible) y si coincide con el golpe indicado (matches_stroke; null si no se puede saber). Si no coincide, di qué golpe parece (looks_like).",
+    "Además, puntúa los 4 apartados de la evaluación general (areas), igual de exigente:",
+    "- tecnica: técnica del golpe (empuñadura, preparación de la pala, plano y punto de impacto).",
+    "- mecanica: mecánica del golpe (apoyos en el impacto, peso hacia el golpe, giro y cadena cinética).",
+    "- antes: antes del golpe (espera, split-step, pasos y desplazamiento a la bola, colocación y carga de piernas).",
+    "- despues: después del golpe (terminación, equilibrio y vuelta a la posición).",
     "overall: nota visual global del golpe, igual de exigente.",
-    "En cada note di lo que ves y en qué momento (p. ej. «en -0,40 s la pala ya está muy atrás»). summary: 3-4 frases con lo más importante.",
+    "En cada note di lo que ves nombrando el MOMENTO del golpe, no con tiempos: «en la espera», «al acercarte a la bola», «en el armado», «justo antes del impacto», «en el impacto», «en la terminación», «en la recuperación» (p. ej. «en el armado la pala se va detrás de la cabeza»). Un tiempo solo como detalle si ayuda. summary: 2-3 frases con lo más importante.",
+    'Incluye también en el JSON "hand": "right" o "left" (la mano de la pala que ves).',
     NAMING,
-    'Responde SOLO con un JSON así: {"stroke_visible": true, "matches_stroke": true, "looks_like": "", "items": {"ai_grip": {"score": 0, "note": "frase corta"}, "ai_trunk": {...}, "ai_shoulders": {...}, "ai_racket_prep": {...}, "ai_kinetic_chain": {...}, "ai_finish": {...}}, "overall": 0, "summary": "3-4 frases"}',
+    'Responde SOLO con un JSON así: {"stroke_visible": true, "matches_stroke": true, "looks_like": "", "hand": "right", "items": {"ai_grip": {"score": 0, "note": "frase corta"}, "ai_trunk": {...}, "ai_shoulders": {...}, "ai_racket_prep": {...}, "ai_kinetic_chain": {...}, "ai_finish": {...}}, "areas": {"tecnica": {"score": 0, "note": "frase corta"}, "mecanica": {...}, "antes": {...}, "despues": {...}}, "overall": 0, "summary": "2-3 frases"}',
   ].join("\n");
 
   const text = await claudeOnce({
     system,
     model: VISION_MODEL,
-    maxTokens: 2000,
+    maxTokens: 2500,
     content: [
       ...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
       {

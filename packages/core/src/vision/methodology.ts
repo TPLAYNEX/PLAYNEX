@@ -41,7 +41,16 @@ export type IndicatorResult = {
   /** Cuánto cuenta en la evaluación (1 = todo; menos si es una estimación poco fiable). */
   weight: number;
 };
-export type AreaResult = { code: string; name: string; score: number | null; confidence: number; evaluated: number; total: number };
+export type AreaResult = {
+  code: string;
+  name: string;
+  score: number | null;
+  confidence: number;
+  evaluated: number;
+  total: number;
+  /** Revisión de la IA viendo el vídeo (si la hay): su nota, su comentario y la nota de los datos medidos. */
+  ai?: { score: number; note: string; measured: number | null };
+};
 export type Finding = { indicator: string; label: string; score: number; priority: number };
 export type Evaluation = {
   overall: number | null;

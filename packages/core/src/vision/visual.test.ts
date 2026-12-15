@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseVisualReview, visualCap, visualMetrics } from "./visual";
+import { applyVisualAreas, parseVisualReview, visualCap, visualMetrics } from "./visual";
 
 const answer = `Aquí va:
 {"stroke_visible": true, "matches_stroke": true, "looks_like": "",
@@ -34,3 +34,22 @@ describe("revisión visual de la IA", () => {
     expect(visualCap(7.8, null)).toBe(7.8);
   });
 });
+
+describe("apartados revisados por la IA", () => {
+  it("mezcla 70 % IA y 30 % datos y recalcula la nota global", () => {
+    const r = parseVisualReview('{"items": {}, "areas": {"tecnica": {"score": 4, "note": "pala muy atrás"}, "despues": {"score": null}}, "overall": 4}')!;
+    const ev = {
+      overall: 8,
+      areas: [
+        { code: "tecnica", name: "Técnica", score: 8, confidence: 1, evaluated: 2, total: 2 },
+        { code: "despues", name: "Después", score: 6, confidence: 1, evaluated: 1, total: 3 },
+      ],
+    };
+    const out = applyVisualAreas(ev, r, [{ code: "tecnica", weight: 1 }, { code: "despues", weight: 1 }]);
+    expect(out.areas[0]!.score).toBe(5.2);
+    expect(out.areas[0]!.ai?.note).toBe("pala muy atrás");
+    expect(out.areas[1]!.score).toBe(6);
+    expect(out.overall).toBe(5.6);
+  });
+});
+

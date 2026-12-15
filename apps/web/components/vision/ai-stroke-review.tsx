@@ -99,18 +99,13 @@ export function AiStrokeSummary({ analysisId, initial, withPosition = false }: {
   const { text, state, run } = useAiText(analysisId, "summary", initial, withPosition);
 
   return (
-    <section className="mt-4 rounded-2xl border border-brand/30 bg-surface/90 p-4 shadow-sm" data-testid="ai-stroke-summary">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-black text-petrol">{t("title")}</h2>
-          <p className="text-xs text-muted">{t("hint")}</p>
-        </div>
-        {state === "idle" || state === "error" ? (
-          <button type="button" onClick={run} className={buttonClass.primary}>
-            {t("button")}
-          </button>
-        ) : null}
-      </div>
+    <section className={text || state !== "idle" ? "mt-4 rounded-2xl border border-brand/30 bg-surface/90 p-4 shadow-sm" : "mt-4"} data-testid="ai-stroke-summary">
+      {/* Solo el botón; al pulsarlo aparece el análisis */}
+      {state === "idle" || state === "error" ? (
+        <button type="button" onClick={run} className={`${buttonClass.primary} w-full sm:w-auto`}>
+          {t("button")}
+        </button>
+      ) : null}
       {state === "loading" && !text ? <p className="mt-3 animate-pulse text-sm text-muted">{t("summaryLoading")}</p> : null}
       {state === "error" ? <p className="mt-2 text-sm text-red-600">{t("error")}</p> : null}
       {text ? (

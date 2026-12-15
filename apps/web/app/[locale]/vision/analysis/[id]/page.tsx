@@ -301,6 +301,12 @@ export default async function AnalysisPage({
                   <p className="text-sm font-semibold">{a.name}</p>
                   <p className="text-2xl font-black">{a.score !== null ? nf.format(Number(a.score)) : <span className="text-base text-muted">{t("notEvaluable")}</span>}</p>
                   <p className="text-xs text-muted">{t("indicatorsCount", { n: a.evaluated, total: a.total })}</p>
+                  {a.ai ? (
+                    <p className="mt-1 rounded-lg bg-brand/15 p-2 text-xs" data-testid={`area-ai-${a.code}`}>
+                      <b className="text-petrol">{t("areaAi", { score: nf.format(a.ai.score) })}</b>
+                      {a.ai.note ? ` ${a.ai.note}` : ""}
+                    </p>
+                  ) : null}
                   {inds.length ? (
                     <ul className="mt-2 space-y-1 text-xs">
                       {inds.map((i) => (
@@ -351,6 +357,8 @@ export default async function AnalysisPage({
         </Card>
       ) : null}
 
+      {aiOn && ev ? <AiStrokeComplement analysisId={id} initial={aiText("complement")} /> : null}
+
       {video.stroke && canAddPosition ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-surface/90 p-4 text-sm" data-testid="position-option">
           <div>
@@ -371,44 +379,50 @@ export default async function AnalysisPage({
 
       <Card className="mt-4">
         <h2 className="font-bold">{t("evidence")}</h2>
-        <ul className="mt-2 divide-y divide-ink/10 text-sm" data-testid="vision-metrics">
-          {metrics
-            .filter((m) => m.kind !== "not_evaluable" && m.value !== null)
-            .sort((a, b) => MOMENT_ORDER.indexOf(metricMoment(a.code)) - MOMENT_ORDER.indexOf(metricMoment(b.code)))
-            .map((m, i, all) => {
-            // Agrupado por momento del golpe: antes, durante, después y el resto del vídeo
-            const moment = metricMoment(m.code);
-            const header = i === 0 || metricMoment(all[i - 1]!.code) !== moment;
+        <div className="mt-2 space-y-2 text-sm" data-testid="vision-metrics">
+          {MOMENT_ORDER.map((moment) => {
+            // Agrupado por momento del golpe; cada grupo se abre para ver sus datos
+            const group = metrics.filter((m) => m.kind !== "not_evaluable" && m.value !== null && metricMoment(m.code) === moment);
+            if (!group.length) return null;
             return (
-              <li key={m.code}>
-                {header ? <p className="pb-1 pt-4 text-xs font-black uppercase tracking-wider text-petrol first:pt-1">{t(`moments.${moment}`)}</p> : null}
-                <details className="group">
-                  <summary className="flex cursor-pointer list-none items-start gap-2 py-2">
-                    <span
-                      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-petrol text-sm font-black text-brand-ink group-open:bg-brand group-open:text-brand-ink"
-                      aria-hidden="true"
-                    >
-                      <span className="group-open:hidden">+</span>
-                      <span className="hidden group-open:inline">−</span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      {tm(`${m.code}.name` as "knee_flexion_p90.name")}
-                      {m.note ? <span className="block text-xs text-muted">{m.note}</span> : null}
-                    </span>
-                    <span className="text-right">
-                      <span className="block font-bold">{m.value === null ? "—" : `${nf.format(Number(m.value))} ${m.unit}`}</span>
-                      <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
-                    </span>
-                  </summary>
-                  <div className="mb-3 ml-8 space-y-2 rounded-xl bg-mist p-3 text-sm">
-                    <p>{tm(`${m.code}.explain` as "knee_flexion_p90.explain")}</p>
-                    <p className="text-muted">{tk(`${m.kind}Explain` as "measuredExplain")}</p>
-                  </div>
-                </details>
-              </li>
+              <details key={moment} className="group/m rounded-xl bg-mist/60" data-testid={`moment-${moment}`}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 text-xs font-black uppercase tracking-wider text-petrol">
+                  <span>{t(`moments.${moment}`)} · {group.length}</span>
+                  <span className="text-lg transition group-open/m:rotate-45" aria-hidden="true">+</span>
+                </summary>
+                <ul className="divide-y divide-ink/10 px-3 pb-2">
+                  {group.map((m) => (
+                    <li key={m.code}>
+                      <details className="group">
+                        <summary className="flex cursor-pointer list-none items-start gap-2 py-2">
+                          <span
+                            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-petrol text-sm font-black text-brand-ink group-open:bg-brand group-open:text-brand-ink"
+                            aria-hidden="true"
+                          >
+                            <span className="group-open:hidden">+</span>
+                            <span className="hidden group-open:inline">−</span>
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            {tm(`${m.code}.name` as "knee_flexion_p90.name")}
+                            {m.note ? <span className="block text-xs text-muted">{m.note}</span> : null}
+                          </span>
+                          <span className="text-right">
+                            <span className="block font-bold">{m.value === null ? "—" : `${nf.format(Number(m.value))} ${m.unit}`}</span>
+                            <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
+                          </span>
+                        </summary>
+                        <div className="mb-3 ml-8 space-y-2 rounded-xl bg-mist p-3 text-sm">
+                          <p>{tm(`${m.code}.explain` as "knee_flexion_p90.explain")}</p>
+                          <p className="text-muted">{tk(`${m.kind}Explain` as "measuredExplain")}</p>
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             );
           })}
-        </ul>
+        </div>
       </Card>
 
       {/* Análisis con IA */}
@@ -423,7 +437,6 @@ export default async function AnalysisPage({
         />
       ) : null}
 
-      {aiOn && ev ? <AiStrokeComplement analysisId={id} initial={aiText("complement")} /> : null}
 
       </div>
 

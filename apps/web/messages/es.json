@@ -1685,7 +1685,8 @@
         "after": "Después del golpe · terminación y recuperación",
         "general": "Todo el vídeo",
         "visual": "Técnica vista por la IA"
-      }
+      },
+      "areaAi": "Revisado por la IA viendo el vídeo: {score}/10."
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -2121,12 +2122,12 @@
     "aiReview": {
       "title": "Análisis con IA",
       "hint": "Un resumen corto de todo el análisis: tu nota, lo mejor, lo principal a corregir y el ejercicio clave.",
-      "button": "Analizar mi golpe con la IA",
+      "button": "Analizar mi golpe con IA",
       "loading": "La IA está mirando tu golpe…",
       "error": "La IA no ha podido responder ahora. Prueba de nuevo en un rato.",
-      "disclaimer": "Comentario generado por IA a partir de los datos medidos y la foto del impacto. Puede equivocarse: tu entrenador tiene la última palabra.",
+      "disclaimer": "Comentario generado por IA a partir de los datos medidos y del vídeo del golpe. Puede equivocarse: tu entrenador tiene la última palabra.",
       "complementTitle": "La IA completa tu análisis",
-      "complementHint": "Lo que no dicen los números: lo que se ve en la foto del impacto, por qué pasa y ejercicios para corregirlo, según nuestra metodología.",
+      "complementHint": "Lo esencial en 45 segundos: dónde fallas, por qué y cómo mejorarlo.",
       "summaryLoading": "La IA está resumiendo tu análisis…",
       "retry": "Reintentar"
     }

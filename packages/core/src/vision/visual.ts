@@ -2,10 +2,11 @@
  * PuntoLab Vision · revisión visual de la IA.
  *
  * Las medidas del esqueleto no ven la empuñadura ni la calidad real del gesto. Por eso la IA mira
- * una tira de 6 fotos del golpe (preparación → impacto → terminación) y puntúa, de forma exigente,
+ * el vídeo del golpe (vista general + cámara lenta) y puntúa, de forma exigente,
  * lo que se ve. Esas notas entran en la evaluación y además ponen TOPE a la nota global: el golpe
- * no puede sacar más nota de la que se ve en las fotos.
+ * no puede sacar más nota de la que se ve en el vídeo.
  */
+import type { AreaResult } from "./methodology";
 import type { Metric } from "./metrics";
 
 /** Lo que revisa la IA en las fotos, en orden del golpe. */
@@ -20,6 +21,10 @@ export type VisualReview = {
   /** Qué golpe parece, si no coincide. */
   looksLike: string | null;
   items: Partial<Record<VisualItem, { score: number | null; note: string }>>;
+  /** Mano con la que se ve que sujeta la pala (no la del perfil). */
+  hand: "right" | "left" | null;
+  /** Nota de la IA para los apartados de la evaluación general (técnica, mecánica, antes y después). */
+  areas: Partial<Record<VisualArea, { score: number | null; note: string }>>;
   /** Nota visual global de la IA (0–10), exigente. */
   overall: number | null;
   summary: string;
@@ -31,6 +36,12 @@ const clampScore = (n: unknown): number | null => {
 };
 
 /** Lee la respuesta (JSON) de la IA de forma segura. null si no se entiende. */
+/** Apartados de la evaluación general que la IA revisa viendo el vídeo. */
+export const VISUAL_AREAS = ["tecnica", "mecanica", "antes", "despues"] as const;
+export type VisualArea = (typeof VISUAL_AREAS)[number];
+/** Cuánto pesa lo que ve la IA frente a los datos del esqueleto en esos apartados. */
+export const VISUAL_AREA_WEIGHT = 0.7;
+
 export function parseVisualReview(text: string): VisualReview | null {
   const m = /\{[\s\S]*\}/.exec(text);
   if (!m) return null;
@@ -47,11 +58,19 @@ export function parseVisualReview(text: string): VisualReview | null {
     if (!r) continue;
     items[code] = { score: clampScore(r.score), note: String(r.note ?? "").slice(0, 300) };
   }
+  const rawAreas = (j.areas ?? {}) as Record<string, { score?: unknown; note?: unknown } | undefined>;
+  const areas: VisualReview["areas"] = {};
+  for (const code of VISUAL_AREAS) {
+    const r = rawAreas[code];
+    if (r) areas[code] = { score: clampScore(r.score), note: String(r.note ?? "").slice(0, 300) };
+  }
   return {
-    strokeVisible: j.stroke_visible !== false,
-    matchesStroke: typeof j.matches_stroke === "boolean" ? j.matches_stroke : null,
-    looksLike: typeof j.looks_like === "string" && j.looks_like.trim() ? j.looks_like.trim().slice(0, 80) : null,
+    strokeVisible: j.stroke_visible !== false && j.strokeVisible !== false,
+    matchesStroke: typeof j.matches_stroke === "boolean" ? j.matches_stroke : typeof j.matchesStroke === "boolean" ? j.matchesStroke : null,
+    looksLike: typeof (j.looks_like ?? j.looksLike) === "string" && String(j.looks_like ?? j.looksLike).trim() ? String(j.looks_like ?? j.looksLike).trim().slice(0, 80) : null,
     items,
+    areas,
+    hand: j.hand === "right" || j.hand === "left" ? j.hand : null,
     overall: clampScore(j.overall),
     summary: String(j.summary ?? "").slice(0, 600),
   };
@@ -62,9 +81,9 @@ export function visualMetrics(r: VisualReview): Metric[] {
   return VISUAL_ITEMS.map((code) => {
     const it = r.items[code];
     if (!r.strokeVisible || !it || it.score === null) {
-      return { code, value: null, unit: "/10", kind: "not_evaluable", confidence: 0, frames: 0, note: it?.note || "No se ve en las fotos" };
+      return { code, value: null, unit: "/10", kind: "not_evaluable", confidence: 0, frames: 0, note: it?.note || "No se ve en el vídeo" };
     }
-    return { code, value: it.score, unit: "/10", kind: "measured", confidence: 0.7, frames: 6, note: `Revisión visual de la IA: ${it.note}`.slice(0, 300) };
+    return { code, value: it.score, unit: "/10", kind: "measured", confidence: 0.7, frames: 48, note: `Revisión del vídeo por la IA: ${it.note}`.slice(0, 300) };
   });
 }
 
@@ -81,4 +100,32 @@ export function visualCap(overall: number | null, r: VisualReview | null): numbe
   else if (r.matchesStroke === false) cap = 4;
   else if (r.overall !== null) cap = r.overall + 0.5;
   return Math.round(Math.min(overall, cap) * 100) / 100;
+}
+
+/**
+ * Los apartados Técnica, Mecánica del golpe, Antes y Después los revisa también la IA viendo el vídeo:
+ * su nota pesa un 70 % y la de los datos del esqueleto un 30 % (si no hay datos, solo la de la IA).
+ * Después se recalcula la nota global con los pesos de la metodología.
+ */
+export function applyVisualAreas<E extends { overall: number | null; areas: AreaResult[] }>(
+  ev: E,
+  r: VisualReview | null,
+  areaWeights: { code: string; weight: number }[],
+): E {
+  if (!r || !r.strokeVisible) return ev;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  let changed = false;
+  const areas = ev.areas.map((a) => {
+    const v = (r.areas as Record<string, { score: number | null; note: string } | undefined>)[a.code];
+    if (!v || v.score === null) return a;
+    changed = true;
+    const score = a.score === null ? v.score : r2(VISUAL_AREA_WEIGHT * v.score + (1 - VISUAL_AREA_WEIGHT) * a.score);
+    return { ...a, score, ai: { score: v.score, note: v.note, measured: a.score } };
+  });
+  if (!changed) return ev;
+  const wOf = (code: string) => areaWeights.find((x) => x.code === code)?.weight ?? 0;
+  const scored = areas.filter((a) => a.score !== null && wOf(a.code) > 0);
+  const aw = scored.reduce((s, a) => s + wOf(a.code), 0);
+  const overall = aw > 0 ? r2(scored.reduce((s, a) => s + a.score! * wOf(a.code), 0) / aw) : ev.overall;
+  return { ...ev, areas, overall };
 }

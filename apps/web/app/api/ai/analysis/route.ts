@@ -91,14 +91,15 @@ export async function POST(request: Request) {
   if (visual) {
     const items = VISUAL_ITEMS.map((c) => (visual.items[c] ? `- ${c}: ${visual.items[c]!.score ?? "no visible"}/10 · ${visual.items[c]!.note}` : null)).filter(Boolean);
     lines.push(
-      `Revisión del vídeo a cámara lenta (técnica vista; es lo MÁS FIABLE para la técnica): nota visual ${visual.overall ?? "—"}/10\n${items.join("\n")}${visual.summary ? `\nResumen: ${visual.summary}` : ""}`,
+      `Revisión del vídeo a cámara lenta (técnica vista; es lo MÁS FIABLE para la técnica): nota visual ${visual.overall ?? "—"}/10${visual.hand ? ` · juega con la mano ${visual.hand === "left" ? "izquierda" : "derecha"} (según el vídeo)` : ""}\n${items.join("\n")}${visual.summary ? `\nResumen: ${visual.summary}` : ""}`,
     );
   }
 
   // Datos del jugador
   try {
     const p = await playerContext(supabase, video.user_id);
-    lines.push(`Jugador: nivel ${p.level.toFixed(2)}${p.dominantHand ? `, ${p.dominantHand === "left" ? "zurdo" : "diestro"}` : ""}${p.age ? `, ${p.age} años` : ""}`);
+    // Sin la mano del perfil: en el vídeo puede jugar otra persona o con la otra mano; manda lo que se ve
+    lines.push(`Jugador: nivel ${p.level.toFixed(2)}${p.age ? `, ${p.age} años` : ""}`);
   } catch {
     /* sin datos del jugador */
   }
@@ -149,7 +150,15 @@ export async function POST(request: Request) {
         ].join("\n")
       : mode === "summary"
         ? "Tarea: RESUMIR el análisis ya hecho en 5-8 viñetas muy breves: la nota y qué significa, los puntos fuertes, los puntos a mejorar (1-3), el ejercicio clave y el siguiente objetivo. Nada nuevo que no esté en los datos o en el complemento."
-        : "Tarea: COMPLETAR el análisis medido (el jugador ya ve las notas y las listas; no las repitas tal cual). Aporta lo que los números no dicen: 1) Lo que se ve en el vídeo a cámara lenta: preparación y pasos, golpeo y cadena cinética, terminación (di en qué momento). 2) Puntos fuertes. 3) Puntos a mejorar (máximo 3): por qué pasan y cómo corregirlos según los pasos del golpe, antes, durante y después del impacto. 4) Ejercicios concretos (2-4, con series o tiempo orientativos). 5) Un consejo para el próximo vídeo si la grabación limita el análisis.";
+        : [
+            "Tarea: COMPLETAR el análisis (el jugador ya ve las notas). Es lo PRIMERO que lee: tiene que poder leerse en 45 segundos. Máximo unas 150-200 palabras; solo te extiendes si de verdad hace falta.",
+            "Formato EXACTO:",
+            "**En resumen:** 1-2 frases: qué tal es el golpe y cuál es el error principal.",
+            "**Dónde fallas y cómo mejorarlo** (1-3 puntos, el más importante primero). Cada punto en 2-3 líneas: empieza por el MOMENTO del golpe con su nombre (en la espera, al acercarte a la bola, en el armado, justo antes del impacto, en el impacto, en la terminación, en la recuperación), qué pasa, por qué es un problema y cómo corregirlo.",
+            "**Lo que haces bien:** 1-2 viñetas cortas.",
+            "**Ejercicio clave:** 1 ejercicio concreto (con series o tiempo).",
+            "Nombra los momentos, NO uses rangos de tiempo para situarlos (mal: «de -1,10 a -0,88 s»; bien: «en la espera»). Un tiempo solo como detalle si ayuda.",
+          ].join("\n");
   const system = [
     "Eres el entrenador virtual de PuntoLab Vision (pádel). Hablas al jugador sobre el análisis de su golpe, en español, cercano, claro y práctico.",
     "Usa SOLO los datos medidos, la revisión del vídeo y lo que se ve en las imágenes. No inventes medidas, ángulos ni notas. Si algo no se pudo medir ni se ve, no lo valores. Si las imágenes no dejan ver algo con claridad, dilo.",
@@ -157,6 +166,9 @@ export async function POST(request: Request) {
     task,
     STRENGTHS_AND_ISSUES,
     "Sé exigente: un 9–10 es de profesional, casi perfecto; no infles la valoración.",
+    "Mano de la pala: la que se ve en el vídeo (puede ser diestro o zurdo); no supongas la del perfil.",
+    "Al situar algo en el golpe, nombra el momento (en la espera, al acercarte a la bola, en el armado, en el impacto, en la terminación…), no rangos de tiempo.",
+    "Claro y conciso: dónde falla, por qué y cómo mejorarlo. Sin introducciones ni relleno.",
     "Prioridad: la metodología del entrenador (si la hay) y después nuestra metodología; tu conocimiento solo como complemento.",
     NAMING,
     "No des diagnósticos médicos. Usa listas cortas y negritas solo en lo importante.",
@@ -171,7 +183,7 @@ export async function POST(request: Request) {
     messages: [{ role: "user", content }],
     webSearch: false,
     model: VISION_MODEL,
-    maxTokens: mode === "complement" ? 2400 : 1200,
+    maxTokens: mode === "complement" ? 1400 : 1200,
     status: "thinking",
     onDone: async (text) => {
       // El del chat no se guarda: se rehace cada vez con los datos al día

@@ -1685,7 +1685,8 @@
         "after": "After the stroke · finish and recovery",
         "general": "Whole video",
         "visual": "Technique seen by the AI"
-      }
+      },
+      "areaAi": "Reviewed by the AI watching the video: {score}/10."
     },
     "plan": {
       "title": "Your training plan",
@@ -2124,9 +2125,9 @@
       "button": "Analyse my stroke with AI",
       "loading": "The AI is looking at your stroke…",
       "error": "The AI couldn't answer right now. Try again in a while.",
-      "disclaimer": "AI-generated comment based on the measured data and the impact photo. It can be wrong: your coach has the final say.",
+      "disclaimer": "AI-generated comment based on the measured data and the stroke video. It can be wrong: your coach has the final say.",
       "complementTitle": "The AI completes your analysis",
-      "complementHint": "What the numbers don't say: what the impact photo shows, why it happens and drills to fix it, following our methodology.",
+      "complementHint": "The essentials in 45 seconds: where you fail, why and how to improve.",
       "summaryLoading": "The AI is summarising your analysis…",
       "retry": "Try again"
     }
