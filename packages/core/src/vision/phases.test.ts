@@ -99,5 +99,6 @@ describe("momento de cada medida", () => {
     expect(metricMoment("post_recovery")).toBe("after");
     expect(metricMoment("swing_follow")).toBe("after");
     expect(metricMoment("knee_flexion_p90")).toBe("general");
+    expect(metricMoment("ai_grip")).toBe("visual");
   });
 });

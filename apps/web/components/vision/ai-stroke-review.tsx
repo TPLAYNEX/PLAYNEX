@@ -8,7 +8,7 @@ import { RichText } from "@/components/vision/learn-chat";
 type Mode = "complement" | "summary";
 
 /** Pide a la IA el texto del análisis y lo va mostrando según llega. */
-function useAiText(analysisId: string, mode: Mode, initial: string | null) {
+function useAiText(analysisId: string, mode: Mode, initial: string | null, withPosition = false) {
   const [text, setText] = useState<string>(initial ?? "");
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">(initial ? "done" : "idle");
 
@@ -18,7 +18,7 @@ function useAiText(analysisId: string, mode: Mode, initial: string | null) {
     const res = await fetch("/api/ai/analysis", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ analysisId, mode }),
+      body: JSON.stringify({ analysisId, mode, withPosition }),
     }).catch(() => null);
     if (!res?.ok || !res.body) {
       setState("error");
@@ -94,9 +94,9 @@ export function AiStrokeComplement({ analysisId, initial }: { analysisId: string
 }
 
 /** Botón «Análisis con IA»: resume el análisis realizado (opcional; una vez por análisis, luego se guarda). */
-export function AiStrokeSummary({ analysisId, initial }: { analysisId: string; initial: string | null }) {
+export function AiStrokeSummary({ analysisId, initial, withPosition = false }: { analysisId: string; initial: string | null; withPosition?: boolean }) {
   const t = useTranslations("Vision.aiReview");
-  const { text, state, run } = useAiText(analysisId, "summary", initial);
+  const { text, state, run } = useAiText(analysisId, "summary", initial, withPosition);
 
   return (
     <section className="mt-4 rounded-2xl border border-brand/30 bg-surface/90 p-4 shadow-sm" data-testid="ai-stroke-summary">

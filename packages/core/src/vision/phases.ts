@@ -168,14 +168,15 @@ export function phaseMetrics(frames: PoseFrame[], contacts: Contact[], opts: { w
   ];
 }
 
-export type StrokeMoment = "before" | "during" | "after" | "general";
+export type StrokeMoment = "visual" | "before" | "during" | "after" | "general";
 
 /** A qué momento del golpe pertenece cada medida (para agruparlas en el informe). */
 export function metricMoment(code: string): StrokeMoment {
+  if (code.startsWith("ai_")) return "visual";
   if ((PHASE_METRICS.before as readonly string[]).includes(code) || code === "swing_preparation_s") return "before";
   if ((PHASE_METRICS.after as readonly string[]).includes(code) || code === "swing_follow") return "after";
   if (code.startsWith("contact_") || code.startsWith("swing_")) return "during";
   return "general";
 }
 
-export const MOMENT_ORDER: readonly StrokeMoment[] = ["before", "during", "after", "general"];
+export const MOMENT_ORDER: readonly StrokeMoment[] = ["visual", "before", "during", "after", "general"];

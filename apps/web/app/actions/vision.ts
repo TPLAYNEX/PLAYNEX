@@ -1,6 +1,6 @@
 "use server";
 
-import { addDays, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, todayIn, type Focus } from "@playnex/core";
+import { addDays, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, todayIn, visualCap, visualMetrics, type Focus, type VisualReview } from "@playnex/core";
 import {
   exerciseSchema,
   fieldsWithErrors,
@@ -17,7 +17,9 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
-import { activeMethodology, coachMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL } from "@/lib/vision";
+import { activeMethodology, coachMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL, strokeGuides } from "@/lib/vision";
+import { visualReview } from "@/lib/vision-visual";
+import { claudeConfig } from "@/lib/ai-claude";
 import { aiAnswer, aiEnabled } from "@/lib/vision-ai";
 import type { AiSource } from "@/lib/ai-types";
 
@@ -80,6 +82,8 @@ export type AnalysisPayload = {
   pose3d: number[][] | null;
   /** Foto del momento del golpe (ya subida por el navegador a «vision-frames/<usuario>/<vídeo>.jpg»). */
   impactFramePath: string | null;
+  /** Tira de 6 fotos del golpe para la revisión visual de la IA («vision-frames/<usuario>/<vídeo>-keys.jpg»). */
+  keyframesPath?: string | null;
   /** Medidas de todas las tomas juntas (media): con ellas se hace la única evaluación del golpe. */
   evaluationMetrics:
     | { code: string; value: number | null; unit: string; kind: "measured" | "estimated" | "not_evaluable"; confidence: number; frames: number; note?: string }[]
@@ -167,6 +171,7 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
       impact_frame_path:
         p.impactFramePath && p.impactFramePath === `${user.id}/${p.video.videoId}.jpg` ? p.impactFramePath : null,
       contact_t: p.contactT !== null && Number.isFinite(p.contactT) && p.contactT >= 0 ? Math.round(p.contactT * 100) / 100 : null,
+      keyframes_path: p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg` ? p.keyframesPath : null,
     })
     .select("id")
     .single();
@@ -190,11 +195,37 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     refresh();
     return { id: analysis.id };
   }
-  const source = Array.isArray(p.evaluationMetrics) && p.evaluationMetrics.length ? p.evaluationMetrics.slice(0, 80) : p.metrics;
+  let source = Array.isArray(p.evaluationMetrics) && p.evaluationMetrics.length ? p.evaluationMetrics.slice(0, 80) : p.metrics;
+
+  // Revisión visual de la IA (empuñadura, tronco, hombros, pala, cadena cinética y terminación):
+  // sus notas entran en la evaluación y la nota global no puede superar lo que se ve
+  let visual: VisualReview | null = null;
+  if (p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg`) {
+    try {
+      const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
+      const coach = await coachMethodology(supabase, user.id).catch(() => null);
+      visual = await visualReview(supabase, { keyframesPath: p.keyframesPath, strokeName: guide?.name ?? stroke, guide, coachText: coach?.text ?? null });
+    } catch {
+      visual = null;
+    }
+    if (visual) {
+      const vm = visualMetrics(visual);
+      await supabase.from("vision_metrics").insert(vm.map((m) => ({ analysis_id: analysis.id, user_id: user.id, code: m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence, frames: m.frames, note: m.note ?? null })));
+      source = [...source.filter((m) => !m.code.startsWith("ai_")), ...vm];
+      await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysis.id, kind: "visual", content: JSON.stringify(visual), model: claudeConfig()?.model ?? "claude" });
+    }
+  }
+
   const ev = evaluate(
     source.map((m) => ({ ...m, value: m.kind === "not_evaluable" ? null : m.value })),
     config,
   );
+  if (visual) {
+    ev.overall = visualCap(ev.overall, visual);
+    if (!visual.strokeVisible) ev.issues.unshift({ indicator: "ai_visible", label: "En el momento elegido no se ve un golpe claro: elige el golpe correcto en el vídeo", score: 0, priority: 10 });
+    else if (visual.matchesStroke === false)
+      ev.issues.unshift({ indicator: "ai_match", label: `Las fotos no parecen ${stroke.replace(/_/g, " ")}${visual.looksLike ? ` (parece ${visual.looksLike})` : ""}: revisa el golpe indicado`, score: 0, priority: 10 });
+  }
   const { data: evaluation } = await supabase
     .from("vision_evaluations")
     .insert({

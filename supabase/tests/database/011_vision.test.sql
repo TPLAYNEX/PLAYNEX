@@ -70,11 +70,11 @@ select throws_ok(
 );
 -- 12: activar una versión archiva la anterior
 insert into public.vision_methodologies (id, sport_id, version, name, config)
-select 'ab300000-0000-0000-0000-000000000001', id, 5, 'Versión 5', '{"areas":[],"indicators":[],"rules":{}}' from public.sports where code = 'padel';
+select 'ab300000-0000-0000-0000-000000000001', id, 6, 'Versión 6', '{"areas":[],"indicators":[],"rules":{}}' from public.sports where code = 'padel';
 select public.vision_activate_methodology('ab300000-0000-0000-0000-000000000001');
 select is(
   (select array_agg(version::text || status::text order by version) from public.vision_methodologies),
-  array['1archived', '2archived', '3archived', '4archived', '5active'],
+  array['1archived', '2archived', '3archived', '4archived', '5archived', '6active'],
   'Activar una versión archiva la anterior'
 );
 

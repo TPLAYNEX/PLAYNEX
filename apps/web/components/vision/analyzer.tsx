@@ -77,6 +77,10 @@ type TakeResult = {
   pose3d: number[][] | null;
   /** Foto del momento del golpe (fotograma del impacto con el esqueleto encima). */
   impactJpeg: Blob | null;
+  /** Tira de 6 fotos del golpe (preparación → impacto → terminación) para la revisión visual de la IA. */
+  keyframesJpeg: Blob | null;
+  /** Todos los golpes que se han encontrado en el vídeo (para elegir el bueno). */
+  allContacts: Contact[];
   timeline: SecondSummary[];
   corners: { x: number; y: number }[];
   duration: number;
@@ -121,7 +125,56 @@ async function snapshot(v: HTMLVideoElement, lm: { x: number; y: number; v: numb
   return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/jpeg", 0.82));
 }
 
-type TakeHandle = { analyze: (onProgress: (p: number) => void) => Promise<TakeResult | null> };
+/** Momentos de la tira de fotos, en segundos respecto al impacto. */
+const KEY_OFFSETS = [-0.8, -0.45, -0.2, 0, 0.3, 0.7];
+
+/**
+ * Tira de 6 fotos del golpe (3 × 2) para que la IA lo mire: preparación, justo antes, impacto y
+ * terminación. Cada foto lleva su número. JPEG de unos 1080 px de ancho.
+ */
+async function keyframes(
+  v: HTMLVideoElement,
+  t: number,
+  duration: number,
+  degrees: number,
+  seekTo: (v: HTMLVideoElement, time: number) => Promise<void>,
+): Promise<Blob | null> {
+  const cw = 360;
+  const ch = Math.round(cw * ((v.videoHeight || 405) / (v.videoWidth || 720)));
+  const c = document.createElement("canvas");
+  c.width = cw * 3;
+  c.height = ch * 2;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#0a1f24";
+  ctx.fillRect(0, 0, c.width, c.height);
+  for (const [i, off] of KEY_OFFSETS.entries()) {
+    const time = Math.min(Math.max(0, t + off), Math.max(0, duration - 0.05));
+    await seekTo(v, time);
+    const x = (i % 3) * cw;
+    const y = Math.floor(i / 3) * ch;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, cw, ch);
+    ctx.clip();
+    ctx.translate(x + cw / 2, y + ch / 2);
+    ctx.rotate((degrees * Math.PI) / 180);
+    ctx.drawImage(v, -cw / 2, -ch / 2, cw, ch);
+    ctx.restore();
+    ctx.fillStyle = off === 0 ? "#3EF0B0" : "rgba(0,0,0,0.65)";
+    ctx.fillRect(x + 6, y + 6, 26, 22);
+    ctx.fillStyle = off === 0 ? "#0a1f24" : "#ffffff";
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText(String(i + 1), x + 14, y + 23);
+  }
+  return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/jpeg", 0.8));
+}
+
+type TakeHandle = {
+  analyze: (onProgress: (p: number) => void) => Promise<TakeResult | null>;
+  /** Vuelve a calcular SOLO con el golpe del instante elegido (en segundos). */
+  refocus: (t: number) => Promise<TakeResult | null>;
+};
 
 /** Una toma: grabar o elegir el vídeo y, si se quiere, calibrar la pista. El análisis lo lanza el padre. */
 function Take({
@@ -179,22 +232,6 @@ function Take({
     c.height = v.clientHeight;
     const ctx = c.getContext("2d")!;
     ctx.clearRect(0, 0, c.width, c.height);
-    // Cuadrícula para enderezar: girada con la inclinación elegida
-    ctx.save();
-    ctx.translate(c.width / 2, c.height / 2);
-    ctx.rotate((tilt * Math.PI) / 180);
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 1;
-    const R = Math.hypot(c.width, c.height);
-    for (const f of [-1 / 3, 0, 1 / 3]) {
-      ctx.beginPath();
-      ctx.moveTo(-R, f * c.height);
-      ctx.lineTo(R, f * c.height);
-      ctx.moveTo(f * c.width, -R);
-      ctx.lineTo(f * c.width, R);
-      ctx.stroke();
-    }
-    ctx.restore();
     ctx.lineWidth = 3;
     if (lm) {
       ctx.strokeStyle = "#5eea9a";
@@ -250,7 +287,72 @@ function Take({
       v.currentTime = time;
     });
 
+  /** Lo último analizado (para volver a calcular con otro golpe sin repetir la lectura del vídeo). */
+  const last = useRef<{
+    frames: PoseFrame[];
+    world: (number[][] | null)[];
+    width: number;
+    height: number;
+    duration: number;
+    fix: number;
+    calibration: Calibration | null;
+    levelCorners: { x: number; y: number }[];
+    allContacts: Contact[];
+  } | null>(null);
+
+  /** Medidas, fotos y resumen con los golpes indicados (contact = el golpe principal). */
+  const build = async (contacts: Contact[], contact: Contact | null): Promise<TakeResult | null> => {
+    const v = videoRef.current;
+    const L = last.current;
+    if (!v || !file || !L) return null;
+    const { frames, world, width, height, duration, fix, calibration, levelCorners, allContacts } = L;
+    const metrics = [
+      ...computeMetrics(frames, { width, height, view, calibration }),
+      ...contactMetricsAll(frames, contacts, { width, height, view }),
+      // Movimiento del golpe: preparación, velocidad, amplitud, terminación y transferencia del peso
+      ...swingMetrics(frames, contacts, width, height),
+      // El golpe completo: antes (desplazamiento y preparación), durante (apoyos y peso) y después (terminación y recuperación)
+      ...phaseMetrics(frames, contacts, { width, height, view }),
+    ];
+    let impactJpeg: Blob | null = null;
+    let keyframesJpeg: Blob | null = null;
+    if (contact) {
+      keyframesJpeg = await keyframes(v, contact.t, duration, fix, seek);
+      await seek(v, contact.t);
+      draw(frames[contact.index]?.lm ?? null);
+      impactJpeg = await snapshot(v, null, fix); // solo la foto, sin muñeco
+    }
+    return {
+      view,
+      file,
+      frames,
+      quality: qualityReport(frames, width, height, duration),
+      metrics,
+      contacts,
+      contact,
+      detection: detectStroke(frames, { width, height, calibration }),
+      pose3d: contact ? (world[contact.index] ?? null) : null,
+      impactJpeg,
+      keyframesJpeg,
+      allContacts,
+      timeline: timeline(frames, contacts, width, height),
+      corners: levelCorners,
+      duration,
+      width,
+      height,
+    };
+  };
+
   useImperativeHandle(ref, () => ({
+    refocus: async (time: number) => {
+      const L = last.current;
+      if (!L) return null;
+      // El fotograma más cercano al instante elegido; la mano que golpea, la del golpe detectado más cercano
+      const index = L.frames.reduce((best, f, i) => (Math.abs(f.t - time) < Math.abs(L.frames[best]!.t - time) ? i : best), 0);
+      const near = L.allContacts.reduce<Contact | null>((a, b) => (!a || Math.abs(b.t - time) < Math.abs(a.t - time) ? b : a), null);
+      const c: Contact = { index, t: L.frames[index]!.t, arm: near?.arm ?? "right", peakSpeed: near?.peakSpeed ?? 0 };
+      return build([c], c);
+    },
     analyze: async (onProgress) => {
       const v = videoRef.current;
       if (!v || !file) return null;
@@ -298,39 +400,12 @@ function Take({
         const levelCorners = corners.length === 4 ? levelFrames([{ t: 0, lm: corners.map((q) => ({ ...q, v: 1 })) }], fix, width, height)[0]!.lm!.map(({ x, y }) => ({ x, y })) : [];
         const calibration: Calibration | null = levelCorners.length === 4 ? { corners: levelCorners as unknown as Calibration["corners"] } : null;
         const contacts = findContacts(frames, width, height);
+        last.current = { frames, world, width, height, duration, fix, calibration, levelCorners, allContacts: contacts };
+        // Por defecto, el golpe más rápido; si no es el bueno, se elige otro después
         const contact = contacts.length ? contacts.reduce((a, b) => (b.peakSpeed > a.peakSpeed ? b : a)) : null;
-        const metrics = [
-          ...computeMetrics(frames, { width, height, view, calibration }),
-          ...contactMetricsAll(frames, contacts, { width, height, view }),
-          // Movimiento del golpe: preparación, velocidad, amplitud, terminación y transferencia del peso
-          ...swingMetrics(frames, contacts, width, height),
-          // El golpe completo: antes (desplazamiento y preparación), durante (apoyos y peso) y después (terminación y recuperación)
-          ...phaseMetrics(frames, contacts, { width, height, view }),
-        ];
-        let impactJpeg: Blob | null = null;
-        if (contact) {
-          await seek(v, contact.t);
-          draw(frames[contact.index]?.lm ?? null);
-          impactJpeg = await snapshot(v, null, fix); // solo la foto, sin muñeco
-        }
+        const out = await build(contacts, contact);
         onProgress(100);
-        return {
-          view,
-          file,
-          frames,
-          quality: qualityReport(frames, width, height, duration),
-          metrics,
-          contacts,
-          contact,
-          detection: detectStroke(frames, { width, height, calibration }),
-          pose3d: contact ? (world[contact.index] ?? null) : null,
-          impactJpeg,
-          timeline: timeline(frames, contacts, width, height),
-          corners: levelCorners,
-          duration,
-          width,
-          height,
-        };
+        return out;
       } catch {
         setError("analysisFailed");
         return null;
@@ -374,49 +449,70 @@ function Take({
               aria-hidden="true"
             />
           </div>
-          {calibrating ? <p className="rounded-xl bg-mist p-3 text-sm">{t("calibrateHelp", { n: corners.length + 1 })}</p> : null}
+          {/* Sin «enderezar la toma» ni «marcar las esquinas de la pista»: el análisis se centra en el
+              golpe (preparación, pasos, desplazamiento, cadena cinética y terminación) */}
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={buttonClass.secondary}
-              disabled={disabled}
-              onClick={() => {
-                setCorners([]);
-                setCalibrating(true);
-              }}
-            >
-              {corners.length === 4 ? t("recalibrate") : t("calibrate")}
-            </button>
             <button type="button" className={buttonClass.secondary} disabled={disabled} onClick={remove}>
               {t("removeVideo")}
             </button>
           </div>
-          {corners.length === 4 && !calibrating ? <p className="text-xs text-muted">{t("calibrated")}</p> : null}
-          <div className="space-y-1 rounded-xl bg-mist p-3">
-            <label htmlFor={`tilt-${view}`} className="flex items-center justify-between text-sm font-semibold">
-              <span>{t("levelTitle")}</span>
-              <span>{tilt.toLocaleString(undefined, { maximumFractionDigits: 1 })}°</span>
-            </label>
-            <input
-              id={`tilt-${view}`}
-              type="range"
-              min={-20}
-              max={20}
-              step={0.5}
-              value={tilt}
-              onChange={(e) => setTilt(Number(e.target.value))}
-              disabled={disabled}
-              className="w-full accent-petrol"
-            />
-            <p className="text-xs text-muted">{t("levelHelp")}</p>
-            {tilt !== 0 ? (
-              <button type="button" className="text-xs font-semibold text-petrol hover:underline" onClick={() => setTilt(0)} disabled={disabled}>
-                {t("levelReset")}
-              </button>
-            ) : null}
-          </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Golpe analizado: la foto del impacto que ha encontrado el análisis. Si no es el golpe bueno, se
+ * elige otro de la lista o se mueve el instante del impacto; las medidas se rehacen solo con ese golpe.
+ */
+function ImpactPicker({ r, busy, onPick }: { r: TakeResult; busy: boolean; onPick: (t: number) => void }) {
+  const t = useTranslations("Vision.analyzer");
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!r.impactJpeg) return setSrc(null);
+    const u = URL.createObjectURL(r.impactJpeg);
+    setSrc(u);
+    return () => URL.revokeObjectURL(u);
+  }, [r.impactJpeg]);
+  const nf = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const cur = r.contact?.t ?? null;
+  return (
+    <div className="space-y-2 rounded-xl bg-mist p-3" data-testid={`impact-picker-${r.view}`}>
+      <p className="text-sm font-semibold">{t("impactTitle", { view: t(`views.${r.view}`) })}</p>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={t("impactAlt")} className="w-full max-w-md rounded-lg" />
+      ) : (
+        <p className="text-sm text-muted">{t("impactNone")}</p>
+      )}
+      <p className="text-xs text-muted">{t("impactHelp")}</p>
+      {r.allContacts.length > 1 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {r.allContacts.map((c, i) => (
+            <button
+              key={c.index}
+              type="button"
+              disabled={busy}
+              onClick={() => onPick(c.t)}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${cur !== null && Math.abs(c.t - cur) < 0.05 ? "bg-petrol text-brand-ink" : "bg-surface hover:bg-paper"}`}
+            >
+              {t("hitN", { n: i + 1, s: nf.format(c.t) })}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {cur !== null ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" className={buttonClass.secondary} disabled={busy || cur <= 0} onClick={() => onPick(Math.max(0, cur - 0.1))}>
+            ← {t("earlier")}
+          </button>
+          <span className="font-semibold">{t("impactAt", { s: nf.format(cur) })}</span>
+          <button type="button" className={buttonClass.secondary} disabled={busy || cur >= r.duration - 0.1} onClick={() => onPick(Math.min(r.duration, cur + 0.1))}>
+            {t("later")} →
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -448,6 +544,14 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   const evaluable = (r: TakeResult) => r.metrics.filter((m) => m.kind !== "not_evaluable" && m.value !== null).length;
   const main = results?.find((r) => r.view === "side") ?? (results ? [...results].sort((a, b) => evaluable(b) - evaluable(a))[0] ?? null : null);
   const [sameStroke, setSameStroke] = useState(false);
+  const [refocusing, setRefocusing] = useState(false);
+  /** Rehace las medidas de una toma solo con el golpe del instante elegido. */
+  const refocus = async (view: CameraView, time: number) => {
+    setRefocusing(true);
+    const nr = await refs[view]!.current?.refocus(time);
+    setRefocusing(false);
+    if (nr) setResults((rs) => (rs ? rs.map((x) => (x.view === view ? nr : x)) : rs));
+  };
   // Detección: se prefiere la toma de espaldas o de frente (ahí se distingue derecha y revés)
   const detection: StrokeDetection | null = results
     ? ([...results].sort((a, b) => Number(a.view === "side") - Number(b.view === "side")).find((r) => r.detection.stroke)?.detection ??
@@ -519,8 +623,15 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         const { error: fErr } = await createClient().storage.from("vision-frames").upload(path, r.impactJpeg, { contentType: "image/jpeg" });
         if (!fErr) impactFramePath = path;
       }
+      let keyframesPath: string | null = null;
+      if (primary && r.keyframesJpeg) {
+        const path = `${userId}/${videoId}-keys.jpg`;
+        const { error: kErr } = await createClient().storage.from("vision-frames").upload(path, r.keyframesJpeg, { contentType: "image/jpeg" });
+        if (!kErr) keyframesPath = path;
+      }
       const res = await saveAnalysis({
         impactFramePath,
+        keyframesPath,
         evaluationMetrics: primary ? combined : null,
         video: {
           kind: "training",
@@ -543,7 +654,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         pose3d: null,
         contactT: r.contact?.t ?? null,
         timeline: r.timeline,
-        hits: r.contacts.length,
+        hits: r.allContacts.length,
         framesAnalyzed: r.quality.frames,
         framesWithPlayer: r.quality.framesWithPlayer,
         quality: r.quality,
@@ -648,11 +759,14 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
           <ul className="space-y-2 text-sm">
             {results.map((r) => (
               <li key={r.view}>
-                <span className="font-semibold">{t(`views.${r.view}`)}:</span> {t("takeSummary", { seconds: r.timeline.length, hits: r.contacts.length })}{" "}
+                <span className="font-semibold">{t(`views.${r.view}`)}:</span> {t("takeSummary", { seconds: r.timeline.length, hits: r.allContacts.length })}{" "}
                 {r.quality.problems.length ? <span className="text-amber-800">· {r.quality.problems.map((p) => t(`problems.${p}`)).join(" ")}</span> : null}
               </li>
             ))}
           </ul>
+          {results.map((r) => (
+            <ImpactPicker key={`pick-${r.view}`} r={r} busy={busy || refocusing} onPick={(time) => void refocus(r.view, time)} />
+          ))}
         </div>
       ) : null}
 

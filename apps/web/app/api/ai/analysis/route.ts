@@ -1,4 +1,4 @@
-import { checkPositions, reliability, RETIRED_AREAS } from "@playnex/core";
+import { checkPositions, positionScore, reliability, RETIRED_AREAS, strokeScore } from "@playnex/core";
 import { claudeConfig, claudeStream, NAMING, type ClaudeContent } from "@/lib/ai-claude";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } from "@/lib/vision";
@@ -20,15 +20,18 @@ export async function POST(request: Request) {
   if (!claudeConfig()) return Response.json({ error: "ai_offline" }, { status: 503 });
   const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
-  const body = (await request.json().catch(() => ({}))) as { analysisId?: unknown; mode?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { analysisId?: unknown; mode?: unknown; withPosition?: unknown };
   const id = typeof body.analysisId === "string" && /^[0-9a-f-]{36}$/i.test(body.analysisId) ? body.analysisId : null;
   if (!id) return Response.json({ error: "generic" }, { status: 400 });
+  const withPosition = body.withPosition === true;
   const mode = body.mode === "summary" ? "summary" : body.mode === "intro" ? "intro" : "complement";
+  // El resumen con la biomecánica en la nota es otro distinto (y se guarda aparte)
+  const kind = mode === "summary" && withPosition ? "summary_position" : mode;
 
   // Ya hecho: se devuelve el guardado sin volver a pedirlo
   const { data: savedRows } = await supabase.from("ai_analysis_reviews").select("kind, content").eq("analysis_id", id);
   const savedOf = (k: string) => ((savedRows ?? []) as { kind: string; content: string }[]).find((r) => r.kind === k)?.content ?? null;
-  const saved = savedOf(mode);
+  const saved = savedOf(kind);
   if (saved) return new Response(sse("token", saved) + sse("done", { saved: true }), { headers: streamHeaders });
 
   // Solo se ve lo que los permisos dejan ver (el dueño y su entrenador)
@@ -72,6 +75,11 @@ export async function POST(request: Request) {
   }
   const evaluated = checks.filter((c) => c.status === "ok" || c.status === "improve");
   if (evaluated.length) lines.push(`Posiciones comprobadas en el vídeo:\n${evaluated.map((c) => `- ${c.phase}: ${c.cue} → ${c.status === "ok" ? "bien" : "a mejorar"}${c.improve ? ` (cómo corregir según el entrenador: ${c.improve})` : ""}`).join("\n")}`);
+  const pos = positionScore(checks);
+  if (pos.score !== null) {
+    lines.push(`Posición biomecánica (guía del golpe): ${pos.score}/10 (${pos.ok} bien, ${pos.improve} a mejorar).`);
+    if (withPosition && ev) lines.push(`El jugador ha INCLUIDO la biomecánica en la nota: nota del golpe = ${strokeScore(ev.overall, pos.score, true)}/10 (60 % vídeo, 40 % posición). Usa esta nota.`);
+  }
   const notEval = checks.filter((c) => c.status === "not_evaluable").length;
   if (notEval) lines.push(`${notEval} posiciones no se pudieron medir en este vídeo (no las valores).`);
 
@@ -135,7 +143,7 @@ export async function POST(request: Request) {
     maxTokens: mode === "complement" ? 1600 : 700,
     status: "thinking",
     onDone: async (text) => {
-      await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, kind: mode, content: text.slice(0, 20000), model });
+      await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, kind, content: text.slice(0, 20000), model });
     },
   });
   if (!stream) return Response.json({ error: "ai_offline" }, { status: 503 });

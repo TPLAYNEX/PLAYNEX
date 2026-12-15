@@ -1503,7 +1503,15 @@
       "proSoon": "El plan Pro todavía no se puede contratar desde la web: pídeselo al equipo PuntoLab.",
       "freeCounter": "Plan gratuito: te quedan {left} de {n} golpes por analizar.",
       "sameStrokeNote": "Varias tomas: tienen que ser del mismo golpe exacto, grabado a la vez desde distintos ángulos.",
-      "sameStroke": "Confirmo que todas las tomas son del mismo golpe exacto (el mismo momento grabado desde distintos ángulos)."
+      "sameStroke": "Confirmo que todas las tomas son del mismo golpe exacto (el mismo momento grabado desde distintos ángulos).",
+      "impactTitle": "Golpe analizado · {view}",
+      "impactAlt": "Momento del impacto",
+      "impactNone": "No se ha encontrado ningún golpe en esta toma.",
+      "impactHelp": "¿Es este el golpe? Si no, elige otro golpe o mueve el impacto hasta el momento exacto: las medidas se rehacen solo con ese golpe.",
+      "hitN": "Golpe {n} · {s} s",
+      "earlier": "Antes",
+      "later": "Después",
+      "impactAt": "Impacto en {s} s"
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1613,6 +1621,30 @@
       "post_ready_s": {
         "name": "Pala lista para la siguiente",
         "explain": "Después del golpe: segundos hasta tener la pala otra vez delante del cuerpo, preparada."
+      },
+      "ai_grip": {
+        "name": "Empuñadura (IA)",
+        "explain": "Revisión visual de la IA en las fotos del golpe: tipo de empuñadura (continental o un poco este de derecha en voleas y golpes por alto)."
+      },
+      "ai_trunk": {
+        "name": "Peso y tronco (IA)",
+        "explain": "Revisión visual de la IA: si el peso del cuerpo y la inclinación del tronco van hacia delante, hacia la bola."
+      },
+      "ai_shoulders": {
+        "name": "Giro de hombros (IA)",
+        "explain": "Revisión visual de la IA: giro de hombros al preparar y su apertura al golpear."
+      },
+      "ai_racket_prep": {
+        "name": "Preparación de la pala (IA)",
+        "explain": "Revisión visual de la IA: si la pala se prepara a tiempo y con el recorrido adecuado (en la volea, corta y por delante)."
+      },
+      "ai_kinetic_chain": {
+        "name": "Cadena cinética (IA)",
+        "explain": "Revisión visual de la IA: si el golpe encadena piernas, cadera, tronco, hombro y brazo, golpeando por delante."
+      },
+      "ai_finish": {
+        "name": "Terminación (IA)",
+        "explain": "Revisión visual de la IA: terminación y vuelta a la posición (en la volea, otra vez en posición de volea)."
       }
     },
     "report": {
@@ -1651,7 +1683,8 @@
         "before": "Antes del golpe · desplazamiento y preparación",
         "during": "Durante el golpe · impacto",
         "after": "Después del golpe · terminación y recuperación",
-        "general": "Todo el vídeo"
+        "general": "Todo el vídeo",
+        "visual": "Técnica vista por la IA"
       }
     },
     "plan": {
@@ -1861,7 +1894,13 @@
         "contact_balance": "En pocas palabras: si golpeas con el peso hacia delante.",
         "post_balance": "En pocas palabras: si terminas el golpe equilibrado.",
         "post_recovery": "En pocas palabras: si te recolocas después de golpear.",
-        "post_ready_s": "En pocas palabras: lo rápido que vuelves a tener la pala preparada."
+        "post_ready_s": "En pocas palabras: lo rápido que vuelves a tener la pala preparada.",
+        "ai_grip": "En pocas palabras: si coges la pala con la empuñadura correcta.",
+        "ai_trunk": "En pocas palabras: si vas con el cuerpo hacia la bola.",
+        "ai_shoulders": "En pocas palabras: si giras los hombros.",
+        "ai_racket_prep": "En pocas palabras: si preparas bien la pala.",
+        "ai_kinetic_chain": "En pocas palabras: si todo el cuerpo trabaja en orden al golpear.",
+        "ai_finish": "En pocas palabras: si terminas y vuelves a tu posición."
       },
       "yourValue": "Tu dato:",
       "rubric": {

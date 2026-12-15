@@ -273,7 +273,15 @@ export default async function AnalysisPage({
         <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
       </div>
 
-      {aiOn && ev ? <AiStrokeSummary analysisId={id} initial={aiText("summary")} /> : null}
+      {aiOn && ev ? (
+        // Con o sin la biomecánica en la nota son dos resúmenes distintos (key: se reinicia al cambiar)
+        <AiStrokeSummary
+          key={withPosition && canAddPosition ? "pos" : "base"}
+          analysisId={id}
+          withPosition={withPosition && canAddPosition}
+          initial={aiText(withPosition && canAddPosition ? "summary_position" : "summary")}
+        />
+      ) : null}
 
       {notices.length ? (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">

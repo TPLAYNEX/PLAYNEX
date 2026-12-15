@@ -1503,7 +1503,15 @@
       "proSoon": "Pro can't be purchased online yet: ask the PuntoLab team.",
       "freeCounter": "Free plan: {left} of {n} strokes left to analyse.",
       "sameStrokeNote": "Several takes: they must be of the same exact stroke, recorded at once from different angles.",
-      "sameStroke": "I confirm all takes are of the same exact stroke (the same moment recorded from different angles)."
+      "sameStroke": "I confirm all takes are of the same exact stroke (the same moment recorded from different angles).",
+      "impactTitle": "Stroke analysed · {view}",
+      "impactAlt": "Moment of impact",
+      "impactNone": "No stroke was found in this take.",
+      "impactHelp": "Is this the stroke? If not, pick another one or move the impact to the exact moment: measurements are redone with that stroke only.",
+      "hitN": "Stroke {n} · {s} s",
+      "earlier": "Earlier",
+      "later": "Later",
+      "impactAt": "Impact at {s} s"
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -1613,6 +1621,30 @@
       "post_ready_s": {
         "name": "Racket ready for the next",
         "explain": "After the stroke: seconds until the racket is back in front of your body, ready."
+      },
+      "ai_grip": {
+        "name": "Grip (AI)",
+        "explain": "AI visual review of the stroke photos: grip type (continental or slightly eastern forehand on volleys and overheads)."
+      },
+      "ai_trunk": {
+        "name": "Weight and trunk (AI)",
+        "explain": "AI visual review: whether body weight and trunk lean go forward, towards the ball."
+      },
+      "ai_shoulders": {
+        "name": "Shoulder turn (AI)",
+        "explain": "AI visual review: shoulder turn when preparing and opening when hitting."
+      },
+      "ai_racket_prep": {
+        "name": "Racket preparation (AI)",
+        "explain": "AI visual review: whether the racket is prepared on time with the right backswing (on the volley, short and in front)."
+      },
+      "ai_kinetic_chain": {
+        "name": "Kinetic chain (AI)",
+        "explain": "AI visual review: whether the stroke chains legs, hips, trunk, shoulder and arm, hitting in front."
+      },
+      "ai_finish": {
+        "name": "Finish (AI)",
+        "explain": "AI visual review: finish and return to position (on the volley, back to the volley position)."
       }
     },
     "report": {
@@ -1651,7 +1683,8 @@
         "before": "Before the stroke · movement and preparation",
         "during": "During the stroke · impact",
         "after": "After the stroke · finish and recovery",
-        "general": "Whole video"
+        "general": "Whole video",
+        "visual": "Technique seen by the AI"
       }
     },
     "plan": {
@@ -1861,7 +1894,13 @@
         "contact_balance": "In short: whether you hit with your weight going forward.",
         "post_balance": "In short: whether you finish the stroke balanced.",
         "post_recovery": "In short: whether you reposition after hitting.",
-        "post_ready_s": "In short: how quickly your racket is ready again."
+        "post_ready_s": "In short: how quickly your racket is ready again.",
+        "ai_grip": "In short: whether you hold the racket with the right grip.",
+        "ai_trunk": "In short: whether your body goes towards the ball.",
+        "ai_shoulders": "In short: whether you turn your shoulders.",
+        "ai_racket_prep": "In short: whether you prepare the racket well.",
+        "ai_kinetic_chain": "In short: whether your whole body works in order when hitting.",
+        "ai_finish": "In short: whether you finish and get back into position."
       },
       "yourValue": "Your figure:",
       "rubric": {

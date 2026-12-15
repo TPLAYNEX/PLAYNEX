@@ -36,6 +36,7 @@ export const NAMING =
 
 const BASE_RULES = [
   "Eres el asistente de PuntoLab, plataforma de pádel. Responde en el idioma del usuario, claro, práctico y bien ordenado (pasos o listas cortas cuando ayuden).",
+  "Sé DIRECTO: ve al grano desde la primera frase, sin introducciones ni repetir la pregunta. Por norma general, que la respuesta no pase de 15-20 líneas; alárgala solo si la pregunta de verdad lo necesita (por ejemplo, un plan completo que pide el usuario).",
   "Puedes responder cualquier duda (técnica, táctica, preparación física, coordinación, prevención de lesiones, reglamento, material…).",
   "PRIORIDAD: 1) la metodología del entrenador del jugador, si la hay; 2) nuestra metodología (la memoria base que se te da); 3) tu conocimiento y la búsqueda en internet como complemento. Si algo de fuera contradice nuestra metodología, manda nuestra metodología y dilo.",
   NAMING,
@@ -83,7 +84,7 @@ export async function claudeChatStream(i: ClaudeChatInput): Promise<ReadableStre
     system: systemPrompt(i),
     messages: clean,
     webSearch: i.web !== "off",
-    maxTokens: 2000,
+    maxTokens: 1200,
     sources: i.knowledge.map((k) => ({ kind: k.kind, ref: k.ref, title: k.title, url: k.url })),
     status: i.knowledge.length ? "memory" : "thinking",
   });
@@ -187,4 +188,21 @@ export async function claudeStream(opts: {
       }
     },
   });
+}
+
+/** Llamada a Claude sin respuesta en directo (para tareas internas, como la revisión visual). */
+export async function claudeOnce(opts: { system: string; content: ClaudeContent; maxTokens: number }): Promise<string | null> {
+  const cfg = claudeConfig();
+  if (!cfg) return null;
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": cfg.key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: cfg.model, max_tokens: opts.maxTokens, system: opts.system, messages: [{ role: "user", content: opts.content }] }),
+  }).catch(() => null);
+  if (!res?.ok) {
+    if (res) console.error("claude_once", res.status, (await res.text().catch(() => "")).slice(0, 300));
+    return null;
+  }
+  const j = (await res.json().catch(() => null)) as { content?: { type: string; text?: string }[] } | null;
+  return j?.content?.filter((b) => b.type === "text").map((b) => b.text ?? "").join("") ?? null;
 }

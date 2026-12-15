@@ -1,6 +1,6 @@
 -- El golpe completo: las guías comprueban antes, durante y después, y la nota lo incluye.
 begin;
-select plan(5);
+select plan(6);
 
 select ok(
   (select positions @> '[{"metric": "pre_step"}]' from public.vision_stroke_guides where stroke = 'volea_plana_derecha'),
@@ -29,6 +29,11 @@ select ok(
 select ok(
   (select config -> 'indicators' @> '[{"code": "step", "metric": "pre_step"}]' from public.vision_methodologies where status = 'active'),
   'el paso hacia la bola cuenta en la nota'
+);
+
+select ok(
+  (select config -> 'indicators' @> '[{"code": "grip", "metric": "ai_grip"}, {"code": "kinetic_chain", "metric": "ai_kinetic_chain"}]' from public.vision_methodologies where status = 'active'),
+  'la nota incluye la técnica vista por la IA (empuñadura, cadena cinética…)'
 );
 
 select * from finish();
