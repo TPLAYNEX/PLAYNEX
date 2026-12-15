@@ -647,7 +647,7 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await expect(page.getByLabel("Tipo", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("");
   // Cualquier toma vale sola (la de lado, recomendada); varias tomas = el mismo golpe exacto
-  await expect(page.getByTestId("vision-take-plan")).toContainText("mismo golpe exacto");
+  await expect(page.getByTestId("vision-take-plan")).toContainText("Puedes analizar cualquier toma");
   await expect(page.getByTestId("take-side")).toContainText("Recomendada");
   await expect(page.getByTestId("take-back")).toContainText("Opcional");
   await expect(page.getByTestId("take-front")).toContainText("Opcional");
