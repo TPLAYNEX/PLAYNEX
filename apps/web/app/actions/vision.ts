@@ -503,6 +503,8 @@ export type LearnAnswer = {
   id?: string;
   sources?: AiSource[];
   streaming?: boolean;
+  /** Resumen del golpe con el que empieza el chat al abrirlo desde un análisis (id del análisis). */
+  intro?: string;
 };
 
 /**

@@ -52,7 +52,8 @@ export function LearnChat({
     const res = await fetch("/api/ai/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: text, conversationId, web: "auto" }),
+      // Si la conversación empezó con el resumen de un golpe, la IA lo tiene en cuenta
+      body: JSON.stringify({ message: text, conversationId, web: "auto", context: answers.find((a) => a.intro)?.ai ?? undefined }),
     }).catch(() => null);
     if (!res || res.status === 503 || !res.body) return false;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -152,7 +153,7 @@ export function LearnChat({
 
         {answers.map((a, i) => (
           <div key={`${a.question}-${i}`} className="space-y-3">
-            <p className={me}>{a.question}</p>
+            {a.question ? <p className={me}>{a.question}</p> : null}
             <article className={bot} data-testid="learn-answer">
               {a.error ? (
                 <p className="text-red-800">{t(`errors.${a.error}` as "errors.generic")}</p>

@@ -91,9 +91,13 @@ describe("métricas", () => {
 
 describe("evaluación y entrenamiento", () => {
   it("puntúa con la escala y no cuenta lo no evaluable", () => {
-    expect(scoreValue(30, { type: "higher", poor: 10, good: 30, excellent: 45 })).toBe(7);
-    expect(scoreValue(1.5, { type: "range", min: 1.3, max: 2, tolerance: 0.6 })).toBe(10);
-    expect(scoreValue(0.04, { type: "lower", excellent: 0.05, good: 0.12, poor: 0.3 })).toBe(10);
+    // Escala exigente: «bien» = 6, «excelente» = 9 y el 10 solo pasándolo con margen
+    expect(scoreValue(30, { type: "higher", poor: 10, good: 30, excellent: 45 })).toBe(6);
+    expect(scoreValue(45, { type: "higher", poor: 10, good: 30, excellent: 45 })).toBe(9);
+    expect(scoreValue(60, { type: "higher", poor: 10, good: 30, excellent: 45 })).toBe(10);
+    expect(scoreValue(1.65, { type: "range", min: 1.3, max: 2, tolerance: 0.6 })).toBe(10);
+    expect(scoreValue(1.3, { type: "range", min: 1.3, max: 2, tolerance: 0.6 })).toBe(9);
+    expect(scoreValue(0.04, { type: "lower", excellent: 0.05, good: 0.12, poor: 0.3 })).toBeGreaterThan(9);
     const e = evaluate(
       [
         { code: "stance_width_ratio", value: 1.6, unit: "×", kind: "measured", confidence: 1, frames: 100 },
@@ -106,6 +110,25 @@ describe("evaluación y entrenamiento", () => {
     expect(e.overall).toBe(e.areas.find((a) => a.code === "biomecanica")!.score);
     expect(e.issues.map((i) => i.indicator)).toEqual(["flex"]);
     expect(e.strengths.map((s) => s.indicator)).toEqual(["base"]);
+  });
+  it("lo estimado apenas puntúa y el 9–10 exige datos medidos", () => {
+    const est = (value: number) => [
+      { code: "stance_width_ratio", value: 1.65, unit: "×", kind: "estimated" as const, confidence: 0.9, frames: 100 },
+      { code: "knee_flexion_p90", value, unit: "°", kind: "estimated" as const, confidence: 0.9, frames: 100 },
+    ];
+    // Solo estimados: aunque los valores sean perfectos, no pasa de 5 y no hay puntos fuertes
+    const only = evaluate(est(60), config);
+    expect(only.overall).toBe(5);
+    expect(only.strengths).toEqual([]);
+    // Un dato medido malo pesa mucho más que uno estimado bueno
+    const mixed = evaluate(
+      [
+        { code: "stance_width_ratio", value: 1.65, unit: "×", kind: "estimated", confidence: 0.9, frames: 100 },
+        { code: "knee_flexion_p90", value: 5, unit: "°", kind: "measured", confidence: 1, frames: 100 },
+      ],
+      config,
+    );
+    expect(mixed.overall!).toBeLessThan(4);
   });
   it("crea un plan con los ejercicios del foco y lo adapta tras reevaluar", () => {
     const lib: Exercise[] = [

@@ -188,11 +188,11 @@ describe("ajustes de la evaluación", () => {
     expect(levelFromLine({ x: 0.1, y: 0.5 }, { x: 0.9, y: y2 }, 1000, 1000)).toBe(-5);
     expect(levelFromLine({ x: 0.9, y: y2 }, { x: 0.1, y: 0.5 }, 1000, 1000)).toBe(-5);
   });
-  it("un estimado poco fiable pesa menos", () => {
+  it("lo estimado apenas cuenta frente a lo medido", () => {
     expect(dataWeight({ kind: "measured", confidence: 0.1 })).toBe(1);
-    expect(dataWeight({ kind: "estimated", confidence: 0.6 })).toBe(1);
-    expect(dataWeight({ kind: "estimated", confidence: 0.2 })).toBe(0.5);
-    expect(dataWeight({ kind: "estimated", confidence: 0.01 })).toBe(0.1);
+    expect(dataWeight({ kind: "estimated", confidence: 1 })).toBe(0.15);
+    expect(dataWeight({ kind: "estimated", confidence: 0.5 })).toBe(0.1);
+    expect(dataWeight({ kind: "estimated", confidence: 0 })).toBe(0.05);
   });
   it("las familias del inicio reúnen todos los golpes, cada uno una vez", () => {
     const all = STROKE_FAMILIES.flatMap((f) => f.strokes);

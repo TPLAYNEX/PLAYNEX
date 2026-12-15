@@ -1,6 +1,6 @@
 -- Comentario de la IA sobre un análisis: solo lo ve y lo crea quien puede ver el análisis.
 begin;
-select plan(6);
+select plan(7);
 
 insert into auth.users (id, email) values
   ('ac000000-0000-0000-0000-000000000001', 'rev1@test.playnex'),
@@ -25,6 +25,10 @@ select lives_ok(
 select throws_ok(
   $$ insert into public.ai_analysis_reviews (analysis_id, kind, content, model) values ('ac200000-0000-0000-0000-000000000001', 'summary', 'Otro', 'm') $$,
   '23505', null, 'solo un resumen por análisis'
+);
+select lives_ok(
+  $$ insert into public.ai_analysis_reviews (analysis_id, kind, content, model) values ('ac200000-0000-0000-0000-000000000001', 'intro', 'Resumen para el chat', 'claude-sonnet-5-5') $$,
+  'guarda el resumen con el que empieza el chat'
 );
 
 select set_config('request.jwt.claims', '{"sub":"ac000000-0000-0000-0000-000000000002","role":"authenticated"}', true);

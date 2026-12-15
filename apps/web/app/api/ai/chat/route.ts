@@ -49,6 +49,9 @@ export async function POST(request: Request) {
 
   // Datos del jugador que la IA puede relacionar con sus respuestas
   const context: string[] = [];
+  // Si el chat empezó con el resumen de un golpe analizado, la pregunta seguramente va de ese golpe
+  const intro = typeof body.context === "string" ? body.context.trim().slice(0, 4000) : "";
+  if (intro) context.push(`El chat empezó con este resumen del golpe que el jugador acaba de analizar (sus preguntas seguramente van de este golpe):\n${intro}`);
   try {
     const p = await playerContext(supabase, user.id);
     context.push(

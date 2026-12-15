@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LearnAnswer } from "@/app/actions/vision";
 import { Link, usePathname } from "@/i18n/navigation";
 import { LearnChat } from "./learn-chat";
@@ -45,6 +45,9 @@ export function LearnPopup() {
   const [history, setHistory] = useState<Conversation[]>([]);
   const [shown, setShown] = useState<Conversation | null>(null);
   const pathname = usePathname();
+  // En el informe de un análisis, el chat empieza con un resumen de ese golpe
+  const analysisId = /^\/vision\/analysis\/([0-9a-f-]{36})$/i.exec(pathname)?.[1] ?? null;
+  const loadingIntro = useRef<string | null>(null);
 
   // Recupera la conversación minimizada y el historial
   useEffect(() => {
@@ -65,6 +68,64 @@ export function LearnPopup() {
       write("session", CURRENT, next);
       return next;
     });
+
+  /** Pide a la IA el resumen del golpe (unas 10 líneas y una pregunta) y lo pone como primer mensaje. */
+  const startIntro = async (id: string) => {
+    if (loadingIntro.current === id) return;
+    loadingIntro.current = id;
+    const res = await fetch("/api/ai/analysis", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ analysisId: id, mode: "intro" }),
+    }).catch(() => null);
+    if (!res?.ok || !res.body) {
+      loadingIntro.current = null;
+      return; // sin IA: el chat se abre normal
+    }
+    const key = `intro-${id}`;
+    setAnswers((a) => [{ id: key, intro: id, question: "", hits: [], mine: [], answered: true, ai: "", sources: [], streaming: true }, ...a.filter((x) => x.id !== key)]);
+    const patch = (fn: (a: LearnAnswer) => LearnAnswer) => setAnswers((list) => list.map((a) => (a.id === key ? fn(a) : a)));
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read().catch(() => ({ value: undefined, done: true }));
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let i: number;
+      while ((i = buffer.indexOf("\n\n")) >= 0) {
+        const block = buffer.slice(0, i);
+        buffer = buffer.slice(i + 2);
+        const ev = /^event: (.*)$/m.exec(block)?.[1];
+        const data = /^data: (.*)$/m.exec(block)?.[1];
+        if (ev !== "token" || data === undefined) continue;
+        try {
+          const tok = JSON.parse(data) as string;
+          patch((a) => ({ ...a, ai: (a.ai ?? "") + tok }));
+        } catch {
+          /* bloque incompleto */
+        }
+      }
+    }
+    patch((a) => ({ ...a, streaming: false }));
+    loadingIntro.current = null;
+  };
+
+  // Al abrir el chat en un análisis: si la conversación no va ya de este golpe, se guarda la anterior
+  // en el historial y se empieza con el resumen del golpe
+  useEffect(() => {
+    if (!open || !analysisId || view !== "chat") return;
+    if (answers.some((a) => a.intro === analysisId)) return;
+    if (answers.length) {
+      const next = [{ at: new Date().toISOString(), answers }, ...history].slice(0, MAX_HISTORY);
+      setHistory(next);
+      write("local", HISTORY, next);
+      setAnswersState([]);
+      write("session", CURRENT, []);
+    }
+    void startIntro(analysisId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, analysisId, view]);
 
   const minimize = () => setOpen(false);
   const close = () => {
@@ -132,7 +193,7 @@ export function LearnPopup() {
                     </button>
                     {shown.answers.map((a, i) => (
                       <div key={i} className="space-y-2">
-                        <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-md bg-brand px-4 py-2 font-semibold text-brand-ink">{a.question}</p>
+                        {a.question ? <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-md bg-brand px-4 py-2 font-semibold text-brand-ink">{a.question}</p> : null}
                         <div className="max-w-[90%] whitespace-pre-line rounded-2xl rounded-tl-md bg-mist p-3">
                           {a.ai ?? (a.hits[0] ? `${a.hits[0].title}\n${a.hits[0].body}` : t("notFound"))}
                         </div>
@@ -144,7 +205,7 @@ export function LearnPopup() {
                     {history.map((c, i) => (
                       <li key={`${c.at}-${i}`}>
                         <button type="button" className="w-full py-2 text-left hover:text-petrol" onClick={() => setShown(c)}>
-                          <span className="block font-semibold">{c.answers[0]?.question}</span>
+                          <span className="block font-semibold">{c.answers.find((x) => x.question)?.question ?? (c.answers[0]?.ai ?? "").slice(0, 80)}</span>
                           <span className="block text-xs text-muted">
                             {df.format(new Date(c.at))} · {t("historyCount", { n: c.answers.length })}
                           </span>

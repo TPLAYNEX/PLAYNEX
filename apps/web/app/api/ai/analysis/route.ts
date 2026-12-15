@@ -1,4 +1,4 @@
-import { checkPositions, RETIRED_AREAS } from "@playnex/core";
+import { checkPositions, reliability, RETIRED_AREAS } from "@playnex/core";
 import { claudeConfig, claudeStream, NAMING, type ClaudeContent } from "@/lib/ai-claude";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } from "@/lib/vision";
@@ -8,6 +8,9 @@ import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } 
  * (notas, posiciones, puntos fuertes y a mejorar), según la metodología del entrenador o la nuestra.
  *   mode "complement" → se pide solo al abrir el informe: completa el análisis y da ejercicios.
  *   mode "summary"    → botón «Análisis con IA»: resume el análisis realizado.
+ *   mode "intro"      → resumen de unas 10 líneas con el que empieza el chat «¿Qué quieres aprender hoy?»
+ *                       cuando se abre desde el análisis, acabando con una pregunta.
+ * Siempre con puntos fuertes y puntos a mejorar.
  * Cada texto se guarda para no pedirlo (ni pagarlo) dos veces; si ya existe, se devuelve el guardado.
  */
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -20,7 +23,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { analysisId?: unknown; mode?: unknown };
   const id = typeof body.analysisId === "string" && /^[0-9a-f-]{36}$/i.test(body.analysisId) ? body.analysisId : null;
   if (!id) return Response.json({ error: "generic" }, { status: 400 });
-  const mode = body.mode === "summary" ? "summary" : "complement";
+  const mode = body.mode === "summary" ? "summary" : body.mode === "intro" ? "intro" : "complement";
 
   // Ya hecho: se devuelve el guardado sin volver a pedirlo
   const { data: savedRows } = await supabase.from("ai_analysis_reviews").select("kind, content").eq("analysis_id", id);
@@ -58,7 +61,8 @@ export async function POST(request: Request) {
   if (guide?.objective) lines.push(`Objetivo del golpe: ${guide.objective}`);
   if (guide?.steps.length) lines.push(`Pasos del golpe (${custom ? `metodología del entrenador ${custom.coach_name}` : "nuestra metodología"}):\n${guide.steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? `: ${s.detail}` : ""}`).join("\n")}`);
   if (ev) {
-    lines.push(`Nota global: ${ev.overall ?? "no evaluable"}/10`);
+    const rel = reliability(ev);
+    lines.push(`Nota global: ${ev.overall ?? "no evaluable"}/10 · fiabilidad ${rel.pct}% (${rel.evaluated} de ${rel.total} parámetros medidos)`);
     const areas = ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code) && a.score !== null);
     if (areas.length) lines.push(`Notas por área: ${areas.map((a) => `${a.name} ${a.score}/10`).join("; ")}`);
     const inds = (ev.indicators ?? []).filter((i) => i.score !== null);
@@ -95,19 +99,26 @@ export async function POST(request: Request) {
     text:
       `${content.length ? "La imagen es el fotograma del momento del impacto. " : "No hay foto del impacto. "}` +
       `Datos medidos por el análisis de vídeo:\n${lines.join("\n")}\n\n` +
-      (mode === "summary"
-        ? `${complement ? `Complemento de la IA ya mostrado en el informe:\n${complement}\n\n` : ""}Resúmeme el análisis de mi golpe.`
-        : "Completa el análisis de mi golpe."),
+      (mode === "complement"
+        ? "Completa el análisis de mi golpe."
+        : `${complement ? `Complemento de la IA ya mostrado en el informe:\n${complement}\n\n` : ""}${mode === "intro" ? "Resúmeme este golpe y pregúntame qué quiero aprender." : "Resúmeme el análisis de mi golpe."}`),
   });
 
+  // Siempre puntos fuertes y puntos a mejorar
+  const STRENGTHS_AND_ISSUES =
+    "Incluye SIEMPRE un apartado «**Puntos fuertes**» y otro «**Puntos a mejorar**», con al menos un punto cada uno. Si los datos medidos no muestran ningún punto fuerte claro, nombra lo mejor valorado y di que todavía no llega a punto fuerte. Lo que solo sea estimado, preséntalo como orientativo.";
   const task =
-    mode === "summary"
-      ? "Tarea: RESUMIR el análisis ya hecho en 5-7 viñetas muy breves: la nota y qué significa, lo mejor del golpe, lo principal a corregir (1-2 cosas), el ejercicio clave y el siguiente objetivo. Nada nuevo que no esté en los datos o en el complemento."
-      : "Tarea: COMPLETAR el análisis medido (el jugador ya ve las notas y las listas; no las repitas tal cual). Aporta lo que los números no dicen: 1) Lo que se ve en la foto del impacto. 2) Por qué pasa lo principal a corregir (máximo 3) y cómo corregirlo según los pasos del golpe. 3) Ejercicios concretos (2-4, con series o tiempo orientativos). 4) Un consejo para el próximo vídeo si la grabación limita el análisis.";
+    mode === "intro"
+      ? "Tarea: el jugador acaba de abrir el chat «¿Qué quieres aprender hoy?» desde este análisis. Escribe un RESUMEN del golpe de unas 10 líneas en total: la nota y la fiabilidad, los puntos fuertes, los puntos a mejorar y lo más importante de antes, durante y después del golpe. Usa frases cortas o viñetas. Termina SIEMPRE con una pregunta directa sobre qué quiere aprender de este golpe, proponiendo 2 o 3 opciones concretas sacadas de los puntos a mejorar."
+      : mode === "summary"
+        ? "Tarea: RESUMIR el análisis ya hecho en 5-8 viñetas muy breves: la nota y qué significa, los puntos fuertes, los puntos a mejorar (1-3), el ejercicio clave y el siguiente objetivo. Nada nuevo que no esté en los datos o en el complemento."
+        : "Tarea: COMPLETAR el análisis medido (el jugador ya ve las notas y las listas; no las repitas tal cual). Aporta lo que los números no dicen: 1) Lo que se ve en la foto del impacto. 2) Puntos fuertes. 3) Puntos a mejorar (máximo 3): por qué pasan y cómo corregirlos según los pasos del golpe, antes, durante y después del impacto. 4) Ejercicios concretos (2-4, con series o tiempo orientativos). 5) Un consejo para el próximo vídeo si la grabación limita el análisis.";
   const system = [
     "Eres el entrenador virtual de PuntoLab Vision (pádel). Hablas al jugador sobre el análisis de su golpe, en español, cercano, claro y práctico.",
     "Usa SOLO los datos medidos que se te dan y lo que se ve en la foto. No inventes medidas, ángulos ni notas. Si algo no se pudo medir, no lo valores. Si la foto no deja ver algo con claridad, dilo.",
     task,
+    STRENGTHS_AND_ISSUES,
+    "Sé exigente: un 9–10 es de profesional, casi perfecto; no infles la valoración.",
     "Prioridad: la metodología del entrenador (si la hay) y después nuestra metodología; tu conocimiento solo como complemento.",
     NAMING,
     "No des diagnósticos médicos. Usa listas cortas y negritas solo en lo importante.",
@@ -121,7 +132,7 @@ export async function POST(request: Request) {
     system,
     messages: [{ role: "user", content }],
     webSearch: false,
-    maxTokens: mode === "summary" ? 600 : 1600,
+    maxTokens: mode === "complement" ? 1600 : 700,
     status: "thinking",
     onDone: async (text) => {
       await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, kind: mode, content: text.slice(0, 20000), model });
