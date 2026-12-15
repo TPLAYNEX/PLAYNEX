@@ -1,17 +1,18 @@
-import { checkPositions, positionScore, reliability, RETIRED_AREAS, strokeScore } from "@playnex/core";
+import { checkPositions, parseVisualReview, positionScore, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
 import { claudeConfig, claudeStream, NAMING, type ClaudeContent } from "@/lib/ai-claude";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } from "@/lib/vision";
+import { videoSheets, VISION_MODEL } from "@/lib/vision-visual";
 
 /**
- * La IA (Claude) y un análisis de Vision. Recibe la foto del impacto y los datos REALES medidos
+ * La IA (Claude) y un análisis de Vision. Recibe el vídeo del golpe (vista general + cámara lenta) y los datos REALES medidos
  * (notas, posiciones, puntos fuertes y a mejorar), según la metodología del entrenador o la nuestra.
  *   mode "complement" → se pide solo al abrir el informe: completa el análisis y da ejercicios.
  *   mode "summary"    → botón «Análisis con IA»: resume el análisis realizado.
  *   mode "intro"      → resumen de unas 10 líneas con el que empieza el chat «¿Qué quieres aprender hoy?»
  *                       cuando se abre desde el análisis, acabando con una pregunta.
  * Siempre con puntos fuertes y puntos a mejorar.
- * Cada texto se guarda para no pedirlo (ni pagarlo) dos veces; si ya existe, se devuelve el guardado.
+ * El complemento y el resumen se guardan (si ya existen, se devuelven); el del chat se rehace siempre.
  */
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 const streamHeaders = { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", "x-accel-buffering": "no" };
@@ -31,13 +32,14 @@ export async function POST(request: Request) {
   // Ya hecho: se devuelve el guardado sin volver a pedirlo
   const { data: savedRows } = await supabase.from("ai_analysis_reviews").select("kind, content").eq("analysis_id", id);
   const savedOf = (k: string) => ((savedRows ?? []) as { kind: string; content: string }[]).find((r) => r.kind === k)?.content ?? null;
-  const saved = savedOf(kind);
+  // El resumen del chat se hace siempre de nuevo (con los datos y la revisión actuales)
+  const saved = kind === "intro" ? null : savedOf(kind);
   if (saved) return new Response(sse("token", saved) + sse("done", { saved: true }), { headers: streamHeaders });
 
   // Solo se ve lo que los permisos dejan ver (el dueño y su entrenador)
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, impact_frame_path, frames_with_player, vision_videos(user_id, stroke, camera_view)")
+    .select("id, impact_frame_path, keyframes_path, frames_with_player, vision_videos(user_id, stroke, camera_view)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) return Response.json({ error: "notFound" }, { status: 404 });
@@ -83,6 +85,16 @@ export async function POST(request: Request) {
   const notEval = checks.filter((c) => c.status === "not_evaluable").length;
   if (notEval) lines.push(`${notEval} posiciones no se pudieron medir en este vídeo (no las valores).`);
 
+  // Lo que la IA vio al revisar el vídeo a cámara lenta (empuñadura, tronco, hombros, pala, cadena cinética, terminación)
+  const visualText = savedOf("visual");
+  const visual = visualText ? parseVisualReview(visualText) : null;
+  if (visual) {
+    const items = VISUAL_ITEMS.map((c) => (visual.items[c] ? `- ${c}: ${visual.items[c]!.score ?? "no visible"}/10 · ${visual.items[c]!.note}` : null)).filter(Boolean);
+    lines.push(
+      `Revisión del vídeo a cámara lenta (técnica vista; es lo MÁS FIABLE para la técnica): nota visual ${visual.overall ?? "—"}/10\n${items.join("\n")}${visual.summary ? `\nResumen: ${visual.summary}` : ""}`,
+    );
+  }
+
   // Datos del jugador
   try {
     const p = await playerContext(supabase, video.user_id);
@@ -92,9 +104,11 @@ export async function POST(request: Request) {
   }
   const coach = await coachMethodology(supabase, video.user_id).catch(() => null);
 
-  // Foto del momento del impacto (si la hay), para que la IA la mire
+  // El vídeo (vista general + golpe a cámara lenta); en análisis antiguos, la foto del impacto
   const content: Exclude<ClaudeContent, string> = [];
-  if (analysis.impact_frame_path) {
+  const sheets = await videoSheets(supabase, (analysis.keyframes_path as string | null) ?? null);
+  for (const data of sheets) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
+  if (!sheets.length && analysis.impact_frame_path) {
     const { data: blob } = await supabase.storage.from("vision-frames").download(analysis.impact_frame_path as string);
     if (blob && blob.size < 1_800_000) {
       const b64 = Buffer.from(await blob.arrayBuffer()).toString("base64");
@@ -105,7 +119,13 @@ export async function POST(request: Request) {
   content.push({
     type: "text",
     text:
-      `${content.length ? "La imagen es el fotograma del momento del impacto. " : "No hay foto del impacto. "}` +
+      `${
+        sheets.length
+          ? "Las imágenes son el VÍDEO del golpe en hojas de 12 fotogramas en orden (izquierda a derecha, arriba abajo): la 1.ª es el vídeo completo; las siguientes, el golpe a cámara lenta (cada 1/18 s, tiempo respecto al impacto, «IMPACTO» en verde). Míralo como un vídeo a cámara lenta: preparación, pasos, golpeo y terminación. "
+          : content.length
+            ? "La imagen es el fotograma del momento del impacto. "
+            : "No hay imágenes del golpe. "
+      }` +
       `Datos medidos por el análisis de vídeo:\n${lines.join("\n")}\n\n` +
       (mode === "complement"
         ? "Completa el análisis de mi golpe."
@@ -117,13 +137,23 @@ export async function POST(request: Request) {
     "Incluye SIEMPRE un apartado «**Puntos fuertes**» y otro «**Puntos a mejorar**», con al menos un punto cada uno. Si los datos medidos no muestran ningún punto fuerte claro, nombra lo mejor valorado y di que todavía no llega a punto fuerte. Lo que solo sea estimado, preséntalo como orientativo.";
   const task =
     mode === "intro"
-      ? "Tarea: el jugador acaba de abrir el chat «¿Qué quieres aprender hoy?» desde este análisis. Escribe un RESUMEN del golpe de unas 10 líneas en total: la nota y la fiabilidad, los puntos fuertes, los puntos a mejorar y lo más importante de antes, durante y después del golpe. Usa frases cortas o viñetas. Termina SIEMPRE con una pregunta directa sobre qué quiere aprender de este golpe, proponiendo 2 o 3 opciones concretas sacadas de los puntos a mejorar."
+      ? [
+          "Tarea: el jugador acaba de abrir el chat «¿Qué quieres aprender hoy?» desde este análisis. Escribe un RESUMEN de SU golpe de unas 10 líneas, concreto (nada genérico), con EXACTAMENTE este formato:",
+          "**Tu {golpe}: {nota}/10** (fiabilidad {X} %) — una frase que diga qué significa esa nota.",
+          "**Puntos fuertes**",
+          "• 1-2 viñetas cortas",
+          "**Puntos a mejorar**",
+          "• 2-3 viñetas cortas, cada una diciendo en qué momento pasa (antes, al golpear o al terminar) y qué se ve en el vídeo",
+          "**¿Qué quieres aprender hoy?** + una pregunta directa y 3 opciones numeradas (1., 2., 3.) sacadas de los puntos a mejorar.",
+          "Sin títulos con #, sin introducciones ni despedidas. Usa la nota global indicada (o la que incluye la biomecánica si se indica).",
+        ].join("\n")
       : mode === "summary"
         ? "Tarea: RESUMIR el análisis ya hecho en 5-8 viñetas muy breves: la nota y qué significa, los puntos fuertes, los puntos a mejorar (1-3), el ejercicio clave y el siguiente objetivo. Nada nuevo que no esté en los datos o en el complemento."
-        : "Tarea: COMPLETAR el análisis medido (el jugador ya ve las notas y las listas; no las repitas tal cual). Aporta lo que los números no dicen: 1) Lo que se ve en la foto del impacto. 2) Puntos fuertes. 3) Puntos a mejorar (máximo 3): por qué pasan y cómo corregirlos según los pasos del golpe, antes, durante y después del impacto. 4) Ejercicios concretos (2-4, con series o tiempo orientativos). 5) Un consejo para el próximo vídeo si la grabación limita el análisis.";
+        : "Tarea: COMPLETAR el análisis medido (el jugador ya ve las notas y las listas; no las repitas tal cual). Aporta lo que los números no dicen: 1) Lo que se ve en el vídeo a cámara lenta: preparación y pasos, golpeo y cadena cinética, terminación (di en qué momento). 2) Puntos fuertes. 3) Puntos a mejorar (máximo 3): por qué pasan y cómo corregirlos según los pasos del golpe, antes, durante y después del impacto. 4) Ejercicios concretos (2-4, con series o tiempo orientativos). 5) Un consejo para el próximo vídeo si la grabación limita el análisis.";
   const system = [
     "Eres el entrenador virtual de PuntoLab Vision (pádel). Hablas al jugador sobre el análisis de su golpe, en español, cercano, claro y práctico.",
-    "Usa SOLO los datos medidos que se te dan y lo que se ve en la foto. No inventes medidas, ángulos ni notas. Si algo no se pudo medir, no lo valores. Si la foto no deja ver algo con claridad, dilo.",
+    "Usa SOLO los datos medidos, la revisión del vídeo y lo que se ve en las imágenes. No inventes medidas, ángulos ni notas. Si algo no se pudo medir ni se ve, no lo valores. Si las imágenes no dejan ver algo con claridad, dilo.",
+    "Si la revisión del vídeo y los números del esqueleto no coinciden en técnica (empuñadura, hombros, pala, cadena cinética, terminación), manda lo que se ve en el vídeo.",
     task,
     STRENGTHS_AND_ISSUES,
     "Sé exigente: un 9–10 es de profesional, casi perfecto; no infles la valoración.",
@@ -135,15 +165,17 @@ export async function POST(request: Request) {
     .filter(Boolean)
     .join("\n");
 
-  const model = claudeConfig()!.model;
+  const model = VISION_MODEL;
   const stream = await claudeStream({
     system,
     messages: [{ role: "user", content }],
     webSearch: false,
-    maxTokens: mode === "complement" ? 1600 : 700,
+    model: VISION_MODEL,
+    maxTokens: mode === "complement" ? 2400 : 1200,
     status: "thinking",
     onDone: async (text) => {
-      await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, kind, content: text.slice(0, 20000), model });
+      // El del chat no se guarda: se rehace cada vez con los datos al día
+      if (kind !== "intro") await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, kind, content: text.slice(0, 20000), model });
     },
   });
   if (!stream) return Response.json({ error: "ai_offline" }, { status: 503 });

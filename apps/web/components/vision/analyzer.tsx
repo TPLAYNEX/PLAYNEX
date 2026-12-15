@@ -77,8 +77,10 @@ type TakeResult = {
   pose3d: number[][] | null;
   /** Foto del momento del golpe (fotograma del impacto con el esqueleto encima). */
   impactJpeg: Blob | null;
-  /** Tira de 6 fotos del golpe (preparación → impacto → terminación) para la revisión visual de la IA. */
+  /** Vídeo completo en una hoja de 12 fotogramas (vista general) para la revisión de la IA. */
   keyframesJpeg: Blob | null;
+  /** El golpe a cámara lenta (3 hojas de 12 fotogramas, cada 1/18 s) para la revisión de la IA. */
+  slowJpegs: Blob[];
   /** Todos los golpes que se han encontrado en el vídeo (para elegir el bueno). */
   allContacts: Contact[];
   timeline: SecondSummary[];
@@ -125,34 +127,39 @@ async function snapshot(v: HTMLVideoElement, lm: { x: number; y: number; v: numb
   return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/jpeg", 0.82));
 }
 
-/** Momentos de la tira de fotos, en segundos respecto al impacto. */
-const KEY_OFFSETS = [-0.8, -0.45, -0.2, 0, 0.3, 0.7];
+/** Cámara lenta para la IA: fotogramas cada 1/18 s desde 1,1 s antes del impacto hasta 0,85 s después. */
+const SLOW_STEP = 1 / 18;
+const SLOW_FROM = -1.1;
+const SLOW_FRAMES = 36;
+/** Fotogramas del vídeo completo (vista general). */
+const OVERVIEW_FRAMES = 12;
+const SHEET_COLS = 4;
+const SHEET_ROWS = 3;
 
 /**
- * Tira de 6 fotos del golpe (3 × 2) para que la IA lo mire: preparación, justo antes, impacto y
- * terminación. Cada foto lleva su número. JPEG de unos 1080 px de ancho.
+ * Hojas de fotogramas para que la IA «vea el vídeo»: cada hoja tiene 12 fotogramas (4 × 3) en
+ * orden, en baja calidad (celdas de 280 px) para que el análisis sea rápido. Cada fotograma lleva su
+ * tiempo; el del impacto va marcado en verde.
  */
-async function keyframes(
+async function frameSheet(
   v: HTMLVideoElement,
-  t: number,
-  duration: number,
+  times: { time: number; label: string; impact: boolean }[],
   degrees: number,
   seekTo: (v: HTMLVideoElement, time: number) => Promise<void>,
 ): Promise<Blob | null> {
-  const cw = 360;
+  const cw = 280;
   const ch = Math.round(cw * ((v.videoHeight || 405) / (v.videoWidth || 720)));
   const c = document.createElement("canvas");
-  c.width = cw * 3;
-  c.height = ch * 2;
+  c.width = cw * SHEET_COLS;
+  c.height = ch * SHEET_ROWS;
   const ctx = c.getContext("2d");
   if (!ctx) return null;
   ctx.fillStyle = "#0a1f24";
   ctx.fillRect(0, 0, c.width, c.height);
-  for (const [i, off] of KEY_OFFSETS.entries()) {
-    const time = Math.min(Math.max(0, t + off), Math.max(0, duration - 0.05));
-    await seekTo(v, time);
-    const x = (i % 3) * cw;
-    const y = Math.floor(i / 3) * ch;
+  for (const [i, f] of times.entries()) {
+    await seekTo(v, f.time);
+    const x = (i % SHEET_COLS) * cw;
+    const y = Math.floor(i / SHEET_COLS) * ch;
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, cw, ch);
@@ -161,13 +168,48 @@ async function keyframes(
     ctx.rotate((degrees * Math.PI) / 180);
     ctx.drawImage(v, -cw / 2, -ch / 2, cw, ch);
     ctx.restore();
-    ctx.fillStyle = off === 0 ? "#3EF0B0" : "rgba(0,0,0,0.65)";
-    ctx.fillRect(x + 6, y + 6, 26, 22);
-    ctx.fillStyle = off === 0 ? "#0a1f24" : "#ffffff";
-    ctx.font = "bold 15px sans-serif";
-    ctx.fillText(String(i + 1), x + 14, y + 23);
+    if (f.impact) {
+      ctx.strokeStyle = "#3EF0B0";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
+    }
+    ctx.font = "bold 13px sans-serif";
+    const w = ctx.measureText(f.label).width + 10;
+    ctx.fillStyle = f.impact ? "#3EF0B0" : "rgba(0,0,0,0.7)";
+    ctx.fillRect(x + 4, y + 4, w, 19);
+    ctx.fillStyle = f.impact ? "#0a1f24" : "#ffffff";
+    ctx.fillText(f.label, x + 9, y + 18);
   }
-  return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/jpeg", 0.8));
+  return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/jpeg", 0.72));
+}
+
+/** Vídeo completo (1 hoja) + golpe a cámara lenta (3 hojas). */
+async function strokeSheets(
+  v: HTMLVideoElement,
+  t: number,
+  duration: number,
+  degrees: number,
+  seekTo: (v: HTMLVideoElement, time: number) => Promise<void>,
+): Promise<{ overview: Blob | null; slow: Blob[] }> {
+  const end = Math.max(0, duration - 0.05);
+  const nf = new Intl.NumberFormat("es", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });
+  const overviewTimes = Array.from({ length: OVERVIEW_FRAMES }, (_, i) => {
+    const time = (end * i) / (OVERVIEW_FRAMES - 1);
+    return { time, label: `${time.toFixed(1)} s`, impact: Math.abs(time - t) < end / (OVERVIEW_FRAMES - 1) / 2 };
+  });
+  const overview = await frameSheet(v, overviewTimes, degrees, seekTo);
+  const slowTimes = Array.from({ length: SLOW_FRAMES }, (_, i) => {
+    const off = SLOW_FROM + i * SLOW_STEP;
+    const impact = Math.abs(off) < SLOW_STEP / 2;
+    return { time: Math.min(Math.max(0, t + off), end), label: impact ? "IMPACTO" : `${nf.format(off)} s`, impact };
+  });
+  const slow: Blob[] = [];
+  const per = SHEET_COLS * SHEET_ROWS;
+  for (let i = 0; i < slowTimes.length; i += per) {
+    const b = await frameSheet(v, slowTimes.slice(i, i + per), degrees, seekTo);
+    if (b) slow.push(b);
+  }
+  return { overview, slow };
 }
 
 type TakeHandle = {
@@ -279,11 +321,15 @@ function Take({
 
   const seek = (v: HTMLVideoElement, time: number) =>
     new Promise<void>((resolve) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const done = () => {
         v.removeEventListener("seeked", done);
+        clearTimeout(timer);
         resolve();
       };
       v.addEventListener("seeked", done);
+      // Por si el navegador no avisa (mismo instante), no se queda esperando
+      timer = setTimeout(done, 1500);
       v.currentTime = time;
     });
 
@@ -316,8 +362,11 @@ function Take({
     ];
     let impactJpeg: Blob | null = null;
     let keyframesJpeg: Blob | null = null;
+    let slowJpegs: Blob[] = [];
     if (contact) {
-      keyframesJpeg = await keyframes(v, contact.t, duration, fix, seek);
+      const sheets = await strokeSheets(v, contact.t, duration, fix, seek);
+      keyframesJpeg = sheets.overview;
+      slowJpegs = sheets.slow;
       await seek(v, contact.t);
       draw(frames[contact.index]?.lm ?? null);
       impactJpeg = await snapshot(v, null, fix); // solo la foto, sin muñeco
@@ -334,6 +383,7 @@ function Take({
       pose3d: contact ? (world[contact.index] ?? null) : null,
       impactJpeg,
       keyframesJpeg,
+      slowJpegs,
       allContacts,
       timeline: timeline(frames, contacts, width, height),
       corners: levelCorners,
@@ -627,7 +677,13 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       if (primary && r.keyframesJpeg) {
         const path = `${userId}/${videoId}-keys.jpg`;
         const { error: kErr } = await createClient().storage.from("vision-frames").upload(path, r.keyframesJpeg, { contentType: "image/jpeg" });
-        if (!kErr) keyframesPath = path;
+        if (!kErr) {
+          keyframesPath = path;
+          // El golpe a cámara lenta, junto a la vista general (mismo nombre con -slow-1, -slow-2…)
+          for (const [i, b] of r.slowJpegs.entries()) {
+            await createClient().storage.from("vision-frames").upload(`${userId}/${videoId}-slow-${i + 1}.jpg`, b, { contentType: "image/jpeg" });
+          }
+        }
       }
       const res = await saveAnalysis({
         impactFramePath,

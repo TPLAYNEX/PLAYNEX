@@ -106,14 +106,16 @@ export async function claudeStream(opts: {
   sources?: AiSource[];
   status?: string;
   onDone?: (text: string) => Promise<void>;
+  /** Otro modelo (si la cuenta no lo tiene, se usa el de siempre). */
+  model?: string;
 }): Promise<ReadableStream<Uint8Array> | null> {
   const cfg = claudeConfig();
   if (!cfg) return null;
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const call = (model: string) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": cfg.key, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({
-      model: cfg.model,
+      model,
       max_tokens: opts.maxTokens,
       stream: true,
       system: opts.system,
@@ -121,6 +123,11 @@ export async function claudeStream(opts: {
       ...(opts.webSearch ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }] } : {}),
     }),
   }).catch(() => null);
+  let res = await call(opts.model ?? cfg.model);
+  if (opts.model && opts.model !== cfg.model && res && (res.status === 404 || res.status === 400 || res.status === 403)) {
+    console.error("claude_model", opts.model, res.status, (await res.text().catch(() => "")).slice(0, 200));
+    res = await call(cfg.model);
+  }
   if (!res?.ok || !res.body) {
     if (res) console.error("claude", res.status, (await res.text().catch(() => "")).slice(0, 500));
     return null;
@@ -191,14 +198,21 @@ export async function claudeStream(opts: {
 }
 
 /** Llamada a Claude sin respuesta en directo (para tareas internas, como la revisión visual). */
-export async function claudeOnce(opts: { system: string; content: ClaudeContent; maxTokens: number }): Promise<string | null> {
+export async function claudeOnce(opts: { system: string; content: ClaudeContent; maxTokens: number; model?: string }): Promise<string | null> {
   const cfg = claudeConfig();
   if (!cfg) return null;
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": cfg.key, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: cfg.model, max_tokens: opts.maxTokens, system: opts.system, messages: [{ role: "user", content: opts.content }] }),
-  }).catch(() => null);
+  const call = (model: string) =>
+    fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": cfg.key, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model, max_tokens: opts.maxTokens, system: opts.system, messages: [{ role: "user", content: opts.content }] }),
+    }).catch(() => null);
+  let res = await call(opts.model ?? cfg.model);
+  // Si el modelo pedido no está disponible en la cuenta, se usa el de siempre
+  if (opts.model && opts.model !== cfg.model && res && (res.status === 404 || res.status === 400 || res.status === 403)) {
+    console.error("claude_once_model", opts.model, res.status, (await res.text().catch(() => "")).slice(0, 200));
+    res = await call(cfg.model);
+  }
   if (!res?.ok) {
     if (res) console.error("claude_once", res.status, (await res.text().catch(() => "")).slice(0, 300));
     return null;

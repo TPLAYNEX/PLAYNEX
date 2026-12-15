@@ -159,6 +159,7 @@ export function LearnChat({
                 <p className="text-red-800">{t(`errors.${a.error}` as "errors.generic")}</p>
               ) : a.answered ? (
                 <>
+                  {a.intro && a.streaming && !a.ai ? <p className="text-muted">{t("introLoading")}</p> : null}
                   {a.ai !== undefined && a.ai !== null ? (
                     <p className="whitespace-pre-line">
                       <RichText text={a.ai} />
@@ -254,7 +255,12 @@ export function LearnChat({
 
 /** Texto de la IA con los enlaces [título](url) y las **negritas** convertidos. */
 export function RichText({ text }: { text: string }) {
-  const parts = text.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*)/g);
+  // Formato sencillo: títulos «#» en negrita, viñetas «-»/«*» como «•», sin líneas «---»
+  const clean = text
+    .replace(/^#{1,6}\s*(.+?)\s*#*$/gm, "**$1**")
+    .replace(/^(\s*)[-*]\s+/gm, "$1• ")
+    .replace(/^\s*-{3,}\s*$/gm, "");
+  const parts = clean.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*)/g);
   return (
     <>
       {parts.map((p, i) => {

@@ -239,48 +239,13 @@ export default async function AnalysisPage({
             </ol>
           </div>
           {custom ? <p className="mt-2 rounded-xl bg-brand/15 p-2 text-xs font-semibold">{tg("customByCoach", { name: custom.coach_name })}</p> : null}
-          {guide ? (
-            <div className="mt-4">
-              <StrokeGuidePanel
-                steps={guide.steps}
-                checks={checks}
-                skeleton={skeleton}
-                draft={guide.status === "draft"}
-                positionEnabled={pos.enabled}
-                objective={custom?.objective || guide.objective}
-                movement={movement}
-              />
+          {custom?.objective || guide?.objective ? (
+            <div className="mt-4 rounded-xl border border-brand/40 bg-brand/10 p-3 text-sm" data-testid="stroke-objective">
+              <p className="text-xs font-bold uppercase tracking-wider text-petrol">{tg("objective")}</p>
+              <p className="mt-1">{custom?.objective || guide?.objective}</p>
             </div>
           ) : null}
         </Card>
-      ) : null}
-
-      {video.stroke && canAddPosition ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-surface/90 p-4 text-sm" data-testid="position-option">
-          <div>
-            <p className="font-semibold">{tg("positionOption")}</p>
-            <p className="text-xs text-muted">
-              {tg("positionOptionHint", { base: baseNote === null ? "—" : nf.format(baseNote), position: nf.format(posSummary.score as number) })}
-            </p>
-          </div>
-          <Link href={withPosition ? `/vision/analysis/${id}` : `/vision/analysis/${id}?posicion=1`} className={withPosition ? buttonClass.secondary : buttonClass.primary} scroll={false}>
-            {withPosition ? tg("positionRemove") : tg("positionAdd")}
-          </Link>
-        </div>
-      ) : null}
-
-      <div className="mt-4" data-testid="global-toggle-wrap">
-        <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
-      </div>
-
-      {aiOn && ev ? (
-        // Con o sin la biomecánica en la nota son dos resúmenes distintos (key: se reinicia al cambiar)
-        <AiStrokeSummary
-          key={withPosition && canAddPosition ? "pos" : "base"}
-          analysisId={id}
-          withPosition={withPosition && canAddPosition}
-          initial={aiText(withPosition && canAddPosition ? "summary_position" : "summary")}
-        />
       ) : null}
 
       {notices.length ? (
@@ -386,7 +351,23 @@ export default async function AnalysisPage({
         </Card>
       ) : null}
 
-      {aiOn && ev ? <AiStrokeComplement analysisId={id} initial={aiText("complement")} /> : null}
+      {video.stroke && canAddPosition ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-surface/90 p-4 text-sm" data-testid="position-option">
+          <div>
+            <p className="font-semibold">{tg("positionOption")}</p>
+            <p className="text-xs text-muted">
+              {tg("positionOptionHint", { base: baseNote === null ? "—" : nf.format(baseNote), position: nf.format(posSummary.score as number) })}
+            </p>
+          </div>
+          <Link href={withPosition ? `/vision/analysis/${id}` : `/vision/analysis/${id}?posicion=1`} className={withPosition ? buttonClass.secondary : buttonClass.primary} scroll={false}>
+            {withPosition ? tg("positionRemove") : tg("positionAdd")}
+          </Link>
+        </div>
+      ) : null}
+
+      <div className="mt-4" data-testid="global-toggle-wrap">
+        <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
+      </div>
 
       <Card className="mt-4">
         <h2 className="font-bold">{t("evidence")}</h2>
@@ -429,6 +410,42 @@ export default async function AnalysisPage({
           })}
         </ul>
       </Card>
+
+      {/* Análisis con IA */}
+      <div className="mt-6" data-testid="ai-section">
+      {aiOn && ev ? (
+        // Con o sin la biomecánica en la nota son dos resúmenes distintos (key: se reinicia al cambiar)
+        <AiStrokeSummary
+          key={withPosition && canAddPosition ? "pos" : "base"}
+          analysisId={id}
+          withPosition={withPosition && canAddPosition}
+          initial={aiText(withPosition && canAddPosition ? "summary_position" : "summary")}
+        />
+      ) : null}
+
+      {aiOn && ev ? <AiStrokeComplement analysisId={id} initial={aiText("complement")} /> : null}
+
+      </div>
+
+      {guide ? (
+        <details className="group mt-6 rounded-3xl border border-brand/25 bg-surface" data-testid="stroke-howto">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-lg font-black text-petrol">
+            {tg("howTo")}
+            <span className="text-2xl transition group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <div className="px-5 pb-5">
+            <StrokeGuidePanel
+              steps={guide.steps}
+              checks={checks}
+              skeleton={skeleton}
+              draft={guide.status === "draft"}
+              positionEnabled={pos.enabled}
+              objective={null}
+              movement={movement}
+            />
+          </div>
+        </details>
+      ) : null}
 
       {videoUrl ? (
         <Card className="mt-4">

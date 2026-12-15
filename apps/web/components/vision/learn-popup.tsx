@@ -73,6 +73,10 @@ export function LearnPopup() {
   const startIntro = async (id: string) => {
     if (loadingIntro.current === id) return;
     loadingIntro.current = id;
+    const key = `intro-${id}`;
+    // Se ve enseguida que se está preparando (la IA mira el vídeo y tarda unos segundos)
+    setAnswers((a) => [{ id: key, intro: id, question: "", hits: [], mine: [], answered: true, ai: "", sources: [], streaming: true }, ...a.filter((x) => x.id !== key)]);
+    const patch = (fn: (a: LearnAnswer) => LearnAnswer) => setAnswers((list) => list.map((a) => (a.id === key ? fn(a) : a)));
     const res = await fetch("/api/ai/analysis", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -80,11 +84,9 @@ export function LearnPopup() {
     }).catch(() => null);
     if (!res?.ok || !res.body) {
       loadingIntro.current = null;
-      return; // sin IA: el chat se abre normal
+      patch((a) => ({ ...a, streaming: false, answered: false, error: res?.status === 401 ? "notLoggedIn" : "introFailed" }));
+      return;
     }
-    const key = `intro-${id}`;
-    setAnswers((a) => [{ id: key, intro: id, question: "", hits: [], mine: [], answered: true, ai: "", sources: [], streaming: true }, ...a.filter((x) => x.id !== key)]);
-    const patch = (fn: (a: LearnAnswer) => LearnAnswer) => setAnswers((list) => list.map((a) => (a.id === key ? fn(a) : a)));
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
@@ -98,7 +100,12 @@ export function LearnPopup() {
         buffer = buffer.slice(i + 2);
         const ev = /^event: (.*)$/m.exec(block)?.[1];
         const data = /^data: (.*)$/m.exec(block)?.[1];
-        if (ev !== "token" || data === undefined) continue;
+        if (data === undefined) continue;
+        if (ev === "error") {
+          patch((a) => (a.ai ? a : { ...a, error: "introFailed" }));
+          continue;
+        }
+        if (ev !== "token") continue;
         try {
           const tok = JSON.parse(data) as string;
           patch((a) => ({ ...a, ai: (a.ai ?? "") + tok }));
@@ -107,7 +114,8 @@ export function LearnPopup() {
         }
       }
     }
-    patch((a) => ({ ...a, streaming: false }));
+    // Si no ha llegado nada, se avisa (y se puede reintentar)
+    patch((a) => ({ ...a, streaming: false, ...(a.ai ? {} : { answered: false, error: a.error ?? "introFailed" }) }));
     loadingIntro.current = null;
   };
 
@@ -115,7 +123,12 @@ export function LearnPopup() {
   // en el historial y se empieza con el resumen del golpe
   useEffect(() => {
     if (!open || !analysisId || view !== "chat") return;
-    if (answers.some((a) => a.intro === analysisId)) return;
+    const existing = answers.find((a) => a.intro === analysisId);
+    if (existing && !existing.error) return;
+    if (existing) {
+      void startIntro(analysisId);
+      return;
+    }
     if (answers.length) {
       const next = [{ at: new Date().toISOString(), answers }, ...history].slice(0, MAX_HISTORY);
       setHistory(next);

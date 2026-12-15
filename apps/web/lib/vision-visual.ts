@@ -6,9 +6,30 @@ import type { createClient } from "./supabase/server";
 
 type DB = Awaited<ReturnType<typeof createClient>>;
 
+/** Modelo para revisar el vídeo: el más potente (se puede cambiar con AI_VISION_MODEL). */
+export const VISION_MODEL = process.env.AI_VISION_MODEL || "claude-opus-5-5";
+/** Hojas del golpe a cámara lenta que se suben junto a la vista general. */
+const SLOW_SHEETS = 3;
+
 /**
- * Revisión visual de la IA: mira la tira de 6 fotos del golpe (preparación → impacto → terminación)
- * y puntúa, de forma EXIGENTE, lo que el esqueleto no ve: empuñadura, tronco y peso, giro de hombros,
+ * Las hojas del vídeo (vista general + cámara lenta) de un análisis, en base64, para enseñárselas
+ * a la IA. Vacío si el análisis es antiguo y no las tiene.
+ */
+export async function videoSheets(supabase: DB, keyframesPath: string | null): Promise<string[]> {
+  if (!keyframesPath || !/-keys\.jpg$/.test(keyframesPath)) return [];
+  const paths = [keyframesPath, ...Array.from({ length: SLOW_SHEETS }, (_, i) => keyframesPath.replace(/-keys\.jpg$/, `-slow-${i + 1}.jpg`))];
+  const out: string[] = [];
+  for (const p of paths) {
+    const { data: blob } = await supabase.storage.from("vision-frames").download(p);
+    if (blob && blob.size <= 3_500_000) out.push(Buffer.from(await blob.arrayBuffer()).toString("base64"));
+  }
+  return out;
+}
+
+/**
+ * Revisión visual de la IA: «ve» el vídeo como secuencia de fotogramas — el vídeo completo (12
+ * fotogramas) y el golpe a cámara lenta (36 fotogramas cada 1/18 s, de 1,1 s antes del impacto a
+ * 0,85 s después) — y puntúa, de forma EXIGENTE, lo que el esqueleto no ve: empuñadura, tronco y peso, giro de hombros,
  * preparación de la pala, cadena cinética y terminación. null si la IA no está activada o no responde.
  */
 export async function visualReview(
@@ -16,32 +37,36 @@ export async function visualReview(
   opts: { keyframesPath: string; strokeName: string; guide: Pick<StrokeGuide, "objective" | "steps"> | null; coachText: string | null },
 ): Promise<VisualReview | null> {
   if (!claudeConfig()) return null;
-  const { data: blob } = await supabase.storage.from("vision-frames").download(opts.keyframesPath);
-  if (!blob || blob.size > 3_500_000) return null;
-  const b64 = Buffer.from(await blob.arrayBuffer()).toString("base64");
+  const images = await videoSheets(supabase, opts.keyframesPath);
+  if (!images.length) return null;
+  const hasSlow = images.length > 1;
   const steps = opts.guide?.steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? `: ${s.detail}` : ""}`).join("\n") ?? "";
 
   const system = [
-    "Eres un entrenador de pádel de élite y evaluador técnico muy EXIGENTE. Revisas un golpe a partir de 6 fotos de un vídeo, numeradas 1-6 y en orden: 1-2 preparación y desplazamiento, 3 justo antes del impacto, 4 impacto, 5-6 terminación y recuperación.",
-    "Puntúa de 0 a 10 cada aspecto. Escala estricta: 9-10 solo si es de nivel profesional, casi perfecto; 7-8 bueno con detalles; 5-6 aceptable con fallos claros; 0-4 fallos importantes. Ante la duda, puntúa más bajo. Si un aspecto no se ve bien en las fotos, pon score null (no lo inventes).",
+    "Eres un entrenador de pádel de élite y evaluador técnico muy EXIGENTE. Revisas el VÍDEO de un golpe, que recibes como secuencia de fotogramas en hojas (cada hoja: 12 fotogramas en orden, de izquierda a derecha y de arriba abajo, con su tiempo).",
+    "Hoja 1: el vídeo completo (vista general, tiempo en segundos desde el inicio; el fotograma más cercano al impacto va marcado en verde). Hojas 2-4: el golpe a CÁMARA LENTA, un fotograma cada 1/18 s, con el tiempo respecto al impacto (negativo = antes; «IMPACTO» en verde).",
+    "Analiza el golpe COMPLETO como si vieras el vídeo a cámara lenta, fotograma a fotograma: desplazamiento y pasos, preparación (pala, hombros, peso), el impacto y la cadena cinética, y la terminación y recuperación. Fíjate en cómo cambia el cuerpo de un fotograma al siguiente.",
+    "Puntúa de 0 a 10 cada aspecto. Escala estricta: 9-10 solo si es de nivel profesional, casi perfecto; 7-8 bueno con detalles; 5-6 aceptable con fallos claros; 0-4 fallos importantes. Ante la duda, puntúa más bajo. Si un aspecto no se ve bien en los fotogramas, pon score null (no lo inventes).",
     "Aspectos (códigos):",
-    "- ai_grip: empuñadura. En voleas, bandeja, víbora, remates y saque debe ser continental (o ligeramente este de derecha); en golpes de fondo, continental o este. Mírala en las fotos donde se vea la mano.",
+    "- ai_grip: empuñadura. En voleas, bandeja, víbora, remates y saque debe ser continental (o ligeramente este de derecha); en golpes de fondo, continental o este. Mírala en los fotogramas donde se vea mejor la mano.",
     "- ai_trunk: peso del cuerpo e inclinación del tronco al empezar y al golpear (orientado hacia delante, hacia la bola, no echado atrás).",
     "- ai_shoulders: giro de hombros en la preparación y su apertura al golpear.",
     "- ai_racket_prep: preparación de la pala (compacta y a tiempo según el golpe; en la volea, corta y por delante, sin llevarla muy atrás).",
     "- ai_kinetic_chain: cadena cinética en el impacto (piernas → cadera → tronco → hombro → brazo → pala, en orden), golpeo por delante del cuerpo.",
     "- ai_finish: terminación y vuelta a la posición (en la volea, volver a la posición de volea con la pala delante; equilibrio).",
-    "Comprueba también si en las fotos se ve realmente un golpe (stroke_visible) y si coincide con el golpe indicado (matches_stroke; null si no se puede saber). Si no coincide, di qué golpe parece (looks_like).",
+    "Comprueba también si en el vídeo se ve realmente un golpe (stroke_visible) y si coincide con el golpe indicado (matches_stroke; null si no se puede saber). Si no coincide, di qué golpe parece (looks_like).",
     "overall: nota visual global del golpe, igual de exigente.",
+    "En cada note di lo que ves y en qué momento (p. ej. «en -0,40 s la pala ya está muy atrás»). summary: 3-4 frases con lo más importante.",
     NAMING,
-    'Responde SOLO con un JSON así: {"stroke_visible": true, "matches_stroke": true, "looks_like": "", "items": {"ai_grip": {"score": 0, "note": "frase corta"}, "ai_trunk": {...}, "ai_shoulders": {...}, "ai_racket_prep": {...}, "ai_kinetic_chain": {...}, "ai_finish": {...}}, "overall": 0, "summary": "2 frases"}',
+    'Responde SOLO con un JSON así: {"stroke_visible": true, "matches_stroke": true, "looks_like": "", "items": {"ai_grip": {"score": 0, "note": "frase corta"}, "ai_trunk": {...}, "ai_shoulders": {...}, "ai_racket_prep": {...}, "ai_kinetic_chain": {...}, "ai_finish": {...}}, "overall": 0, "summary": "3-4 frases"}',
   ].join("\n");
 
   const text = await claudeOnce({
     system,
-    maxTokens: 900,
+    model: VISION_MODEL,
+    maxTokens: 2000,
     content: [
-      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } },
+      ...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
       {
         type: "text",
         text:
@@ -49,7 +74,9 @@ export async function visualReview(
           (opts.guide?.objective ? `Objetivo del golpe: ${opts.guide.objective}\n` : "") +
           (steps ? `Pasos del golpe (${opts.coachText ? "metodología del entrenador" : "nuestra metodología"}):\n${steps}\n` : "") +
           (opts.coachText ? `Metodología del entrenador:\n${opts.coachText.slice(0, 3000)}\n` : "") +
-          "Revisa el golpe en las 6 fotos y responde con el JSON.",
+          (hasSlow
+            ? "Revisa el golpe completo (vista general + cámara lenta) y responde con el JSON."
+            : "Solo tienes la vista general del vídeo. Revisa el golpe y responde con el JSON."),
       },
     ],
   });

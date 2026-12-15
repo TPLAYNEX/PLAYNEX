@@ -1913,7 +1913,8 @@
       "positionOption": "Posición biomecánica",
       "positionOptionHint": "La nota del golpe ({base}) no incluye la posición biomecánica ({position} /10). Puedes sumarla para verla con las dos cosas.",
       "positionAdd": "Incluir biomecánica en la nota",
-      "positionRemove": "Quitar biomecánica de la nota"
+      "positionRemove": "Quitar biomecánica de la nota",
+      "howTo": "Cómo realizar el golpe"
     },
     "learnToday": "¿Qué quieres aprender hoy?",
     "myPlayers": "Mis jugadores",
@@ -1960,7 +1961,8 @@
         "vision_question_short": "Escribe una pregunta un poco más larga.",
         "vision_rate_limited": "Has hecho muchas preguntas seguidas. Prueba de nuevo dentro de un rato.",
         "notLoggedIn": "Tienes que iniciar sesión.",
-        "generic": "Algo ha fallado. Inténtalo de nuevo."
+        "generic": "Algo ha fallado. Inténtalo de nuevo.",
+        "introFailed": "No se ha podido preparar el resumen del golpe. Minimiza el chat y vuelve a abrirlo para intentarlo otra vez."
       },
       "chatHint": "Escribe tu pregunta y te respondo aquí mismo.",
       "welcome": "¡Hola! Pregúntame sobre técnica, tus golpes o tus análisis. Por ejemplo: «¿cómo hago una bandeja?».",
@@ -1979,7 +1981,8 @@
         "approved_external": "Fuentes externas aprobadas",
         "web": "Internet",
         "user_memory": "Tu memoria personal"
-      }
+      },
+      "introLoading": "Preparando el resumen de tu golpe: la IA está mirando el vídeo a cámara lenta…"
     },
     "coaches": {
       "title": "Mi entrenador o club",
