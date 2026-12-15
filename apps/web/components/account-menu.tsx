@@ -48,6 +48,7 @@ export function AccountMenu({ isAdmin, userId }: { isAdmin: boolean; userId: str
           <Link href={{ pathname: "/matches", query: { tab: "mine" } }} className={item} role="menuitem">{t("myMatches")}</Link>
           <Link href={`/players/${userId}`} className={item} role="menuitem">{t("myPlayerCard")}</Link>
           <Link href="/vision/profile" className={item} role="menuitem">{t("myVision")}</Link>
+          <Link href="/academy" className={item} role="menuitem" data-testid="menu-academy">{tn("academy")}</Link>
           <Link href="/account/notifications" className={item} role="menuitem">{tn("notifications")}</Link>
           <Link href="/account/password" className={item} role="menuitem">{t("changePassword")}</Link>
           {isAdmin ? <Link href="/admin" className={item} role="menuitem">{t("admin")}</Link> : null}

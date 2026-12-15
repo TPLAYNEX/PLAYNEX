@@ -17,9 +17,10 @@ describe("nivel inicial", () => {
     const level = computeInitialLevel({
       experience: "2y5y",
       frequency: "weekly",
-      competition: "social",
-      walls: "sometimes",
-      overhead: "basic",
+      competition: "local",
+      rivals: "intermediate",
+      coaching: "some",
+      otherSport: "other",
     });
     expect(level).not.toBeNull();
     expect(level!).toBeGreaterThanOrEqual(2.5);
@@ -32,8 +33,8 @@ describe("nivel inicial", () => {
   });
 
   it("si falta una respuesta o es inventada, no calcula", () => {
-    const { walls: _omit, ...incomplete } = highest;
+    const { otherSport: _omit, ...incomplete } = highest;
     expect(computeInitialLevel(incomplete)).toBeNull();
-    expect(computeInitialLevel({ ...highest, walls: "pro" })).toBeNull();
+    expect(computeInitialLevel({ ...highest, otherSport: "pro" })).toBeNull();
   });
 });

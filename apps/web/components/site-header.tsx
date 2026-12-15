@@ -47,6 +47,11 @@ export async function SiteHeader() {
               {t("vision")}
             </Link>
           ) : null}
+          {user ? (
+            <Link href="/academy" className="hidden shrink-0 font-semibold hover:text-petrol md:inline" data-testid="academy-link">
+              {t("academy")}
+            </Link>
+          ) : null}
           {!clubMember ? (
             <Link href="/clubs/new" className="hidden shrink-0 rounded-full md:inline bg-mist px-3 py-1.5 font-bold text-brand-dark ring-1 ring-brand/40 hover:bg-brand/20" data-testid="register-club-link">
               {t("registerClub")}

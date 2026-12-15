@@ -35,7 +35,9 @@ export default async function RankingsPage({
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">
       <h1 className="text-3xl font-black tracking-tight text-petrol">{t("title")}</h1>
-      <p className="mt-1 text-muted">{kind === "level" ? t("levelHelp") : t("pointsHelpArea")}</p>
+      <Link href="/rankings/how" className="mt-1 inline-block font-semibold text-petrol underline" data-testid="ranking-how-link">
+        {t("how")}
+      </Link>
 
       <nav className="mt-6 flex flex-wrap gap-2" aria-label={t("scopeLabel")}>
         {SCOPES.map((s) => (

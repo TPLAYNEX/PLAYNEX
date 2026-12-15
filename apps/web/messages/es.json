@@ -17,7 +17,8 @@
     "competitions": "Competición",
     "registerClub": "Registrar club",
     "notifications": "Avisos",
-    "search": "Buscar"
+    "search": "Buscar",
+    "academy": "Mi academia"
   },
   "MobileNav": {
     "label": "Menú",
@@ -218,7 +219,7 @@
   },
   "Level": {
     "title": "Tu nivel inicial",
-    "subtitle": "5 preguntas rápidas. Sirve para emparejarte con jugadores parecidos; después tus partidos lo irán ajustando.",
+    "subtitle": "6 preguntas rápidas. Sirve para emparejarte con jugadores parecidos; después tus partidos lo irán ajustando.",
     "submit": "Calcular mi nivel",
     "calculating": "Calculando…",
     "missing": "Elige una opción.",
@@ -237,24 +238,30 @@
         "several": "3 o más veces por semana"
       },
       "competition": {
-        "title": "¿Has jugado competiciones?",
+        "title": "¿Qué competiciones has jugado?",
+        "never": "No he competido",
+        "local": "Solo torneos locales",
+        "national": "Series nacionales",
+        "pro": "Premier Padel o FIP"
+      },
+      "rivals": {
+        "title": "¿Con qué tipo de jugadores sueles jugar?",
+        "beginners": "Gente que está empezando",
+        "intermediate": "Jugadores de nivel medio",
+        "advanced": "Jugadores de nivel alto",
+        "competitive": "Jugadores que compiten a menudo"
+      },
+      "coaching": {
+        "title": "¿Has dado clases con un entrenador?",
         "never": "Nunca",
-        "social": "Torneos sociales o ligas de club",
-        "regional": "Torneos federados o regionales",
-        "national": "Campeonatos nacionales o circuito profesional"
+        "some": "Alguna vez",
+        "regular": "Sí, de forma regular"
       },
-      "walls": {
-        "title": "¿Juegas las bolas que rebotan en la pared (bajadas, salidas de pared)?",
-        "no": "Todavía no",
-        "sometimes": "A veces",
-        "consistent": "Con regularidad y control"
-      },
-      "overhead": {
-        "title": "¿Cómo son tus golpes por alto (víbora, bandeja, remate)?",
-        "no": "No los uso",
-        "basic": "Básicos",
-        "controlled": "Controlados y con intención",
-        "winners": "Defino puntos por 3 o por 4"
+      "otherSport": {
+        "title": "¿Has practicado otro deporte antes?",
+        "none": "No",
+        "other": "Sí, otro deporte",
+        "racket": "Sí, de raqueta (tenis, squash, bádminton…)"
       }
     }
   },
@@ -550,7 +557,11 @@
     "vision_player_not_found": "No hay ninguna cuenta de PLAYNEX con ese email.",
     "notPublished": "Publica el torneo antes de avisar.",
     "vision_username_not_found": "No hay ninguna cuenta de PLAYNEX con ese nombre de usuario.",
-    "aiPlaynexManaged": "Esto se actualiza solo desde la metodología de Vision."
+    "aiPlaynexManaged": "Esto se actualiza solo desde la metodología de Vision.",
+    "academy_user_not_found": "No hay ninguna cuenta de PLAYNEX con ese email.",
+    "academy_already_member": "Esa persona ya es miembro o tiene una invitación pendiente.",
+    "academy_exercise_invalid": "Revisa los ejercicios: cada uno necesita parte, tipo, minutos (de 1 a 240) y descripción.",
+    "academy_exercise_empty": "Añade al menos un ejercicio con su descripción."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -573,7 +584,8 @@
     "taskSent": "Tarea enviada. La persona la verá en «Mis tareas» y en sus avisos.",
     "notified": "Aviso enviado dentro de PLAYNEX.",
     "notifiedNone": "No hay nadie nuevo a quien avisar (cada persona recibe el aviso de un torneo una sola vez).",
-    "vision_requested": "Solicitud enviada. Cuando el entrenador la acepte, se aplicará su metodología."
+    "vision_requested": "Solicitud enviada. Cuando el entrenador la acepte, se aplicará su metodología.",
+    "academy_invited": "Invitación enviada. Cuando la acepte, aparecerá como miembro activo."
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -1188,7 +1200,135 @@
     "levelUnit": "de nivel",
     "notRankedPoints": "Todavía no tienes puntos: juega partidos competitivos o torneos.",
     "notRankedLevel": "Todavía no estás en el ranking de nivel: juega un partido competitivo.",
-    "events": "Partidos y torneos"
+    "events": "Partidos y torneos",
+    "how": "¿Cómo funciona el ranking?"
+  },
+  "RankingsHow": {
+    "title": "¿Cómo funciona el ranking?",
+    "intro": "En PLAYNEX hay dos rankings: por puntos (lo que ganas compitiendo en el último año) y por nivel (lo bien que juegas ahora). Los dos se pueden ver en tu localidad, tu provincia, tu comunidad o toda España.",
+    "pointsTitle": "Ranking por puntos",
+    "pointsText": "Suma los puntos que has conseguido en los últimos 12 meses. Los puntos de hace más de un año dejan de contar, así el ranking refleja cómo estás ahora.",
+    "tournamentsTitle": "Torneos: según hasta dónde llegues",
+    "stages": {
+      "champion": "Campeón",
+      "final": "Finalista",
+      "semi": "Semifinal",
+      "quarter": "Cuartos de final",
+      "r16": "Octavos de final",
+      "played": "Participar"
+    },
+    "pts": "{n} puntos",
+    "matchesTitle": "Partidos competitivos",
+    "matchWin": "3 puntos por cada victoria.",
+    "matchPlayed": "1 punto por cada partido jugado, ganes o pierdas.",
+    "matchesNote": "Solo cuentan los partidos competitivos con el resultado confirmado por los jugadores.",
+    "levelTitle": "Ranking por nivel",
+    "levelText": "Ordena a los jugadores por su nivel actual, que sube o baja según los resultados de los partidos competitivos. Para aparecer hay que tener al menos un partido competitivo confirmado.",
+    "scopesTitle": "Ámbitos",
+    "scopesText": "Cada ranking se puede ver en cuatro ámbitos:",
+    "scopeLocal": "Local: jugadores de tu localidad.",
+    "scopeProvince": "Provincial: jugadores de tu provincia.",
+    "scopeRegion": "Autonómico: jugadores de tu comunidad autónoma.",
+    "scopeNational": "España: todos los jugadores.",
+    "profileNote": "Para salir en los rankings local, provincial y autonómico, pon tu localidad, provincia y comunidad en tu perfil.",
+    "profileLink": "Completar mi perfil",
+    "back": "Volver al ranking"
+  },
+  "Academy": {
+    "title": "Mi academia",
+    "subtitle": "Gestiona tus jugadores y entrenadores, envía entrenamientos y sigue la evolución de cada jugador.",
+    "createTitle": "¿Tienes una academia?",
+    "createHelp": "Créala para invitar a tus entrenadores y jugadores por el email de su cuenta de PLAYNEX y enviarles entrenamientos.",
+    "name": "Nombre de la academia",
+    "create": "Crear academia",
+    "chooseAcademy": "Elegir academia",
+    "invitationsTitle": "Invitaciones",
+    "invitedAs": "{academy} te invita como {role}.",
+    "invitedNote": "Si aceptas, la academia podrá ver las evaluaciones que incluyas en tu evaluación general y enviarte entrenamientos.",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "myTrainings": "Mis entrenamientos",
+    "trainingSaved": "Entrenamiento guardado y enviado.",
+    "roles": {
+      "owner": "Propietario",
+      "coach": "Entrenador",
+      "player": "Jugador"
+    },
+    "myPlayers": "Mis jugadores",
+    "myPlayersHelp": "Evaluaciones, evolución, observaciones y propuesta de la IA de cada jugador.",
+    "level": "Nivel",
+    "evaluations": "{n, plural, =0 {sin evaluaciones} one {# evaluación} other {# evaluaciones}}",
+    "viewPlayer": "Ver jugador",
+    "pending": "Pendiente",
+    "pendingShort": "invitación pendiente",
+    "noPlayers": "Todavía no hay jugadores. Invítalos abajo, en Miembros.",
+    "trainings": "Entrenamientos",
+    "newTraining": "Crear entrenamiento",
+    "editTraining": "Editar",
+    "deleteTraining": "Borrar",
+    "noTrainings": "Todavía no has creado entrenamientos.",
+    "members": "Miembros",
+    "inviteEmail": "Email de su cuenta de PLAYNEX",
+    "inviteHint": "Solo usuarios registrados. Recibirá un aviso y tendrá que aceptar.",
+    "inviteRole": "Como",
+    "invite": "Invitar",
+    "remove": "Quitar",
+    "minutes": "{n} min",
+    "total": "Total: {n} min",
+    "editorHelp": "Divide el entrenamiento en partes, añade los ejercicios con su tipo y duración y elige a quién enviarlo.",
+    "trainingTitle": "Título del entrenamiento",
+    "trainingTitlePlaceholder": "Por ejemplo: Lunes · transiciones y red",
+    "trainingNotes": "Notas generales (opcional)",
+    "exercises": "Ejercicios",
+    "phase": "Parte del entrenamiento",
+    "kind": "Tipo de ejercicio",
+    "minutesLabel": "Minutos",
+    "exerciseText": "Ejercicio",
+    "exercisePlaceholder": "Describe el ejercicio: qué se hace, posiciones, repeticiones…",
+    "up": "Subir",
+    "down": "Bajar",
+    "removeExercise": "Quitar ejercicio",
+    "addExercise": "Añadir ejercicio",
+    "sendTo": "Enviar a",
+    "sendToHelp": "Marca a qué entrenadores o jugadores se lo envías. Recibirán un aviso.",
+    "noRecipients": "Todavía no hay miembros que hayan aceptado la invitación.",
+    "saving": "Guardando…",
+    "saveTraining": "Guardar y enviar",
+    "phases": {
+      "warmup": "Calentamiento",
+      "activation": "Activación",
+      "technical": "Parte técnica",
+      "tactical": "Parte táctica",
+      "dynamic": "Parte dinámica"
+    },
+    "kinds": {
+      "attack": "Ataque",
+      "transition": "Transición",
+      "defense": "Defensa",
+      "tactical": "Situación táctica",
+      "live_ball": "Bola viva"
+    },
+    "backToAcademy": "Volver a Mi academia",
+    "evolution": "Evolución",
+    "evolutionSummary": "{n, plural, one {# evaluación} other {# evaluaciones}} desde el {since}: de {first} a {last} en la última.",
+    "strokeAvg": "Media {avg} · {n, plural, one {# análisis} other {# análisis}}",
+    "evaluationsTitle": "Evaluaciones incluidas en su evaluación general",
+    "evaluationsHelp": "Solo se ven los análisis que el jugador ha decidido incluir en su evaluación general.",
+    "toImprove": "A mejorar",
+    "noEvaluations": "Todavía no ha incluido ningún análisis en su evaluación general.",
+    "notesTitle": "Observaciones",
+    "notes": "Observaciones del entrenador",
+    "notesHint": "Solo las ve el equipo técnico. La IA las usa para afinar su propuesta.",
+    "notesPlaceholder": "Por ejemplo: le cuesta salir a la red tras el globo; molestias en el hombro; prepara un torneo en enero…",
+    "saveNotes": "Guardar observaciones",
+    "aiTitle": "Qué mejoraría la IA",
+    "aiHint": "La IA revisa sus evaluaciones, su evolución y tus observaciones y propone qué trabajar.",
+    "aiFrom": "Propuesta del {date}",
+    "aiAsk": "Pedir propuesta a la IA",
+    "aiRefresh": "Actualizar propuesta",
+    "aiLoading": "La IA está pensando…",
+    "aiError": "La IA no ha podido responder ahora. Prueba de nuevo en un rato.",
+    "aiOff": "La IA no está activada."
   },
   "Report": {
     "title": "Avisar de un problema",
@@ -1324,9 +1464,9 @@
       "takeRequired": "Recomendada",
       "takeOptional": "Opcional",
       "howTo": {
-        "back": "Móvil en horizontal detrás de la pista, lo más alto posible y centrado, con el jugador entero en el encuadre.",
-        "side": "Móvil en horizontal a un lado, a la altura de la cintura y a 4–6 m, perpendicular a la dirección del golpe, con el jugador entero en el encuadre.",
-        "front": "Móvil en horizontal al otro lado de la red, frente al jugador y lo más alto posible, con el jugador entero en el encuadre.",
+        "back": "Móvil en horizontal detrás de la pista, con el jugador entero en el encuadre.",
+        "side": "Móvil en horizontal a un lado, a la altura de la cintura y a 4–6 m, con el jugador entero en el encuadre.",
+        "front": "Móvil en horizontal al otro lado de la red, con el jugador entero en el encuadre.",
         "other": "Cualquier ángulo en el que se vea al jugador entero. Algunas medidas no se podrán calcular."
       },
       "detectedTitle": "Golpe detectado",
@@ -2070,7 +2210,10 @@
     "profile": "Mi perfil Vision",
     "tutorials": "Tutoriales",
     "search": "Buscar",
-    "ai": "IA propia"
+    "ai": "IA propia",
+    "academy": "Mi academia",
+    "trainings": "Entrenamientos",
+    "how": "Cómo funciona"
   },
   "Search": {
     "title": "Buscar",

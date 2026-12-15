@@ -26,26 +26,34 @@ export const LEVEL_QUESTIONS = [
     id: "competition",
     options: [
       { id: "never", points: 0 },
-      { id: "social", points: 1 },
-      { id: "regional", points: 2 },
+      { id: "local", points: 1 },
       { id: "national", points: 3 },
+      { id: "pro", points: 4 },
     ],
   },
   {
-    id: "walls",
+    id: "rivals",
     options: [
-      { id: "no", points: 0 },
-      { id: "sometimes", points: 1 },
-      { id: "consistent", points: 2 },
+      { id: "beginners", points: 0 },
+      { id: "intermediate", points: 1 },
+      { id: "advanced", points: 2 },
+      { id: "competitive", points: 3 },
     ],
   },
   {
-    id: "overhead",
+    id: "coaching",
     options: [
-      { id: "no", points: 0 },
-      { id: "basic", points: 1 },
-      { id: "controlled", points: 2 },
-      { id: "winners", points: 3 },
+      { id: "never", points: 0 },
+      { id: "some", points: 1 },
+      { id: "regular", points: 2 },
+    ],
+  },
+  {
+    id: "otherSport",
+    options: [
+      { id: "none", points: 0 },
+      { id: "other", points: 1 },
+      { id: "racket", points: 2 },
     ],
   },
 ] as const;

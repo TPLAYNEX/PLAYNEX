@@ -618,9 +618,6 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         </Field>
       </div>
 
-      <p className="rounded-xl border border-brand/40 bg-brand/10 p-3 text-sm" data-testid="vision-take-plan">
-        {t("takesNotice")}
-      </p>
 
       {TAKES.map((x) => (
         <Take key={x.view} ref={refs[x.view]!} view={x.view} required={x.required} disabled={busy} onChange={onTakeChange(x.view)} />

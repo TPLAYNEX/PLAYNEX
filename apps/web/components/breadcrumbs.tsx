@@ -7,7 +7,7 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 const HIDDEN = new Set(["/", "/login", "/signup", "/forgot-password"]);
 const ID = /^[0-9a-f-]{36}$/i;
 // Tramos de la ruta que no son una página (se muestran sin enlace)
-const NO_PAGE = new Set(["/club", "/legal", "/players", "/vision/analysis", "/admin/vision/label"]);
+const NO_PAGE = new Set(["/club", "/legal", "/players", "/vision/analysis", "/admin/vision/label", "/academy/trainings", "/academy/players"]);
 
 /**
  * Ruta en la que estás («Vision › Mi perfil») y botón «Atrás», en todas las páginas internas.

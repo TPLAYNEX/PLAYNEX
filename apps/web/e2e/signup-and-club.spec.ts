@@ -48,9 +48,10 @@ test("un jugador se registra, calcula su nivel y registra un club", async ({ pag
   await expect(page).toHaveURL(/\/es\/account\/level$/);
   await page.getByLabel("Entre 2 y 5 años").check();
   await page.getByLabel("1 o 2 veces por semana").check();
-  await page.getByLabel("Torneos sociales o ligas de club").check();
-  await page.getByLabel("A veces", { exact: true }).check();
-  await page.getByLabel("Básicos", { exact: true }).check();
+  await page.getByLabel("Solo torneos locales").check();
+  await page.getByLabel("Jugadores de nivel medio").check();
+  await page.getByLabel("Alguna vez", { exact: true }).check();
+  await page.getByLabel("Sí, otro deporte", { exact: true }).check();
   await page.getByRole("button", { name: "Calcular mi nivel" }).click();
 
   await expect(page).toHaveURL(/\/es\/account\?level=saved$/);
@@ -647,7 +648,6 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await expect(page.getByLabel("Tipo", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("");
   // Cualquier toma vale sola (la de lado, recomendada); varias tomas = el mismo golpe exacto
-  await expect(page.getByTestId("vision-take-plan")).toContainText("Puedes analizar cualquier toma");
   await expect(page.getByTestId("take-side")).toContainText("Recomendada");
   await expect(page.getByTestId("take-back")).toContainText("Opcional");
   await expect(page.getByTestId("take-front")).toContainText("Opcional");
@@ -675,6 +675,21 @@ test("PLAYNEX Vision: perfil, analizador y administración de la metodología", 
   await remate.getByRole("button", { name: "Guardar golpe" }).click();
   await expect(remate.getByText("Cambios guardados")).toBeVisible();
   await expect(remate).toContainText("Personalizado");
+
+  // Mi academia: crear la academia y un entrenamiento por partes
+  await page.goto("/es/academy");
+  await page.getByLabel("Nombre de la academia").fill(`Academia ${unique}`);
+  await page.getByRole("button", { name: "Crear academia" }).click();
+  await expect(page.getByTestId("academy-players")).toBeVisible();
+  await expect(page.getByTestId("academy-invite")).toBeVisible();
+  await page.getByTestId("academy-new-training").click();
+  await page.getByLabel("Título del entrenamiento").fill("Lunes · transiciones");
+  await page.locator("#ex-kind-0").selectOption("transition");
+  await page.locator("#ex-text-0").fill("Salida de pared y subida a la red");
+  await expect(page.getByTestId("training-total")).toContainText("10 min");
+  await page.getByRole("button", { name: "Guardar y enviar" }).click();
+  await expect(page.getByText("Entrenamiento guardado y enviado.")).toBeVisible();
+  await expect(page.getByTestId("academy-trainings")).toContainText("Lunes · transiciones");
 
   // Administración: metodología de partida y biblioteca de ejercicios
   await page.goto("/es/admin/vision");
