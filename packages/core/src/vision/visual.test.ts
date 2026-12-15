@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { AreaResult } from "./methodology";
 import { applyVisualAreas, parseVisualReview, visualCap, visualMetrics } from "./visual";
 
 const answer = `Aquí va:
@@ -38,7 +39,7 @@ describe("revisión visual de la IA", () => {
 describe("apartados revisados por la IA", () => {
   it("mezcla 70 % IA y 30 % datos y recalcula la nota global", () => {
     const r = parseVisualReview('{"items": {}, "areas": {"tecnica": {"score": 4, "note": "pala muy atrás"}, "despues": {"score": null}}, "overall": 4}')!;
-    const ev = {
+    const ev: { overall: number | null; areas: AreaResult[] } = {
       overall: 8,
       areas: [
         { code: "tecnica", name: "Técnica", score: 8, confidence: 1, evaluated: 2, total: 2 },
