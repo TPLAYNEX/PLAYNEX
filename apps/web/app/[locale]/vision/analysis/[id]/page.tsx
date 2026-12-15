@@ -1,4 +1,4 @@
-import { RETIRED_AREAS, SCORE_BANDS, evaluate, reliability, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { RETIRED_AREAS, SCORE_BANDS, evaluate, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -383,9 +383,16 @@ export default async function AnalysisPage({
       <Card className="mt-4">
         <h2 className="font-bold">{t("evidence")}</h2>
         <ul className="mt-2 divide-y divide-ink/10 text-sm" data-testid="vision-metrics">
-          {metrics.filter((m) => m.kind !== "not_evaluable" && m.value !== null).map((m) => {
+          {metrics
+            .filter((m) => m.kind !== "not_evaluable" && m.value !== null)
+            .sort((a, b) => MOMENT_ORDER.indexOf(metricMoment(a.code)) - MOMENT_ORDER.indexOf(metricMoment(b.code)))
+            .map((m, i, all) => {
+            // Agrupado por momento del golpe: antes, durante, después y el resto del vídeo
+            const moment = metricMoment(m.code);
+            const header = i === 0 || metricMoment(all[i - 1]!.code) !== moment;
             return (
               <li key={m.code}>
+                {header ? <p className="pb-1 pt-4 text-xs font-black uppercase tracking-wider text-petrol first:pt-1">{t(`moments.${moment}`)}</p> : null}
                 <details className="group">
                   <summary className="flex cursor-pointer list-none items-start gap-2 py-2">
                     <span

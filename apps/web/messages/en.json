@@ -1577,6 +1577,42 @@
       "swing_chain": {
         "name": "Kinetic chain",
         "explain": "Whether joints activate in order, from the inside out: hips → trunk and shoulders → elbow → wrist. It checks when each one reaches its top speed before impact. 100 % = all in order; a well-linked chain gives more power with less effort and less injury risk."
+      },
+      "pre_step": {
+        "name": "Step towards the ball",
+        "explain": "Before the stroke: how far the foot moves towards the ball in the last half second, in «torso lengths». On the volley and almost every stroke you need that step to hit in front and with your weight."
+      },
+      "pre_split_step": {
+        "name": "Split-step",
+        "explain": "Before the stroke: the small two-footed hop to get off quickly towards the ball, in «torso lengths»."
+      },
+      "pre_feet_set_s": {
+        "name": "Feet set in time",
+        "explain": "Before the stroke: seconds your feet have been set when you hit. Close to zero means you arrive just in time and hit on the move."
+      },
+      "pre_knee_load": {
+        "name": "Leg loading",
+        "explain": "Before the stroke: maximum knee bend while preparing, in degrees. Loaded legs give balance and power."
+      },
+      "contact_stance": {
+        "name": "Stance at impact",
+        "explain": "During the stroke: how far apart your feet are when you hit, in «torso lengths». If you stepped, your feet are open."
+      },
+      "contact_balance": {
+        "name": "Weight into the shot",
+        "explain": "During the stroke: how far the hips are ahead of the feet, in «torso lengths». Positive = weight goes towards the ball."
+      },
+      "post_balance": {
+        "name": "Balance at the finish",
+        "explain": "After the stroke: how far the hips drift from your base at the finish. The less, the more balanced."
+      },
+      "post_recovery": {
+        "name": "Recovery",
+        "explain": "After the stroke: how much you move to get back into position after hitting, in «torso lengths»."
+      },
+      "post_ready_s": {
+        "name": "Racket ready for the next",
+        "explain": "After the stroke: seconds until the racket is back in front of your body, ready."
       }
     },
     "report": {
@@ -1610,7 +1646,13 @@
       "reliabilityLow": "Low reliability: few parameters could be measured from this angle. Add a side take of the same stroke for a fuller analysis.",
       "byTake": "Score of each take",
       "reliabilityShort": "Reliability {pct}% · {n}/{total} parameters",
-      "byTakeNote": "The combined score merges all takes (the side take counts double), so it is more reliable than each one alone."
+      "byTakeNote": "The combined score merges all takes (the side take counts double), so it is more reliable than each one alone.",
+      "moments": {
+        "before": "Before the stroke · movement and preparation",
+        "during": "During the stroke · impact",
+        "after": "After the stroke · finish and recovery",
+        "general": "Whole video"
+      }
     },
     "plan": {
       "title": "Your training plan",
@@ -1810,7 +1852,16 @@
         "swing_amplitude": "In short: how long your swing is, from start to finish.",
         "swing_follow": "In short: how much you follow through after contact.",
         "swing_transfer": "In short: whether your weight goes into the shot or backwards.",
-        "swing_chain": "In short: whether your body moves in order: hips, trunk, arm and wrist."
+        "swing_chain": "In short: whether your body moves in order: hips, trunk, arm and wrist.",
+        "pre_step": "In short: whether you step towards the ball before hitting.",
+        "pre_split_step": "In short: whether you do the little adjustment hop before moving to the ball.",
+        "pre_feet_set_s": "In short: whether you reach the ball with time to set up.",
+        "pre_knee_load": "In short: whether you bend your legs when preparing.",
+        "contact_stance": "In short: whether you hit with your feet well apart and set.",
+        "contact_balance": "In short: whether you hit with your weight going forward.",
+        "post_balance": "In short: whether you finish the stroke balanced.",
+        "post_recovery": "In short: whether you reposition after hitting.",
+        "post_ready_s": "In short: how quickly your racket is ready again."
       },
       "yourValue": "Your figure:",
       "rubric": {

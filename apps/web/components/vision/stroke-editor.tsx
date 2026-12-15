@@ -21,6 +21,16 @@ const MEASURES = [
   "swing_amplitude",
   "swing_follow",
   "swing_transfer",
+  // El golpe completo: antes, durante y después
+  "pre_step",
+  "pre_split_step",
+  "pre_feet_set_s",
+  "pre_knee_load",
+  "contact_stance",
+  "contact_balance",
+  "post_balance",
+  "post_recovery",
+  "post_ready_s",
 ] as const;
 
 /**

@@ -19,6 +19,7 @@ import {
   findContacts,
   levelFrames,
   mergeTakeMetrics,
+  phaseMetrics,
   VIEW_WEIGHT,
   levelFromLine,
   qualityReport,
@@ -303,6 +304,8 @@ function Take({
           ...contactMetricsAll(frames, contacts, { width, height, view }),
           // Movimiento del golpe: preparación, velocidad, amplitud, terminación y transferencia del peso
           ...swingMetrics(frames, contacts, width, height),
+          // El golpe completo: antes (desplazamiento y preparación), durante (apoyos y peso) y después (terminación y recuperación)
+          ...phaseMetrics(frames, contacts, { width, height, view }),
         ];
         let impactJpeg: Blob | null = null;
         if (contact) {

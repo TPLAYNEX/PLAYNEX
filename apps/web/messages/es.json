@@ -1577,6 +1577,42 @@
       "swing_chain": {
         "name": "Cadena cinética",
         "explain": "Si las articulaciones se activan en orden, de dentro afuera: cadera → tronco y hombros → codo → muñeca. Se mira en qué momento llega cada una a su máxima velocidad antes del impacto. 100 % = todo en orden; una cadena bien encadenada da más potencia con menos esfuerzo y menos riesgo de lesión."
+      },
+      "pre_step": {
+        "name": "Paso hacia la bola",
+        "explain": "Antes del golpe: cuánto avanza el pie hacia la bola en el último medio segundo, en «largos de tronco». En la volea y en casi todos los golpes hay que dar ese paso para golpear delante y con el peso."
+      },
+      "pre_split_step": {
+        "name": "Split-step",
+        "explain": "Antes del golpe: el pequeño salto con los dos pies a la vez para salir rápido hacia la bola, en «largos de tronco»."
+      },
+      "pre_feet_set_s": {
+        "name": "Pies colocados a tiempo",
+        "explain": "Antes del golpe: segundos que llevas con los pies colocados cuando golpeas. Si es casi cero, llegas justo y golpeas en movimiento."
+      },
+      "pre_knee_load": {
+        "name": "Carga de piernas",
+        "explain": "Antes del golpe: la flexión máxima de rodillas mientras preparas, en grados. Las piernas cargadas dan equilibrio y potencia."
+      },
+      "contact_stance": {
+        "name": "Apoyos en el impacto",
+        "explain": "Durante el golpe: separación de los pies cuando golpeas, en «largos de tronco». Si has dado el paso, los pies están abiertos."
+      },
+      "contact_balance": {
+        "name": "Peso hacia el golpe",
+        "explain": "Durante el golpe: cuánto está la cadera adelantada respecto a los pies, en «largos de tronco». Positivo = el peso va hacia la bola."
+      },
+      "post_balance": {
+        "name": "Equilibrio al terminar",
+        "explain": "Después del golpe: cuánto se separa la cadera de los apoyos al terminar. Cuanto menos, más equilibrado terminas."
+      },
+      "post_recovery": {
+        "name": "Recuperación",
+        "explain": "Después del golpe: cuánto te mueves para volver a tu sitio tras golpear, en «largos de tronco»."
+      },
+      "post_ready_s": {
+        "name": "Pala lista para la siguiente",
+        "explain": "Después del golpe: segundos hasta tener la pala otra vez delante del cuerpo, preparada."
       }
     },
     "report": {
@@ -1610,7 +1646,13 @@
       "reliabilityLow": "Fiabilidad baja: desde este ángulo se han podido medir pocos parámetros. Añade una toma de lado del mismo golpe para un análisis más completo.",
       "byTake": "Nota de cada toma",
       "reliabilityShort": "Fiabilidad {pct}% · {n}/{total} parámetros",
-      "byTakeNote": "La nota conjunta combina todas las tomas (la de lado pesa el doble) y por eso es más fiable que cada una por separado."
+      "byTakeNote": "La nota conjunta combina todas las tomas (la de lado pesa el doble) y por eso es más fiable que cada una por separado.",
+      "moments": {
+        "before": "Antes del golpe · desplazamiento y preparación",
+        "during": "Durante el golpe · impacto",
+        "after": "Después del golpe · terminación y recuperación",
+        "general": "Todo el vídeo"
+      }
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -1810,7 +1852,16 @@
         "swing_amplitude": "En pocas palabras: lo largo que es tu gesto, de principio a fin.",
         "swing_follow": "En pocas palabras: cuánto acompañas la pelota después de golpearla.",
         "swing_transfer": "En pocas palabras: si echas el peso hacia el golpe o hacia atrás.",
-        "swing_chain": "En pocas palabras: si el cuerpo se mueve en orden: cadera, tronco, brazo y muñeca."
+        "swing_chain": "En pocas palabras: si el cuerpo se mueve en orden: cadera, tronco, brazo y muñeca.",
+        "pre_step": "En pocas palabras: si das el paso hacia la bola antes de golpear.",
+        "pre_split_step": "En pocas palabras: si haces el saltito de ajuste antes de salir a la bola.",
+        "pre_feet_set_s": "En pocas palabras: si llegas a la bola con tiempo para colocarte.",
+        "pre_knee_load": "En pocas palabras: si bajas con las piernas al preparar el golpe.",
+        "contact_stance": "En pocas palabras: si golpeas con los pies bien abiertos y asentados.",
+        "contact_balance": "En pocas palabras: si golpeas con el peso hacia delante.",
+        "post_balance": "En pocas palabras: si terminas el golpe equilibrado.",
+        "post_recovery": "En pocas palabras: si te recolocas después de golpear.",
+        "post_ready_s": "En pocas palabras: lo rápido que vuelves a tener la pala preparada."
       },
       "yourValue": "Tu dato:",
       "rubric": {

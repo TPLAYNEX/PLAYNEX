@@ -18,4 +18,5 @@ export * from "./vision/strokes";
 export * from "./vision/knowledge";
 export * from "./vision/global";
 export * from "./vision/swing";
+export * from "./vision/phases";
 export * from "./academy/training";
