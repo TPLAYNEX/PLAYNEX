@@ -6,18 +6,29 @@
  * extrae el esqueleto (MediaPipe Pose, Apache 2.0), se calculan las métricas
  * con @playnex/core y al servidor solo se envían esos datos.
  *
- * Flujo: el jugador elige el golpe (o lo deja en blanco para que se detecte), sube la
- * toma de lado (obligatoria) y, si quiere, de espaldas y de frente; después pulsa
- * «Analizar el golpe» y se analizan todas las tomas, segundo a segundo.
+ * Flujo: un único botón «Analiza tu golpe» para adjuntar el vídeo (da igual el ángulo).
+ *  1. Movimiento: dónde y cuándo está el golpe (diferencia entre fotogramas).
+ *  2. Cuerpo: en ese tramo y esa zona (recortada), el detector de postura preciso (heavy) busca las
+ *     articulaciones a 30 fotogramas por segundo. Si no se ve al jugador o falta alguna articulación
+ *     clave, el vídeo no es válido y se pide repetirlo (sin evaluación).
+ *  3. PuntoLab identifica el golpe viendo la cámara lenta (el jugador puede corregirlo).
  */
 import {
   ALGORITHM_VERSION,
+  checkBody,
   compressPose,
+  guessView,
+  motionBox,
+  motionWindow,
+  overheadContact,
+  smoothFrames,
+  strokeSide,
+  withSide,
+  type JointGroup,
   computeMetrics,
   contactMetricsAll,
   detectStroke,
   findContacts,
-  levelFrames,
   mergeTakeMetrics,
   phaseMetrics,
   VIEW_WEIGHT,
@@ -45,7 +56,12 @@ import { createClient } from "@/lib/supabase/client";
 
 const MP_VERSION = "0.10.14";
 const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`;
-const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+// El detector de postura más preciso de MediaPipe (heavy)
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task";
+/** Fotogramas por segundo del detector de postura en el tramo del golpe. */
+const POSE_FPS = 30;
+/** Rejilla para localizar el movimiento. */
+const GRID = 12;
 /** Fotogramas analizados por cada segundo de vídeo. */
 const SAMPLE_FPS = 10;
 const MAX_SECONDS = 300;
@@ -53,13 +69,8 @@ const BONES: [number, number][] = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28],
 ];
 const EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
-/** La toma de lado es la obligatoria; de espaldas y de frente, opcionales. */
-// Cualquier toma se puede analizar sola; la de lado es la recomendada (mide más y pesa más en la nota conjunta)
-const TAKES: { view: CameraView; required: boolean }[] = [
-  { view: "side", required: true },
-  { view: "back", required: false },
-  { view: "front", required: false },
-];
+/** Un único vídeo, sin elegir ángulo: el ángulo (de lado, de frente o desde atrás) se deduce solo. */
+const MAIN = "main";
 const CATEGORIES = ["attack", "defense", "transition"] as const;
 
 export type GuideSummary = Pick<StrokeGuide, "stroke" | "category">;
@@ -219,15 +230,14 @@ type TakeHandle = {
 };
 
 /** Una toma: grabar o elegir el vídeo y, si se quiere, calibrar la pista. El análisis lo lanza el padre. */
+/** Por qué un vídeo no vale (y hay que repetirlo). */
+type Invalid = { kind: "noMotion" | "noPlayer" | "joints"; missing: JointGroup[] };
+
 function Take({
-  view,
-  required,
   disabled,
   onChange,
   ref,
 }: {
-  view: CameraView;
-  required: boolean;
   disabled: boolean;
   onChange: (hasVideo: boolean) => void;
   ref: Ref<TakeHandle>;
@@ -242,6 +252,7 @@ function Take({
   /** Inclinación de la toma en grados (la cuadrícula se gira hasta coincidir con las líneas de la pista). */
   const [tilt, setTilt] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState<Invalid | null>(null);
 
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
@@ -252,6 +263,7 @@ function Take({
     if (!f.type.startsWith("video/")) return setError("notVideo");
     if (url) URL.revokeObjectURL(url);
     setError(null);
+    setInvalid(null);
     setFile(f);
     setUrl(URL.createObjectURL(f));
     setCorners([]);
@@ -263,6 +275,7 @@ function Take({
     setFile(null);
     setUrl(null);
     setCorners([]);
+    setInvalid(null);
     onChange(false);
   };
 
@@ -344,6 +357,7 @@ function Take({
     calibration: Calibration | null;
     levelCorners: { x: number; y: number }[];
     allContacts: Contact[];
+    view: CameraView;
   } | null>(null);
 
   /** Medidas, fotos y resumen con los golpes indicados (contact = el golpe principal). */
@@ -351,7 +365,7 @@ function Take({
     const v = videoRef.current;
     const L = last.current;
     if (!v || !file || !L) return null;
-    const { frames, world, width, height, duration, fix, calibration, levelCorners, allContacts } = L;
+    const { frames, world, width, height, duration, fix, calibration, levelCorners, allContacts, view } = L;
     const metrics = [
       ...computeMetrics(frames, { width, height, view, calibration }),
       ...contactMetricsAll(frames, contacts, { width, height, view }),
@@ -379,7 +393,12 @@ function Take({
       metrics,
       contacts,
       contact,
-      detection: detectStroke(frames, { width, height, calibration }),
+      // Derecha o revés: el lado de la pala visto en 3D según la mano (diestro/zurdo) corrige la detección
+      detection: (() => {
+        const d = detectStroke(frames, { width, height, calibration });
+        const side = contact ? strokeSide(world[contact.index] ?? null, contact.arm) : null;
+        return { ...d, stroke: withSide(d.stroke, side) };
+      })(),
       pose3d: contact ? (world[contact.index] ?? null) : null,
       impactJpeg,
       keyframesJpeg,
@@ -407,52 +426,123 @@ function Take({
       const v = videoRef.current;
       if (!v || !file) return null;
       setError(null);
+      setInvalid(null);
       try {
-        const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
-        const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
-        const landmarker = await PoseLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
-          runningMode: "VIDEO",
-          numPoses: 1,
-        });
+        if (v.readyState < 2) await new Promise((r) => v.addEventListener("loadeddata", r, { once: true }));
         v.pause();
         const duration = Math.min(v.duration, MAX_SECONDS);
-        // Cada segundo del vídeo, SAMPLE_FPS fotogramas
-        const total = Math.max(1, Math.floor(duration * SAMPLE_FPS));
+        const W = v.videoWidth;
+        const H = v.videoHeight;
+
+        // 1. MOVIMIENTO: imagen pequeña, diferencia entre fotogramas, por zonas
+        const mfps = duration <= 20 ? SAMPLE_FPS : Math.max(2, 200 / duration);
+        const small = document.createElement("canvas");
+        small.width = 160;
+        small.height = Math.max(1, Math.round((160 * H) / W));
+        const sctx = small.getContext("2d", { willReadFrequently: true })!;
+        let prev: Uint8ClampedArray | null = null;
+        const energy: { t: number; e: number }[] = [];
+        const grids: { t: number; g: number[] }[] = [];
+        const n = Math.max(2, Math.floor(duration * mfps));
+        for (let i = 0; i < n; i++) {
+          const time = i / mfps;
+          await seek(v, time);
+          sctx.drawImage(v, 0, 0, small.width, small.height);
+          const d = sctx.getImageData(0, 0, small.width, small.height).data;
+          const g = new Array<number>(GRID * GRID).fill(0);
+          let moved = 0;
+          if (prev) {
+            for (let y = 0; y < small.height; y += 2) {
+              for (let x = 0; x < small.width; x += 2) {
+                const k = (y * small.width + x) * 4;
+                const diff = Math.abs(d[k]! - prev[k]!) + Math.abs(d[k + 1]! - prev[k + 1]!) + Math.abs(d[k + 2]! - prev[k + 2]!);
+                if (diff > 60) {
+                  moved++;
+                  g[Math.min(GRID - 1, Math.floor((y / small.height) * GRID)) * GRID + Math.min(GRID - 1, Math.floor((x / small.width) * GRID))]! += 1;
+                }
+              }
+            }
+          }
+          prev = new Uint8ClampedArray(d);
+          energy.push({ t: time, e: moved / ((small.width / 2) * (small.height / 2)) });
+          grids.push({ t: time, g });
+          if (i % 3 === 0) onProgress(Math.round((i / n) * 25));
+        }
+        const win = motionWindow(energy, { duration });
+        if (!win) {
+          setInvalid({ kind: "noMotion", missing: [] });
+          return null;
+        }
+        const acc = new Array<number>(GRID * GRID).fill(0);
+        for (const x of grids) if (x.t >= win.start && x.t <= win.end) x.g.forEach((c, i) => (acc[i]! += c));
+        const box = motionBox(acc, GRID, GRID);
+
+        // 2. CUERPO: detector preciso, en la zona del jugador (recortada) y a 30 fotogramas por segundo
+        const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
+        const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+        const make = (delegate: "GPU" | "CPU") =>
+          PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: "VIDEO", numPoses: 2 });
+        const landmarker = await make("GPU").catch(() => make("CPU"));
+        const sx = box.x * W;
+        const sy = box.y * H;
+        const sw = box.w * W;
+        const sh = box.h * H;
+        const scale = Math.min(1, 720 / Math.max(sw, sh)) * Math.max(1, 480 / Math.max(sw, sh));
+        const crop = document.createElement("canvas");
+        crop.width = Math.max(1, Math.round(sw * scale));
+        crop.height = Math.max(1, Math.round(sh * scale));
+        const cctx = crop.getContext("2d")!;
         const frames: PoseFrame[] = [];
         const world: (number[][] | null)[] = [];
+        const total = Math.max(1, Math.floor((win.end - win.start) * POSE_FPS));
+        let prevHip: { x: number; y: number } | null = null;
+        const bc = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
         for (let i = 0; i < total; i++) {
-          const time = i / SAMPLE_FPS;
+          const time = win.start + i / POSE_FPS;
           await seek(v, time);
-          const res = landmarker.detectForVideo(v, Math.round(time * 1000) + 1);
-          const lm = res.landmarks?.[0]?.map((p) => ({ x: p.x, y: p.y, v: p.visibility ?? 0 })) ?? null;
+          cctx.drawImage(v, sx, sy, sw, sh, 0, 0, crop.width, crop.height);
+          const res = landmarker.detectForVideo(crop, Math.round(time * 1000) + 1);
+          // De la zona recortada a la imagen completa
+          const poses = (res.landmarks ?? []).map((pose) => pose.map((q) => ({ x: (sx + q.x * sw) / W, y: (sy + q.y * sh) / H, v: q.visibility ?? 0 })));
+          // Si hay más de una persona: la que sigue al jugador (cerca del fotograma anterior) o la del centro del movimiento
+          let idx = -1;
+          let bestD = Infinity;
+          poses.forEach((pose, k) => {
+            const hip = { x: (pose[23]!.x + pose[24]!.x) / 2, y: (pose[23]!.y + pose[24]!.y) / 2 };
+            const ref = prevHip ?? bc;
+            const dd = Math.hypot(hip.x - ref.x, hip.y - ref.y);
+            if (dd < bestD) {
+              bestD = dd;
+              idx = k;
+            }
+          });
+          const lm = idx >= 0 ? poses[idx]! : null;
+          if (lm) prevHip = { x: (lm[23]!.x + lm[24]!.x) / 2, y: (lm[23]!.y + lm[24]!.y) / 2 };
           frames.push({ t: time, lm });
-          const wl = res.worldLandmarks?.[0];
-          world.push(wl ? wl.map((p, k) => [p.x, p.y, p.z, res.landmarks?.[0]?.[k]?.visibility ?? 0]) : null);
+          const wl = idx >= 0 ? res.worldLandmarks?.[idx] : undefined;
+          world.push(wl ? wl.map((q, k) => [q.x, q.y, q.z, res.landmarks?.[idx]?.[k]?.visibility ?? 0]) : null);
           if (i % 3 === 0) {
             draw(lm);
-            onProgress(Math.round(((i + 1) / total) * 100));
+            onProgress(25 + Math.round(((i + 1) / total) * 70));
           }
         }
         landmarker.close();
-        const width = v.videoWidth;
-        const height = v.videoHeight;
-        // Enderezar la toma: todo se calcula como si la cámara estuviera recta
-        const fix = -tilt;
-        const leveled = levelFrames(frames, fix, width, height);
-        frames.splice(0, frames.length, ...leveled);
-        const a = (fix * Math.PI) / 180;
-        for (const w of world) w?.forEach((q) => {
-          const [x = 0, y = 0] = q;
-          q[0] = x * Math.cos(a) - y * Math.sin(a);
-          q[1] = x * Math.sin(a) + y * Math.cos(a);
-        });
-        const levelCorners = corners.length === 4 ? levelFrames([{ t: 0, lm: corners.map((q) => ({ ...q, v: 1 })) }], fix, width, height)[0]!.lm!.map(({ x, y }) => ({ x, y })) : [];
-        const calibration: Calibration | null = levelCorners.length === 4 ? { corners: levelCorners as unknown as Calibration["corners"] } : null;
-        const contacts = findContacts(frames, width, height);
-        last.current = { frames, world, width, height, duration, fix, calibration, levelCorners, allContacts: contacts };
+        const smooth = smoothFrames(frames);
+        frames.splice(0, frames.length, ...smooth);
+        const contacts = findContacts(frames, W, H);
         // Por defecto, el golpe más rápido; si no es el bueno, se elige otro después
         const contact = contacts.length ? contacts.reduce((a, b) => (b.peakSpeed > a.peakSpeed ? b : a)) : null;
+
+        // 3. ¿Vale el vídeo? Se tiene que ver al jugador y sus articulaciones clave
+        const body = checkBody(frames, contact);
+        if (!body.valid) {
+          setInvalid({ kind: body.playerSeen ? "joints" : "noPlayer", missing: body.missing });
+          draw(null);
+          return null;
+        }
+        const near = contact ? world.filter((_, i) => Math.abs(frames[i]!.t - contact.t) <= 0.5) : world;
+        const view = guessView(near);
+        last.current = { frames, world, width: W, height: H, duration, fix: 0, calibration: null, levelCorners: [], allContacts: contacts, view };
         const out = await build(contacts, contact);
         onProgress(100);
         return out;
@@ -464,29 +554,30 @@ function Take({
   }));
 
   return (
-    <div className="space-y-3 rounded-2xl border border-ink/10 bg-surface p-4" data-testid={`take-${view}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">{t("takeTitle", { view: t(`views.${view}`) })}</h3>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${required ? "bg-petrol text-brand-ink" : "bg-mist text-ink"}`}>
-          {required ? t("takeRequired") : t("takeOptional")}
-        </span>
-      </div>
-      <p className="text-sm text-muted">{t(`howTo.${view}`)}</p>
+    <div className="space-y-3 rounded-2xl border border-ink/10 bg-surface p-4" data-testid="take-main">
       {error ? (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {t(`errors.${error}` as "errors.generic")}
         </p>
       ) : null}
+      {invalid ? (
+        <div role="alert" className="space-y-1 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" data-testid="vision-invalid">
+          <p className="font-bold">{t("invalid.title")}</p>
+          <p>
+            {invalid.kind === "joints"
+              ? t("invalid.joints", { parts: invalid.missing.map((g) => t(`joints.${g}`)).join(", ") })
+              : t(`invalid.${invalid.kind}`)}
+          </p>
+          <p>{t("invalid.repeat")}</p>
+        </div>
+      ) : null}
       {!url ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className={`${buttonClass.brand} cursor-pointer justify-center`}>
-            {t("record")}
-            <input type="file" accept="video/*" capture="environment" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={disabled} />
+        <div className="space-y-2">
+          <label className={`${buttonClass.primary} w-full cursor-pointer justify-center py-4 text-base`}>
+            {t("analyzeYourStroke")}
+            <input type="file" accept="video/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={disabled} data-testid="vision-file" />
           </label>
-          <label className={`${buttonClass.secondary} cursor-pointer justify-center`}>
-            {t("choose")}
-            <input type="file" accept="video/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={disabled} data-testid={`vision-file-${view}`} />
-          </label>
+          <p className="text-xs text-muted">{t("analyzeHelp")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -503,7 +594,7 @@ function Take({
               golpe (preparación, pasos, desplazamiento, cadena cinética y terminación) */}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={buttonClass.secondary} disabled={disabled} onClick={remove}>
-              {t("removeVideo")}
+              {invalid ? t("otherVideo") : t("removeVideo")}
             </button>
           </div>
         </div>
@@ -574,15 +665,16 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   const ts = useTranslations("Vision.admin.strokes");
   const tc = useTranslations("Vision.categories");
   const router = useRouter();
-  const sideRef = useRef<TakeHandle>(null);
-  const backRef = useRef<TakeHandle>(null);
-  const frontRef = useRef<TakeHandle>(null);
-  const refs: Record<string, RefObject<TakeHandle | null>> = { side: sideRef, back: backRef, front: frontRef };
-  const [chosen, setChosen] = useState<Stroke | "">("");
+  const mainRef = useRef<TakeHandle>(null);
+  const refs: Record<string, RefObject<TakeHandle | null>> = { [MAIN]: mainRef };
+  // Sin selector previo: el golpe lo detecta PuntoLab y el jugador lo puede corregir
+  const chosen: Stroke | "" = "";
   const [correction, setCorrection] = useState<Stroke | "">("");
   const [has, setHas] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState<TakeResult[] | null>(null);
-  const [analyzing, setAnalyzing] = useState<{ view: CameraView; p: number; n: number; of: number } | null>(null);
+  const [analyzing, setAnalyzing] = useState<{ p: number } | null>(null);
+  /** PuntoLab identifica el golpe viendo la cámara lenta. */
+  const [ai, setAi] = useState<{ loading: boolean; stroke: Stroke | null; reason: string; alternatives: Stroke[] } | null>(null);
   const [title, setTitle] = useState("");
   const [consentOthers, setConsentOthers] = useState(false);
   const [keepVideo, setKeepVideo] = useState(false);
@@ -590,50 +682,90 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Toma principal: la de lado si la hay; si no, la que más parámetros ha podido medir
-  const evaluable = (r: TakeResult) => r.metrics.filter((m) => m.kind !== "not_evaluable" && m.value !== null).length;
-  const main = results?.find((r) => r.view === "side") ?? (results ? [...results].sort((a, b) => evaluable(b) - evaluable(a))[0] ?? null : null);
+  // Un único vídeo
+  const main = results?.[0] ?? null;
   const [sameStroke, setSameStroke] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [refocusing, setRefocusing] = useState(false);
   /** Rehace las medidas de una toma solo con el golpe del instante elegido. */
-  const refocus = async (view: CameraView, time: number) => {
+  const refocus = async (_view: CameraView, time: number) => {
     setRefocusing(true);
-    const nr = await refs[view]!.current?.refocus(time);
+    const nr = await mainRef.current?.refocus(time);
     setRefocusing(false);
-    if (nr) setResults((rs) => (rs ? rs.map((x) => (x.view === view ? nr : x)) : rs));
+    if (nr) {
+      setResults([nr]);
+      void identify(nr);
+    }
   };
-  // Detección: se prefiere la toma de espaldas o de frente (ahí se distingue derecha y revés)
-  const detection: StrokeDetection | null = results
-    ? ([...results].sort((a, b) => Number(a.view === "side") - Number(b.view === "side")).find((r) => r.detection.stroke)?.detection ??
-      main?.detection ??
-      null)
-    : null;
+  // Detección: la de PuntoLab (viendo el vídeo); si no la hay, la del esqueleto
+  const ruleDetection: StrokeDetection | null = main?.detection ?? null;
+  const detection: StrokeDetection | null = ai?.stroke
+    ? { stroke: ai.stroke, candidates: [ai.stroke, ...ai.alternatives], confidence: 0.8, contact: ruleDetection?.contact ?? null, reason: "ok" }
+    : ruleDetection;
   const finalStroke: Stroke | "" = chosen || correction || detection?.stroke || "";
+
+  /** PuntoLab mira la cámara lenta y dice qué golpe es (con la mano, el lado y el bote). */
+  const identify = async (r: TakeResult) => {
+    if (!r.keyframesJpeg) return setAi(null);
+    setAi({ loading: true, stroke: null, reason: "", alternatives: [] });
+    const b64 = async (b: Blob) => {
+      const bytes = new Uint8Array(await b.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    };
+    try {
+      const images = await Promise.all([r.keyframesJpeg, ...r.slowJpegs].filter((x): x is Blob => Boolean(x)).map(b64));
+      const c = r.contact;
+      const res = await fetch("/api/ai/stroke", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          images,
+          hints: {
+            hand: c?.arm ?? null,
+            side: c ? strokeSide(r.pose3d ?? null, c.arm) : null,
+            overhead: c ? overheadContact(r.frames[c.index], c.arm) : null,
+            view: r.view,
+          },
+        }),
+      });
+      const j = (await res.json().catch(() => null)) as { stroke?: Stroke | null; reason?: string; alternatives?: Stroke[] } | null;
+      setAi({ loading: false, stroke: res.ok ? (j?.stroke ?? null) : null, reason: j?.reason ?? "", alternatives: j?.alternatives ?? [] });
+    } catch {
+      setAi({ loading: false, stroke: null, reason: "", alternatives: [] });
+    }
+  };
   const source = chosen ? "user" : correction && correction !== detection?.stroke ? "corrected" : detection?.stroke ? "detected" : null;
   const count = Object.values(has).filter(Boolean).length;
   const busy = saving || analyzing !== null;
 
-  const onTakeChange = (view: CameraView) => (v: boolean) => {
-    setHas((h) => ({ ...h, [view]: v }));
+  const onTakeChange = (v: boolean) => {
+    setHas({ [MAIN]: v });
     setResults(null);
+    setAi(null);
+    setCorrection("");
   };
 
   const analyzeAll = async () => {
     if (!count) return;
     setError(null);
     setResults(null);
-    const views = TAKES.filter((x) => has[x.view]).map((x) => x.view);
-    const out: TakeResult[] = [];
-    for (const [i, view] of views.entries()) {
-      setAnalyzing({ view, p: 0, n: i + 1, of: views.length });
-      const r = await refs[view]!.current?.analyze((p) => setAnalyzing({ view, p, n: i + 1, of: views.length }));
-      if (r) out.push(r);
-    }
+    setAi(null);
+    setAnalyzing({ p: 0 });
+    const r = await mainRef.current?.analyze((p) => setAnalyzing({ p }));
     setAnalyzing(null);
-    if (!out.length) return setError("analysisFailed");
-    setResults(out);
+    // Si el vídeo no vale, la toma ya dice por qué (y que hay que repetirlo): no hay evaluación
+    if (!r) return;
+    setResults([r]);
+    void identify(r);
   };
+
+  // Al adjuntar el vídeo, el análisis empieza solo
+  useEffect(() => {
+    if (has[MAIN] && !results && !analyzing) void analyzeAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [has[MAIN]]);
 
   const save = async (inGlobal: boolean) => {
     if (!main || !results) return;
@@ -791,43 +923,15 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         </p>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("stroke")} htmlFor="v-stroke" hint={t("strokeHint")}>
-          <Select
-            id="v-stroke"
-            value={chosen}
-            onChange={(e) => {
-              setChosen(e.target.value as Stroke | "");
-              setCorrection("");
-            }}
-            disabled={busy}
-          >
-            <option value="">{t("strokeUnknown")}</option>
-            {strokeOptions(false)}
-          </Select>
-        </Field>
-        <Field label={t("title")} htmlFor="v-title">
-          <Input id="v-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} disabled={saving} />
-        </Field>
-      </div>
+      <Take ref={mainRef} disabled={busy} onChange={onTakeChange} />
 
-
-      {TAKES.map((x) => (
-        <Take key={x.view} ref={refs[x.view]!} view={x.view} required={x.required} disabled={busy} onChange={onTakeChange(x.view)} />
-      ))}
-
-      <div className="space-y-2">
-        <button type="button" className={`${buttonClass.primary} w-full sm:w-auto`} onClick={analyzeAll} disabled={busy || !count} data-testid="vision-analyze">
-          {t("analyzeStroke", { n: count })}
-        </button>
-        {!count ? <p className="text-xs text-muted">{t("sideFirst")}</p> : null}
-        {count > 1 ? <p className="text-xs font-semibold text-petrol">{t("sameStrokeNote")}</p> : null}
+      <div className="space-y-2" data-testid="vision-analyze">
         {analyzing ? (
           <>
             <div role="progressbar" aria-valuenow={analyzing.p} aria-valuemin={0} aria-valuemax={100} className="h-3 overflow-hidden rounded-full bg-mist">
               <div className="h-full bg-petrol transition-all" style={{ width: `${analyzing.p}%` }} />
             </div>
-            <p className="text-sm text-muted">{t("analyzingTake", { view: t(`views.${analyzing.view}`), n: analyzing.n, of: analyzing.of, p: analyzing.p })}</p>
+            <p className="text-sm text-muted">{analyzing.p < 25 ? t("stageMotion", { p: analyzing.p }) : t("stageBody", { p: analyzing.p })}</p>
           </>
         ) : null}
       </div>
@@ -838,7 +942,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
           <ul className="space-y-2 text-sm">
             {results.map((r) => (
               <li key={r.view}>
-                <span className="font-semibold">{t(`views.${r.view}`)}:</span> {t("takeSummary", { seconds: r.timeline.length, hits: r.allContacts.length })}{" "}
+                {t("takeSummaryAuto", { view: t(`views.${r.view}`), hits: r.allContacts.length })}{" "}
                 {r.quality.problems.length ? <span className="text-amber-800">· {r.quality.problems.map((p) => t(`problems.${p}`)).join(" ")}</span> : null}
               </li>
             ))}
@@ -849,11 +953,16 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         </div>
       ) : null}
 
-      {results && !chosen ? (
+      {results ? (
         <div className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm" data-testid="vision-detection">
           <h2 className="text-lg font-bold">{t("detectedTitle")}</h2>
-          {detection?.stroke ? (
-            <p>{t("detected", { stroke: ts(detection.stroke as "derecha") })}</p>
+          {ai?.loading ? (
+            <p className="animate-pulse text-sm text-muted">{t("identifying")}</p>
+          ) : detection?.stroke ? (
+            <>
+              <p>{t(ai?.stroke ? "detectedPuntoLab" : "detected", { stroke: ts(detection.stroke as "derecha") })}</p>
+              {ai?.stroke && ai.reason ? <p className="text-sm text-muted">{ai.reason}</p> : null}
+            </>
           ) : (
             <p>{t(`detectFail.${detection?.reason ?? "few_frames"}` as "detectFail.no_swing")}</p>
           )}
@@ -869,6 +978,9 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
 
       {results ? (
         <div className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm">
+          <Field label={t("title")} htmlFor="v-title">
+            <Input id="v-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} disabled={saving} />
+          </Field>
           <div className="space-y-2 text-sm">
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={consentOthers} onChange={(e) => setConsentOthers(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />

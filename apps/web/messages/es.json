@@ -1512,7 +1512,30 @@
       "earlier": "Antes",
       "later": "Después",
       "impactAt": "Impacto en {s} s",
-      "reviewing": "PuntoLab está revisando tu golpe a cámara lenta (1-2 minutos)…"
+      "reviewing": "PuntoLab está revisando tu golpe a cámara lenta (1-2 minutos)…",
+      "analyzeYourStroke": "Analiza tu golpe",
+      "analyzeHelp": "Graba o elige el vídeo de tu golpe, desde el ángulo que quieras. Que se te vea entero (de pies a cabeza), grande en la imagen y con buena luz. Más fácil de lado.",
+      "otherVideo": "Elegir otro vídeo",
+      "invalid": {
+        "title": "Vídeo no válido",
+        "noMotion": "No se detecta ningún movimiento de golpe en el vídeo.",
+        "noPlayer": "No se ve al jugador durante el golpe.",
+        "joints": "No se ven bien estas partes del cuerpo durante el golpe: {parts}.",
+        "repeat": "No se puede evaluar: repite el vídeo con el jugador entero (de pies a cabeza), grande en la imagen, sin nada que lo tape y con buena luz."
+      },
+      "joints": {
+        "wrists": "muñecas",
+        "elbows": "codos",
+        "shoulders": "hombros",
+        "hips": "cadera",
+        "knees": "rodillas",
+        "ankles": "tobillos"
+      },
+      "stageMotion": "Buscando el movimiento del golpe… {p} %",
+      "stageBody": "Detectando el cuerpo del jugador (muñecas, codos, hombros, cadera, rodillas y tobillos)… {p} %",
+      "takeSummaryAuto": "Ángulo detectado: {view} · {hits, plural, =0 {sin golpes claros} one {1 golpe} other {# golpes}}.",
+      "identifying": "PuntoLab está identificando el golpe a cámara lenta…",
+      "detectedPuntoLab": "PuntoLab ha detectado: {stroke}"
     },
     "metrics": {
       "knee_flexion_p90": {

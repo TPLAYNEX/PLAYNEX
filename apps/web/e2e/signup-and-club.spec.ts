@@ -640,20 +640,13 @@ test("PuntoLab Vision: perfil, analizador y administración de la metodología",
   await page.getByTestId("evaluation-defense").getByText("Defensa").click();
   await expect(page.getByTestId("evaluation-defense")).toContainText("Doble pared cerrada de revés");
 
-  // Analizador: listo para grabar o elegir vídeo
+  // Analizador: un único botón «Analiza tu golpe» para adjuntar el vídeo, sin elegir ángulo ni golpe
   await page.goto("/es/vision/new");
-  await expect(page.getByText("Grabar ahora").first()).toBeVisible();
-  await expect(page.getByText("Elegir un vídeo").first()).toBeVisible();
-  await expect(page.getByLabel("Desde dónde se grabó")).toHaveCount(0);
-  await expect(page.getByLabel("Tipo", { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("");
-  // Cualquier toma vale sola (la de lado, recomendada); varias tomas = el mismo golpe exacto
-  await expect(page.getByTestId("take-side")).toContainText("Recomendada");
-  await expect(page.getByTestId("take-back")).toContainText("Opcional");
-  await expect(page.getByTestId("take-front")).toContainText("Opcional");
-  await expect(page.getByTestId("vision-analyze")).toBeDisabled();
-  await page.getByLabel("Golpe que vas a analizar").selectOption("bandeja");
-  await expect(page.getByLabel("Golpe que vas a analizar")).toHaveValue("bandeja");
+  await expect(page.getByText("Analiza tu golpe").first()).toBeVisible();
+  await expect(page.getByTestId("take-main")).toBeVisible();
+  await expect(page.getByTestId("take-side")).toHaveCount(0);
+  await expect(page.getByTestId("take-back")).toHaveCount(0);
+  await expect(page.getByLabel("Golpe que vas a analizar")).toHaveCount(0);
 
   // Área entrenador (la cuenta de pruebas es del equipo PuntoLab)
   await page.goto("/es/vision");

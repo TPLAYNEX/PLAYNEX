@@ -1,0 +1,79 @@
+import { STROKE_CODES } from "@playnex/core";
+import { claudeConfig, claudeOnce } from "@/lib/ai-claude";
+import { getUser } from "@/lib/auth";
+import { VISION_MODEL } from "@/lib/vision-visual";
+
+/**
+ * PuntoLab identifica el golpe viendo el vídeo (vista general + cámara lenta), con las reglas de
+ * nuestra metodología y las pistas del esqueleto (mano de la pala, lado del cuerpo, por encima de la
+ * cabeza). Devuelve el golpe (uno de los de la metodología), si la bola bota antes o va en el aire, y
+ * el porqué. El jugador puede corregirlo después.
+ */
+const RULES = [
+  "REGLAS DE NUESTRA METODOLOGÍA PARA RECONOCER EL GOLPE:",
+  "1. Mano de la pala: mira con qué mano sujeta la pala (diestro = derecha, zurdo = izquierda). Puede ser diestro o zurdo.",
+  "2. Derecha o revés: en la DERECHA la pala está por el lado de la mano de la pala (diestro → lado derecho del cuerpo; zurdo → lado izquierdo). En el REVÉS, al contrario (diestro → lado izquierdo; zurdo → lado derecho).",
+  "3. Por encima de la cabeza (remate, bandeja, víbora, rulo, gancho): en un diestro la bola está en el lado derecho o justo encima del cuerpo; en un zurdo, al contrario.",
+  "4. Bote: en las VOLEAS y en los remates, bandejas, víboras, rulos y ganchos la bola se juega SIN BOTAR (en el aire). En los demás golpes de defensa y de transición (derecha, revés, chiquita, globo, salidas de pared…) la bola tiene que BOTAR antes.",
+  "5. Voleas: cortada de ataque → la pala entra de arriba hacia abajo, con paso adelante, y puede armar algo más; plana de ataque (chancletazo) → movimiento recto y mayor terminación, con el peso muy adelante; bloqueo → SIN paso adelante, brazo recto, codos cerca del cuerpo, poco recorrido (no hay tiempo de reacción).",
+  "6. La posición en la pista ayuda: cerca de la red → voleas y golpes de ataque; al fondo o junto a la pared → defensa.",
+].join("\n");
+
+export async function POST(req: Request) {
+  const { user } = await getUser();
+  if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
+  if (!claudeConfig()) return Response.json({ error: "disabled" }, { status: 503 });
+  const body = (await req.json().catch(() => null)) as {
+    images?: string[];
+    hints?: { hand?: string | null; side?: string | null; overhead?: boolean | null; view?: string | null; impactAt?: number | null };
+  } | null;
+  const images = (body?.images ?? []).filter((b) => typeof b === "string" && /^[A-Za-z0-9+/=]+$/.test(b) && b.length < 1_500_000).slice(0, 4);
+  if (!images.length) return Response.json({ error: "noImages" }, { status: 400 });
+  const h = body?.hints ?? {};
+
+  const names = ((await import("../../../../messages/es.json")).default as { Vision: { admin: { strokes: Record<string, string> } } }).Vision.admin.strokes;
+  const list = STROKE_CODES.map((c) => `- ${c}: ${names[c] ?? c}`).join("\n");
+  const hints = [
+    h.hand === "right" || h.hand === "left" ? `- El esqueleto ve que golpea con la mano ${h.hand === "left" ? "IZQUIERDA (zurdo)" : "DERECHA (diestro)"}.` : null,
+    h.side === "forehand" || h.side === "backhand" ? `- En 3D, en el impacto la pala está ${h.side === "forehand" ? "del lado de la mano de la pala (derecha)" : "del lado contrario a la mano de la pala (revés)"}.` : null,
+    typeof h.overhead === "boolean" ? `- En el impacto la muñeca está ${h.overhead ? "POR ENCIMA" : "por debajo"} de la cabeza.` : null,
+    h.view ? `- Cámara: ${h.view === "side" ? "de lado" : h.view === "front" ? "de frente" : "desde atrás"}.` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const text = await claudeOnce({
+    model: VISION_MODEL,
+    maxTokens: 700,
+    system: [
+      "Eres un entrenador de pádel de élite. Identificas QUÉ GOLPE hace el jugador en un vídeo, que recibes como hojas de 12 fotogramas en orden (izquierda a derecha, arriba abajo): la 1.ª es el vídeo completo; las siguientes, el golpe a cámara lenta (cada 1/18 s, tiempo respecto al impacto; «IMPACTO» en verde).",
+      RULES,
+      "Las pistas del esqueleto pueden fallar: manda lo que ves en los fotogramas.",
+      "Elige UNO de estos golpes (usa el código exacto):",
+      list,
+      'Responde SOLO con JSON: {"stroke": "codigo", "confidence": 0.0-1.0, "hand": "right"|"left", "bounce": "air"|"bounce"|"unclear", "alternatives": ["codigo", "codigo"], "reason": "1-2 frases: por qué es ese golpe (mano, lado, bote, trayectoria de la pala)"}. Si no se ve un golpe claro, stroke null.',
+    ].join("\n"),
+    content: [
+      ...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
+      { type: "text" as const, text: `${hints ? `Pistas del esqueleto:\n${hints}\n` : ""}¿Qué golpe es? Responde con el JSON.` },
+    ],
+  }).catch(() => null);
+  if (!text) return Response.json({ error: "failed" }, { status: 502 });
+  const m = /\{[\s\S]*\}/.exec(text);
+  let j: Record<string, unknown> = {};
+  try {
+    j = m ? (JSON.parse(m[0]) as Record<string, unknown>) : {};
+  } catch {
+    j = {};
+  }
+  const stroke = typeof j.stroke === "string" && STROKE_CODES.includes(j.stroke) ? j.stroke : null;
+  const alternatives = (Array.isArray(j.alternatives) ? j.alternatives : []).filter((s): s is string => typeof s === "string" && STROKE_CODES.includes(s) && s !== stroke).slice(0, 3);
+  return Response.json({
+    stroke,
+    confidence: Math.min(1, Math.max(0, Number(j.confidence) || 0)),
+    hand: j.hand === "left" || j.hand === "right" ? j.hand : null,
+    bounce: j.bounce === "air" || j.bounce === "bounce" ? j.bounce : "unclear",
+    alternatives,
+    reason: typeof j.reason === "string" ? j.reason.slice(0, 400) : "",
+  });
+}

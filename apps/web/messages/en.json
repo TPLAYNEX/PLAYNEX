@@ -1512,7 +1512,30 @@
       "earlier": "Earlier",
       "later": "Later",
       "impactAt": "Impact at {s} s",
-      "reviewing": "PuntoLab is reviewing your stroke in slow motion (1-2 minutes)…"
+      "reviewing": "PuntoLab is reviewing your stroke in slow motion (1-2 minutes)…",
+      "analyzeYourStroke": "Analyse your stroke",
+      "analyzeHelp": "Record or choose the video of your stroke, from any angle. Your whole body (head to toe) must be visible, large in the frame and well lit. Easiest from the side.",
+      "otherVideo": "Choose another video",
+      "invalid": {
+        "title": "Invalid video",
+        "noMotion": "No stroke movement is detected in the video.",
+        "noPlayer": "The player cannot be seen during the stroke.",
+        "joints": "These body parts cannot be seen well during the stroke: {parts}.",
+        "repeat": "It cannot be evaluated: repeat the video with the whole player (head to toe), large in the frame, with nothing in the way and good light."
+      },
+      "joints": {
+        "wrists": "wrists",
+        "elbows": "elbows",
+        "shoulders": "shoulders",
+        "hips": "hips",
+        "knees": "knees",
+        "ankles": "ankles"
+      },
+      "stageMotion": "Finding the stroke movement… {p} %",
+      "stageBody": "Detecting the player's body (wrists, elbows, shoulders, hips, knees and ankles)… {p} %",
+      "takeSummaryAuto": "Detected angle: {view} · {hits, plural, =0 {no clear strokes} one {1 stroke} other {# strokes}}.",
+      "identifying": "PuntoLab is identifying the stroke in slow motion…",
+      "detectedPuntoLab": "PuntoLab detected: {stroke}"
     },
     "metrics": {
       "knee_flexion_p90": {

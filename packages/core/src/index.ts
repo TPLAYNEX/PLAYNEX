@@ -20,4 +20,5 @@ export * from "./vision/global";
 export * from "./vision/swing";
 export * from "./vision/phases";
 export * from "./vision/visual";
+export * from "./vision/capture";
 export * from "./academy/training";
