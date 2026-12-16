@@ -40,12 +40,13 @@ export type StrokeProfile = {
   perspective: string;
   optimal_view: string;
   analysis_priority: string;
+  mechanics?: string;
 };
 
 export async function strokeProfile(supabase: DB, stroke: string): Promise<StrokeProfile | null> {
   const { data } = await supabase
     .from("vision_stroke_profiles")
-    .select("title, objective, preparation, kinetic_chain, impact, finish, physical, errors, indicators, perspective, optimal_view, analysis_priority")
+    .select("title, objective, preparation, kinetic_chain, impact, finish, physical, errors, indicators, perspective, optimal_view, analysis_priority, mechanics")
     .contains("strokes", [stroke])
     .maybeSingle();
   return (data as StrokeProfile | null) ?? null;
@@ -123,7 +124,7 @@ export async function visualReview(
     "- ai_grip: empuñadura. En voleas, bandeja, víbora, remates y saque debe ser continental (o ligeramente este de derecha); en golpes de fondo, continental o este. Mírala en los fotogramas donde se vea mejor la mano.",
     "- ai_trunk: peso del cuerpo e inclinación del tronco al empezar y al golpear (orientado hacia delante, hacia la bola, no echado atrás).",
     "- ai_shoulders: giro de hombros en la preparación y su apertura al golpear.",
-    "- ai_racket_prep: preparación de la pala (compacta y a tiempo según el golpe; en la volea, corta y por delante, sin llevarla muy atrás).",
+    "- ai_racket_prep: preparación de la pala, valorada según ESTE golpe (perfil): amplitud del armado en relación con el tiempo disponible, la coordinación de la cadena cinética y la eficacia del golpe. Bloqueo: muy reducida. Volea cortada de ataque: moderada o AMPLIA, NO penalices un armado largo si hay buena coordinación, anticipación y control del impacto; su pala combina avance y descenso (más vertical no es mejor).",
     "- ai_kinetic_chain: cadena cinética en el impacto (piernas → cadera → tronco → hombro → brazo → pala, en orden), golpeo por delante del cuerpo.",
     "- ai_finish: terminación y vuelta a la posición (en la volea, volver a la posición de volea con la pala delante; equilibrio).",
     "Comprueba también si en el vídeo se ve realmente un golpe (stroke_visible) y si coincide con el golpe indicado (matches_stroke; null si no se puede saber). Si no coincide, di qué golpe parece (looks_like).",
@@ -147,7 +148,7 @@ export async function visualReview(
         text:
           `Golpe indicado: ${opts.strokeName}.\n` +
           (opts.profile
-            ? `PERFIL DEL GOLPE (Volumen 01 y 02) — ${opts.profile.title}:\nObjetivo táctico: ${opts.profile.objective}\nPreparación: ${opts.profile.preparation}\nCadena cinética: ${opts.profile.kinetic_chain}\nImpacto: ${opts.profile.impact}\nTerminación: ${opts.profile.finish}\nCapacidades físicas: ${opts.profile.physical}\nErrores posibles: ${opts.profile.errors}\nIndicadores de resultado (solo con pelota): ${opts.profile.indicators}\nPerspectiva óptima: ${opts.profile.perspective} · Prioridad de análisis: ${opts.profile.analysis_priority}\n`
+            ? `PERFIL DEL GOLPE (Volumen 01 y 02) — ${opts.profile.title}:\nObjetivo táctico: ${opts.profile.objective}\nPreparación: ${opts.profile.preparation}\nCadena cinética: ${opts.profile.kinetic_chain}\nImpacto: ${opts.profile.impact}\nTerminación: ${opts.profile.finish}\nCapacidades físicas: ${opts.profile.physical}\nErrores posibles: ${opts.profile.errors}\nIndicadores de resultado (solo con pelota): ${opts.profile.indicators}\nPerspectiva óptima: ${opts.profile.perspective} · Prioridad de análisis: ${opts.profile.analysis_priority}\n${opts.profile.mechanics ? `Mecánica y criterios: ${opts.profile.mechanics}\n` : ""}`
             : "") +
           (opts.view ? `Ángulo de cámara deducido por el esqueleto: ${opts.view === "side" ? "de lado" : opts.view === "front" ? "de frente" : "desde atrás"}.\n` : "") +
           (opts.guide?.objective ? `Objetivo del golpe (nuestra guía): ${opts.guide.objective}\n` : "") +

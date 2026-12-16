@@ -25,6 +25,11 @@ import {
   strokeSide,
   withSide,
   type JointGroup,
+  checkStroke,
+  strokeCode,
+  viewOfPerspective,
+  type Laterality,
+  type StrokeCheck,
   computeMetrics,
   contactMetricsAll,
   detectStroke,
@@ -50,6 +55,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import { finishAnalysis, saveAnalysis } from "@/app/actions/vision";
+import { emptySetup, resolveSetup, StrokeSetup, type EngineSpec, type SetupProfile, type SetupValue } from "@/components/vision/stroke-setup";
 import { buttonClass, Field, Input, Select } from "@/components/ui";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -75,7 +81,6 @@ const BONES: [number, number][] = [
 const EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 /** Un único vídeo, sin elegir ángulo: el ángulo (de lado, de frente o desde atrás) se deduce solo. */
 const MAIN = "main";
-const CATEGORIES = ["attack", "defense", "transition"] as const;
 
 export type GuideSummary = Pick<StrokeGuide, "stroke" | "category">;
 
@@ -694,21 +699,39 @@ function ImpactPicker({ r, busy, onPick }: { r: TakeResult; busy: boolean; onPic
 
 export type VisionAccount = { plan: string; used: number; free_limit: number; unlimited: boolean };
 
-export function VisionAnalyzer({ userId, guides, account }: { userId: string; guides: GuideSummary[]; account: VisionAccount }) {
+export function VisionAnalyzer({
+  userId,
+  guides,
+  account,
+  profiles = [],
+  engine = {},
+  defaultLaterality = null,
+}: {
+  userId: string;
+  guides: GuideSummary[];
+  account: VisionAccount;
+  profiles?: SetupProfile[];
+  engine?: Record<string, EngineSpec>;
+  defaultLaterality?: Laterality | null;
+}) {
   const t = useTranslations("Vision.analyzer");
   const ts = useTranslations("Vision.admin.strokes");
-  const tc = useTranslations("Vision.categories");
   const router = useRouter();
   const mainRef = useRef<TakeHandle>(null);
   const refs: Record<string, RefObject<TakeHandle | null>> = { [MAIN]: mainRef };
-  // Sin selector previo: el golpe lo detecta GNOHUB y el jugador lo puede corregir
-  const chosen: Stroke | "" = "";
-  const [correction, setCorrection] = useState<Stroke | "">("");
+  // Selección previa OBLIGATORIA (golpe, lado, lateralidad, perspectiva): está conectada al motor
+  const [setup, setSetup] = useState<SetupValue>(emptySetup(defaultLaterality));
+  const plan = resolveSetup(setup, profiles);
+  const chosen: Stroke | "" = (plan?.stroke as Stroke | undefined) ?? "";
+  /** Si GNOHUB ve incompatibilidad, el jugador confirma su elección o la cambia. */
+  const [keepChoice, setKeepChoice] = useState(false);
+  const [changedAfterCheck, setChangedAfterCheck] = useState(false);
+  const [check, setCheck] = useState<StrokeCheck | null>(null);
   const [has, setHas] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState<TakeResult[] | null>(null);
   const [analyzing, setAnalyzing] = useState<{ p: number } | null>(null);
   /** GNOHUB identifica el golpe viendo la cámara lenta. */
-  const [ai, setAi] = useState<{ loading: boolean; stroke: Stroke | null; reason: string; alternatives: Stroke[] } | null>(null);
+  const [ai, setAi] = useState<{ loading: boolean; stroke: Stroke | null; reason: string; alternatives: Stroke[]; verdict: "compatible" | "incompatible" | "unclear" | null; evidence: string[] } | null>(null);
   const [title, setTitle] = useState("");
   const [consentOthers, setConsentOthers] = useState(false);
   const [keepVideo, setKeepVideo] = useState(false);
@@ -731,17 +754,22 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       void identify(nr);
     }
   };
-  // Detección: la de GNOHUB (viendo el vídeo); si no la hay, la del esqueleto
-  const ruleDetection: StrokeDetection | null = main?.detection ?? null;
-  const detection: StrokeDetection | null = ai?.stroke
-    ? { stroke: ai.stroke, candidates: [ai.stroke, ...ai.alternatives], confidence: 0.8, contact: ruleDetection?.contact ?? null, reason: "ok" }
-    : ruleDetection;
-  const finalStroke: Stroke | "" = chosen || correction || detection?.stroke || "";
+  const finalStroke: Stroke | "" = chosen;
 
   /** GNOHUB mira la cámara lenta y dice qué golpe es (con la mano, el lado y el bote). */
   const identify = async (r: TakeResult) => {
+    const lat = setup.laterality ?? "right";
+    const c0 = r.contact;
+    const skeleton = {
+      stroke: chosen || "",
+      laterality: lat,
+      hittingArm: c0?.arm ?? null,
+      side3d: c0 ? strokeSide(r.pose3d ?? null, lat) : null,
+      overheadSeen: c0 ? overheadContact(r.frames[c0.index], lat) : null,
+    };
+    setCheck(chosen ? checkStroke(skeleton) : null);
     if (!r.keyframesJpeg) return setAi(null);
-    setAi({ loading: true, stroke: null, reason: "", alternatives: [] });
+    setAi({ loading: true, stroke: null, reason: "", alternatives: [], verdict: null, evidence: [] });
     const b64 = async (b: Blob) => {
       const bytes = new Uint8Array(await b.arrayBuffer());
       let bin = "";
@@ -756,6 +784,8 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           images,
+          selected: chosen || null,
+          laterality: lat,
           hints: {
             hand: c?.arm ?? null,
             side: c ? strokeSide(r.pose3d ?? null, c.arm) : null,
@@ -764,13 +794,16 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
           },
         }),
       });
-      const j = (await res.json().catch(() => null)) as { stroke?: Stroke | null; reason?: string; alternatives?: Stroke[] } | null;
-      setAi({ loading: false, stroke: res.ok ? (j?.stroke ?? null) : null, reason: j?.reason ?? "", alternatives: j?.alternatives ?? [] });
+      const j = (await res.json().catch(() => null)) as { stroke?: Stroke | null; reason?: string; alternatives?: Stroke[]; verdict?: "compatible" | "incompatible" | "unclear" | null; evidence?: string[] } | null;
+      const verdict = res.ok ? (j?.verdict ?? null) : null;
+      setAi({ loading: false, stroke: res.ok ? (j?.stroke ?? null) : null, reason: j?.reason ?? "", alternatives: j?.alternatives ?? [], verdict, evidence: j?.evidence ?? [] });
+      if (chosen) setCheck(checkStroke({ ...skeleton, ai: verdict ? { verdict, reason: j?.reason ?? "" } : null }));
     } catch {
-      setAi({ loading: false, stroke: null, reason: "", alternatives: [] });
+      setAi({ loading: false, stroke: null, reason: "", alternatives: [], verdict: null, evidence: [] });
     }
   };
-  const source = chosen ? "user" : correction && correction !== detection?.stroke ? "corrected" : detection?.stroke ? "detected" : null;
+  const source = changedAfterCheck ? "corrected" : "user";
+  const blockedByCheck = check?.status === "incompatible" && !keepChoice;
   const count = Object.values(has).filter(Boolean).length;
   const busy = saving || analyzing !== null;
 
@@ -778,7 +811,9 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
     setHas({ [MAIN]: v });
     setResults(null);
     setAi(null);
-    setCorrection("");
+    setCheck(null);
+    setKeepChoice(false);
+    setChangedAfterCheck(false);
   };
 
   const analyzeAll = async () => {
@@ -804,6 +839,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   const save = async (inGlobal: boolean) => {
     if (!main || !results) return;
     if (!finalStroke) return setError("vision_stroke_required");
+    if (blockedByCheck) return setError("vision_stroke_check");
     if (!consentOthers) return setError("consentOthers");
     if (results.length > 1 && !sameStroke) return setError("sameStroke");
     setSaving(true);
@@ -858,7 +894,12 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         evaluationMetrics: primary ? combined : null,
         video: {
           kind: "training",
-          cameraView: r.view,
+          // Vista según la perspectiva ELEGIDA (si no, la que deduce el esqueleto)
+          cameraView: plan ? viewOfPerspective(plan.perspective) : r.view,
+          laterality: setup.laterality,
+          perspectiveDeg: plan?.perspective ?? null,
+          cameraSide: plan?.cameraSide ?? null,
+          strokeCheck: check ? { status: check.status, evidence: check.evidence, agreements: check.agreements, ai: ai?.verdict ?? null, aiEvidence: ai?.evidence ?? [], kept: keepChoice } : null,
           title,
           durationSeconds: r.duration,
           width: r.width,
@@ -869,14 +910,14 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
           videoId,
           stroke: finalStroke,
           strokeSource: source,
-          strokeConfidence: primary && source !== "user" ? (detection?.confidence ?? null) : null,
+          strokeConfidence: null,
           takeGroup,
           primary,
           inGlobal,
         },
         pose3d: null,
         contactT: r.contact?.t ?? null,
-        contactArm: r.contact?.arm ?? null,
+        contactArm: setup.laterality ?? r.contact?.arm ?? null,
         timeline: r.timeline,
         hits: r.allContacts.length,
         framesAnalyzed: r.quality.frames,
@@ -930,20 +971,6 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
     );
   }
 
-  const strokeOptions = (withCandidates: boolean) =>
-    CATEGORIES.map((c) => (
-      <optgroup key={c} label={tc(c)}>
-        {guides
-          .filter((g) => g.category === c)
-          .map((g) => (
-            <option key={g.stroke} value={g.stroke}>
-              {ts(g.stroke as "derecha")}
-              {withCandidates && detection?.candidates.includes(g.stroke) ? ` · ${t("candidate")}` : ""}
-            </option>
-          ))}
-      </optgroup>
-    ));
-
   return (
     <div className="space-y-6">
       {error ? (
@@ -958,7 +985,23 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         </p>
       ) : null}
 
-      <Take ref={mainRef} disabled={busy} onChange={onTakeChange} />
+      <StrokeSetup
+        value={setup}
+        onChange={(v) => {
+          // Cambiar la selección después de la comprobación = etiqueta corregida por el jugador
+          if (check && (v.profile !== setup.profile || v.side !== setup.side || v.kind !== setup.kind)) {
+            setChangedAfterCheck(true);
+            setKeepChoice(false);
+          }
+          setSetup(v);
+          if (results && v.profile && strokeCode(v.profile, v.side, v.kind)) setTimeout(() => results[0] && void identify(results[0]), 0);
+        }}
+        profiles={profiles}
+        engine={engine}
+        disabled={busy}
+      />
+      {!plan ? <p className="text-sm text-muted" data-testid="setup-required">{t("setupRequired")}</p> : null}
+      <Take ref={mainRef} disabled={busy || !plan} onChange={onTakeChange} />
 
       <div className="space-y-2" data-testid="vision-analyze">
         {analyzing ? (
@@ -988,26 +1031,38 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         </div>
       ) : null}
 
-      {results ? (
+      {results && chosen ? (
         <div className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm" data-testid="vision-detection">
-          <h2 className="text-lg font-bold">{t("detectedTitle")}</h2>
-          {ai?.loading ? (
-            <p className="animate-pulse text-sm text-muted">{t("identifying")}</p>
-          ) : detection?.stroke ? (
-            <>
-              <p>{t(ai?.stroke ? "detectedGNOHUB" : "detected", { stroke: ts(detection.stroke as "derecha") })}</p>
-              {ai?.stroke && ai.reason ? <p className="text-sm text-muted">{ai.reason}</p> : null}
-            </>
-          ) : (
-            <p>{t(`detectFail.${detection?.reason ?? "few_frames"}` as "detectFail.no_swing")}</p>
-          )}
-          <p className="text-xs text-muted">{t("detectedNote")}</p>
-          <Field label={detection?.stroke ? t("correct") : t("chooseStroke")} htmlFor="v-correct">
-            <Select id="v-correct" value={correction} onChange={(e) => setCorrection(e.target.value as Stroke | "")} disabled={saving}>
-              <option value="">{detection?.stroke ? t("keepDetected") : t("pickOne")}</option>
-              {strokeOptions(true)}
-            </Select>
-          </Field>
+          <h2 className="text-lg font-bold">{t("checkTitle", { stroke: ts(chosen as "derecha") })}</h2>
+          {ai?.loading ? <p className="animate-pulse text-sm text-muted">{t("checking")}</p> : null}
+          {check && !ai?.loading ? (
+            <div data-testid={`stroke-check-${check.status}`}>
+              <p className="font-semibold">{t(`check.${check.status}`)}</p>
+              {check.evidence.length ? (
+                <ul className="mt-1 text-sm text-muted">
+                  {check.evidence.map((e) => (
+                    <li key={e}>- {t(`checkEvidence.${e}` as "checkEvidence.arm")}</li>
+                  ))}
+                  {ai?.verdict === "incompatible"
+                    ? ai.evidence.map((e, i) => (
+                        <li key={`ai${i}`} className="pl-3">
+                          · {e}
+                        </li>
+                      ))
+                    : null}
+                </ul>
+              ) : null}
+              {check.status === "incompatible" ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button type="button" className={keepChoice ? buttonClass.primary : buttonClass.secondary} onClick={() => setKeepChoice(true)}>
+                    {t("keepChoice", { stroke: ts(chosen as "derecha") })}
+                  </button>
+                  <span className="self-center text-xs text-muted">{t("orChange")}</span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <p className="text-xs text-muted">{t("checkNote")}</p>
         </div>
       ) : null}
 

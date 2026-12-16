@@ -1453,7 +1453,8 @@
         "sideRequired": "The side take is required.",
         "vision_limit_reached": "You've reached the free plan's stroke limit. Pro is unlimited.",
         "sameStroke": "Confirm that all takes are of the same exact stroke.",
-        "videoUnreadable": "This video cannot be read in the browser. Try another video or record it again."
+        "videoUnreadable": "This video cannot be read in the browser. Try another video or record it again.",
+        "vision_stroke_check": "The movement does not match the chosen stroke: confirm or change it before saving."
       },
       "stroke": "Stroke to analyse",
       "strokeHint": "If you don't know, leave it blank: after reading the video we'll tell you what it looks like.",
@@ -1537,7 +1538,25 @@
       "takeSummaryAuto": "Detected angle: {view} · {hits, plural, =0 {no clear strokes} one {1 stroke} other {# strokes}}.",
       "identifying": "GNOHUB is identifying the stroke in slow motion…",
       "detectedGNOHUB": "GNOHUB detected: {stroke}",
-      "stageModel": "Loading the precise pose detector (the first time it may take a while)…"
+      "stageModel": "Loading the precise pose detector (the first time it may take a while)…",
+      "checkTitle": "Checking the chosen stroke: {stroke}",
+      "checking": "GNOHUB is checking whether the movement matches the chosen stroke…",
+      "check": {
+        "compatible": "The movement is compatible with the chosen stroke.",
+        "incompatible": "There is evidence that the movement does not match the chosen stroke. Confirm your choice or change it above.",
+        "unverified": "It could not be verified automatically: your choice is kept."
+      },
+      "checkEvidence": {
+        "arm": "Hits with a different hand from the one you indicated (right/left-handed).",
+        "side": "The racket is on the opposite side of the body for this stroke (forehand/backhand).",
+        "notOverhead": "The impact is not above the head, and this stroke is.",
+        "overhead": "The impact is above the head, and this stroke is not.",
+        "ai": "The video review does not see it as compatible:"
+      },
+      "keepChoice": "Yes, it is {stroke}",
+      "orChange": "or choose another stroke above",
+      "checkNote": "Checked with measured evidence and the video review; no probability is given.",
+      "setupRequired": "Choose the stroke and whether you are right- or left-handed to upload the video."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -2377,7 +2396,116 @@
       },
       "modifiedPh": "Corrected diagnosis",
       "commentPh": "Coach comment (optional)",
-      "save": "Save review"
+      "save": "Save review",
+      "benchTitle": "Engine test bench (with this real skeleton)",
+      "benchHint": "Re-evaluate the SAME measured skeleton with another stroke or perspective: this checks that ranges, rules, weights and evaluable variables really change. Cells that change are highlighted.",
+      "benchStroke": "Stroke",
+      "benchPersp": "Perspective",
+      "benchRun": "Test",
+      "benchCol": "What the engine uses",
+      "benchSaved": "Saved: {stroke} · {p}°",
+      "benchNew": "Test: {stroke} · {p}°",
+      "benchFamily": "Family",
+      "benchWeights": "Weights",
+      "benchVars": "Ranges and zone",
+      "benchEvaluable": "Evaluable variables",
+      "benchRules": "Rules",
+      "benchScore": "Compatibility (0–100)",
+      "benchConfidence": "Confidence",
+      "benchClass": "Classification",
+      "labelTitle": "Stroke label (to train the classifier)",
+      "labelUser": "Chosen by the user: {stroke} (source: {source})",
+      "labelSetup": "Laterality {lat} · perspective {p}° · camera on the {side}",
+      "labelCheck": "Check: {status} ({ev})",
+      "labelVerified": "Verified by a coach: {stroke}",
+      "labelNotVerified": "Not verified by a coach",
+      "labelNoSample": "This video has no training permission (no sample).",
+      "verify": "Verify stroke"
+    },
+    "setup": {
+      "title": "1. Which stroke are you recording?",
+      "noKnowledge": "The GNOHUB knowledge base has not been imported: you can choose the stroke, but without the recording guide's distances and heights.",
+      "stroke": "Stroke and variant",
+      "strokeHint": "Required: the analysis uses only this stroke's references.",
+      "pickStroke": "Choose the stroke…",
+      "groups": {
+        "serve": "Serve",
+        "baseline": "Baseline strokes",
+        "wall": "Wall strokes",
+        "lobs": "Lobs and chiquita",
+        "volleys": "Volleys",
+        "dropShot": "Drop shot",
+        "aerial": "Overhead strokes",
+        "smash": "Smashes"
+      },
+      "side": "Forehand or backhand?",
+      "sides": {
+        "forehand": "Forehand",
+        "backhand": "Backhand"
+      },
+      "kind": "Double-wall type",
+      "kinds": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "laterality": "Are you right- or left-handed?",
+      "lateralities": {
+        "right": "Right-handed",
+        "left": "Left-handed"
+      },
+      "lateralityHint": "Dominant side = racket hand. The execution side depends on the stroke: forehands are played on the dominant side, backhands on the other.",
+      "executionSide": "Execution side:",
+      "bodySide": "played on your {side} side",
+      "bodySides": {
+        "right": "right",
+        "left": "left"
+      },
+      "perspective": "2. Recording perspective",
+      "preferred": "recommended",
+      "perspectives": {
+        "0": "Front 0°",
+        "45": "Front oblique 45°",
+        "90": "Side 90°",
+        "135": "Rear oblique 135°",
+        "180": "Rear 180°"
+      },
+      "perspectiveHint": "According to the recording guide: {text}. Degrees are measured from your orientation towards the net, not from how you turn during the stroke.",
+      "cameraSide": "Which side of you does the phone go? (facing the net)",
+      "distance": "Distance:",
+      "height": "Phone height:",
+      "fps": "Frames per second:",
+      "fpsValue": "{preferred} recommended (minimum {minimum})",
+      "framing": "Framing:",
+      "framingText": "phone fixed and horizontal, 1080p or more, no zoom; your whole body (feet and racket) visible from preparation to recovery.",
+      "priority": "Main analysis focus:",
+      "altWarning": "Not the recommended perspective: analysis confidence drops (≈ {pct} % of the maximum).",
+      "notEvaluable": "Cannot be evaluated from here: {list}.",
+      "limited": "Will be evaluated with limitations: {list}.",
+      "engineLoaded": "Engine loaded only with {stroke}: {family} family, {vars, plural, one {1 variable with a range} other {# variables with ranges}} and {rules, plural, =0 {no rules} one {1 rule} other {# rules}}.",
+      "backswing": "Expected backswing: {b}.",
+      "engineMissing": "This stroke has no biomechanics engine configuration yet (it needs importing).",
+      "objective": "Tactical objective:",
+      "families": {
+        "explosive": "explosive",
+        "rotational": "controlled rotational",
+        "ascending": "ascending",
+        "stabilizing": "stabilizing",
+        "damping": "damping",
+        "displacement": "displacement"
+      },
+      "vars": {
+        "knee_flex_load": "knee at load",
+        "elbow_flex_backswing": "elbow at backswing",
+        "elbow_flex_contact": "elbow at contact",
+        "racket_path_deg": "racket path",
+        "arm_elevation_backswing": "arm elevation",
+        "trunk_lean_contact": "trunk lean",
+        "racket_height_ratio": "racket height"
+      },
+      "diagram": "Where to place the phone",
+      "net": "NET",
+      "leftShort": "left",
+      "rightShort": "right"
     }
   },
   "Competitions": {

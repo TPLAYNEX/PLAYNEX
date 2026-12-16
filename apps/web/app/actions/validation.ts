@@ -29,3 +29,21 @@ export async function saveDiagnosisReview(_prev: FormState, formData: FormData):
   revalidatePath("/[locale]/admin/vision/validate/[id]", "page");
   return { success: "saved" };
 }
+
+/** Un entrenador o el equipo verifica el golpe de una muestra de entrenamiento (etiqueta aparte). */
+export async function verifyTrainingLabel(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const videoId = String(formData.get("videoId") ?? "");
+  const stroke = String(formData.get("stroke") ?? "");
+  const note = String(formData.get("note") ?? "").trim().slice(0, 1000) || null;
+  if (!/^[0-9a-f-]{36}$/.test(videoId) || !/^[a-z0-9_]{2,40}$/.test(stroke)) return { error: "generic" };
+  const { data, error } = await supabase
+    .from("vision_training_samples")
+    .update({ verified_stroke: stroke, verified_by: user.id, verified_at: new Date().toISOString(), verification_note: note })
+    .eq("video_id", videoId)
+    .select("id");
+  if (error || !data?.length) return { error: "generic" };
+  revalidatePath("/[locale]/admin/vision/validate/[id]", "page");
+  return { success: "saved" };
+}

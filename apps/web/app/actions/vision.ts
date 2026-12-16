@@ -1,6 +1,6 @@
 "use server";
 
-import { decompressPose, evaluateBiomech, GNO_MIN_CONFIDENCE, measureStroke, type AreaResult, type BiomechConfig, type BiomechResult, type Finding, type Measurement } from "@playnex/core";
+import { decompressPose, evaluateBiomech, GNO_MIN_CONFIDENCE, measureStroke, parsePerspective, type Perspective, type AreaResult, type BiomechConfig, type BiomechResult, type Finding, type Measurement } from "@playnex/core";
 import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, gnoEvaluation, todayIn, visualCap, visualMetrics, type Focus, type GnoReview, type VisualReview } from "@playnex/core";
 import {
   exerciseSchema,
@@ -20,7 +20,7 @@ import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
 import { activeMethodology, coachMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL } from "@/lib/vision";
 import { claudeConfig } from "@/lib/ai-claude";
-import { parseStoredReview } from "@/lib/vision-visual";
+import { parseStoredReview, strokeProfile } from "@/lib/vision-visual";
 import { aiAnswer, aiEnabled } from "@/lib/vision-ai";
 import type { AiSource } from "@/lib/ai-types";
 
@@ -73,6 +73,12 @@ export type AnalysisPayload = {
     stroke: string | null;
     strokeSource: "user" | "detected" | "corrected" | null;
     strokeConfidence: number | null;
+    /** Lateralidad declarada (diestro/zurdo), perspectiva y lado de la cámara elegidos antes de grabar. */
+    laterality?: "right" | "left" | null;
+    perspectiveDeg?: 0 | 45 | 90 | 135 | 180 | null;
+    cameraSide?: "left" | "right" | null;
+    /** Comprobación del golpe elegido (evidencias medidas y de la revisión del vídeo). */
+    strokeCheck?: Record<string, unknown> | null;
     /** Todas las tomas de un mismo golpe comparten grupo; la principal es la obligatoria. */
     takeGroup: string;
     primary: boolean;
@@ -144,6 +150,10 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     take_group: p.video.takeGroup,
     take_primary: p.video.primary,
     in_global: Boolean(p.video.inGlobal),
+    laterality: p.video.laterality === "left" || p.video.laterality === "right" ? p.video.laterality : null,
+    perspective_deg: [0, 45, 90, 135, 180].includes(Number(p.video.perspectiveDeg)) ? p.video.perspectiveDeg : null,
+    camera_side: p.video.cameraSide === "left" || p.video.cameraSide === "right" ? p.video.cameraSide : null,
+    stroke_check: p.video.strokeCheck ? JSON.parse(JSON.stringify(p.video.strokeCheck).slice(0, 4000)) : null,
   });
   if (vErr) {
     if (vErr.message.includes("vision_limit_reached")) return { error: "vision.limit_reached" };
@@ -237,7 +247,13 @@ async function runBiomech(
     return v && v.score !== null && v.confidence >= GNO_MIN_CONFIDENCE ? v.score : null;
   };
   const prepParts = [crit("preparation"), crit("placement")].filter((x): x is number => x !== null);
+  // Perspectiva elegida frente a la óptima de la guía de grabación de ESTE golpe
+  const prof = await strokeProfile(supabase, stroke);
+  const optimalDeg = prof ? parsePerspective(prof.perspective).deg : null;
+  const perspectiveDeg = [0, 45, 90, 135, 180].includes(Number(p.video.perspectiveDeg)) ? (p.video.perspectiveDeg as Perspective) : null;
   const result = evaluateBiomech(measurement, stroke, cfg, {
+    perspectiveDeg,
+    optimalDeg,
     interpretation: { impact: crit("impact"), finish: crit("finish"), chain: crit("coordination"), prep: prepParts.length ? prepParts.reduce((a, b) => a + b, 0) / prepParts.length : null },
     perspective: !gno ? "unknown" : gno.capture.quality === "invalid" ? "poor" : gno.capture.optimal === true ? "optimal" : gno.capture.optimal === false ? "poor" : "acceptable",
     identification: !gno?.stroke ? 0.6 : gno.stroke === stroke ? 0.9 : 0.4,
@@ -253,6 +269,21 @@ async function runBiomech(
     confidence: result.confidence,
     classification: result.classification,
   });
+  // Muestra para entrenar el clasificador (solo con permiso): etiqueta del usuario + datos extraídos
+  if (p.video.consentTraining && p.video.storagePath && p.video.primary && (p.video.laterality === "left" || p.video.laterality === "right")) {
+    await supabase.from("vision_training_samples").insert({
+      video_id: p.video.videoId,
+      analysis_id: analysisId,
+      user_id: userId,
+      user_stroke: stroke,
+      laterality: p.video.laterality,
+      perspective_deg: perspectiveDeg,
+      camera_side: p.video.cameraSide ?? null,
+      stroke_check: p.video.strokeCheck ?? null,
+      features: measurement,
+      engine: result.engine,
+    });
+  }
   return { result, measurement };
 }
 

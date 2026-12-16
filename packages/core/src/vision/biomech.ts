@@ -19,6 +19,7 @@
 import { angleAt, leanFromVertical, type Point } from "./geometry";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
 import type { Contact } from "./strokes";
+import { OBSERVABILITY, perspectiveFactor, type Observability, type Perspective } from "./capture-plan";
 
 export const BIOMECH_ENGINE_VERSION = "gnohub-biomech-0.1.0";
 
@@ -513,7 +514,15 @@ export function classifyZone(value: number | null, spec: VariableSpec, margin = 
   return "review";
 }
 
-export type VariableResult = MeasuredValue & { preferred: [number, number] | null; tolerance: [number, number] | null; margin: number; zone: Zone; essential: boolean };
+export type VariableResult = MeasuredValue & {
+  preferred: [number, number] | null;
+  tolerance: [number, number] | null;
+  margin: number;
+  zone: Zone;
+  essential: boolean;
+  /** Cómo se ve esta variable desde la perspectiva elegida. */
+  observability: Observability;
+};
 export type RuleResult = { code: string; label: string; status: "confirmed" | "review"; evidence: { signal: RuleSignal; text: string; t: number | null }[]; correction: string };
 export type BiomechResult = {
   engine: string;
@@ -583,19 +592,33 @@ export function evaluateBiomech(
   m: Measurement,
   stroke: string,
   cfg: BiomechConfig,
-  extra: { interpretation?: Interpretation; perspective?: "optimal" | "acceptable" | "poor" | "unknown"; identification?: number } = {},
+  extra: {
+    interpretation?: Interpretation;
+    perspective?: "optimal" | "acceptable" | "poor" | "unknown";
+    /** Perspectiva elegida y óptima (grados): cambian las variables evaluables y la confianza. */
+    perspectiveDeg?: Perspective | null;
+    optimalDeg?: Perspective | null;
+    identification?: number;
+  } = {},
 ): BiomechResult {
+  // Solo las referencias de ESTE golpe (nunca se mezclan con las de otro)
   const spec = cfg.strokes[stroke] ?? null;
+  const deg = extra.perspectiveDeg ?? null;
   const variables: VariableResult[] = m.values.map((mv) => {
     const vs = spec?.variables.find((x) => x.code === mv.code) ?? null;
-    const margin = cfg.margins[mv.code as BiomechVar] ?? 10;
+    const obs: Observability = deg !== null && OBSERVABILITY[mv.code as BiomechVar] ? OBSERVABILITY[mv.code as BiomechVar][deg] : "good";
+    // Con limitaciones de perspectiva, el margen de incertidumbre crece; si no se ve, no se evalúa
+    const margin = (cfg.margins[mv.code as BiomechVar] ?? 10) * (obs === "limited" ? 1.5 : 1);
+    const hidden = obs === "none";
     return {
       ...mv,
+      ...(hidden ? { kind: "not_evaluable" as const, value: null, note: `no observable desde ${deg}° (perspectiva elegida)` } : obs === "limited" ? { note: `${mv.note} · perspectiva con limitaciones` } : {}),
       preferred: vs?.preferred ?? null,
       tolerance: vs?.tolerance ?? null,
       margin,
-      zone: vs ? classifyZone(mv.kind === "not_evaluable" ? null : mv.value, vs, margin) : mv.kind === "not_evaluable" ? "not_evaluable" : "not_evaluable",
+      zone: vs && !hidden ? classifyZone(mv.kind === "not_evaluable" ? null : mv.value, vs, margin) : "not_evaluable",
       essential: Boolean(vs?.essential),
+      observability: obs,
     };
   });
   const relevant = variables.filter((x) => x.preferred);
@@ -629,7 +652,10 @@ export function evaluateBiomech(
   const score = spec && weights && !missingEssential.length ? familyScore(components, weights) : null;
 
   // Confianza separada: visibilidad, perspectiva, frecuencia de grabación, identificación y datos
-  const persp = { optimal: 1, acceptable: 0.75, poor: 0.45, unknown: 0.6 }[extra.perspective ?? "unknown"];
+  const persp =
+    deg !== null && extra.optimalDeg != null
+      ? Math.min(perspectiveFactor(deg, extra.optimalDeg), extra.perspective === "poor" ? 0.45 : 1)
+      : { optimal: 1, acceptable: 0.75, poor: 0.45, unknown: 0.6 }[extra.perspective ?? "unknown"];
   const fpsF = m.fps >= 120 ? 1 : m.fps >= 60 ? 0.9 : m.fps >= 30 ? (spec?.family === "explosive" ? 0.6 : 0.75) : 0.4;
   const evalShare = relevant.length ? relevant.filter((x) => x.zone !== "not_evaluable").length / relevant.length : 0;
   const factors = { visibility: m.visibility, perspective: persp, frameRate: fpsF, identification: extra.identification ?? 0.7, data: r2(evalShare) };

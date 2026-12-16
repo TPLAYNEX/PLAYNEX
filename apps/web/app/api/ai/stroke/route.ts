@@ -26,10 +26,15 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
     images?: string[];
     hints?: { hand?: string | null; side?: string | null; overhead?: boolean | null; view?: string | null; impactAt?: number | null };
+    /** Golpe elegido por el usuario y lateralidad declarada: se COMPRUEBA, no se sustituye. */
+    selected?: string | null;
+    laterality?: "right" | "left" | null;
   } | null;
   const images = (body?.images ?? []).filter((b) => typeof b === "string" && /^[A-Za-z0-9+/=]+$/.test(b) && b.length < 1_500_000).slice(0, 4);
   if (!images.length) return Response.json({ error: "noImages" }, { status: 400 });
   const h = body?.hints ?? {};
+  const selected = typeof body?.selected === "string" && STROKE_CODES.includes(body.selected) ? body.selected : null;
+  const lat = body?.laterality === "left" || body?.laterality === "right" ? body.laterality : null;
 
   const names = ((await import("../../../../messages/es.json")).default as { Vision: { admin: { strokes: Record<string, string> } } }).Vision.admin.strokes;
   const list = STROKE_CODES.map((c) => `- ${c}: ${names[c] ?? c}`).join("\n");
@@ -51,7 +56,10 @@ export async function POST(req: Request) {
       "Las pistas del esqueleto pueden fallar: manda lo que ves en los fotogramas.",
       "Elige UNO de estos golpes (usa el código exacto):",
       list,
-      'Responde SOLO con JSON: {"stroke": "codigo", "confidence": 0.0-1.0, "hand": "right"|"left", "bounce": "air"|"bounce"|"unclear", "alternatives": ["codigo", "codigo"], "reason": "1-2 frases: por qué es ese golpe (mano, lado, bote, trayectoria de la pala)"}. Si no se ve un golpe claro, stroke null.',
+      selected
+        ? `El USUARIO ha elegido el golpe «${selected}» (${names[selected] ?? selected})${lat ? ` y dice que es ${lat === "left" ? "zurdo" : "diestro"}` : ""}. Tu tarea es COMPROBAR si lo que ves es compatible con esa elección, no sustituirla. verdict: «compatible» si lo que ves encaja; «incompatible» SOLO si hay evidencias claras y concretas en contra (indícalas); «unclear» si no se puede saber (p. ej. no se ve si la bola bota). No des probabilidades.`
+        : "",
+      'Responde SOLO con JSON: {"verdict": "compatible"|"incompatible"|"unclear", "evidence": ["evidencia concreta"], "stroke": "codigo", "hand": "right"|"left", "bounce": "air"|"bounce"|"unclear", "alternatives": ["codigo"], "reason": "1-2 frases"}. stroke = el golpe que ves (null si no se ve claro).',
     ].join("\n"),
     content: [
       ...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
@@ -68,9 +76,12 @@ export async function POST(req: Request) {
   }
   const stroke = typeof j.stroke === "string" && STROKE_CODES.includes(j.stroke) ? j.stroke : null;
   const alternatives = (Array.isArray(j.alternatives) ? j.alternatives : []).filter((s): s is string => typeof s === "string" && STROKE_CODES.includes(s) && s !== stroke).slice(0, 3);
+  const verdict = j.verdict === "compatible" || j.verdict === "incompatible" ? j.verdict : "unclear";
+  const evidence = (Array.isArray(j.evidence) ? j.evidence : []).filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 200)).slice(0, 4);
   return Response.json({
+    verdict: selected ? verdict : null,
+    evidence,
     stroke,
-    confidence: Math.min(1, Math.max(0, Number(j.confidence) || 0)),
     hand: j.hand === "left" || j.hand === "right" ? j.hand : null,
     bounce: j.bounce === "air" || j.bounce === "bounce" ? j.bounce : "unclear",
     alternatives,

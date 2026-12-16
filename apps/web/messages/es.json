@@ -1453,7 +1453,8 @@
         "sideRequired": "La toma de lado es obligatoria.",
         "vision_limit_reached": "Has llegado al límite de golpes del plan gratuito. Con el plan Pro analizas sin límite.",
         "sameStroke": "Confirma que todas las tomas son del mismo golpe exacto.",
-        "videoUnreadable": "No se puede leer este vídeo en el navegador. Prueba con otro vídeo o grábalo de nuevo."
+        "videoUnreadable": "No se puede leer este vídeo en el navegador. Prueba con otro vídeo o grábalo de nuevo.",
+        "vision_stroke_check": "El movimiento no encaja con el golpe elegido: confírmalo o cámbialo antes de guardar."
       },
       "stroke": "Golpe que vas a analizar",
       "strokeHint": "Si no lo sabes, déjalo en blanco: al leer el vídeo te diremos cuál parece.",
@@ -1537,7 +1538,25 @@
       "takeSummaryAuto": "Ángulo detectado: {view} · {hits, plural, =0 {sin golpes claros} one {1 golpe} other {# golpes}}.",
       "identifying": "GNOHUB está identificando el golpe a cámara lenta…",
       "detectedGNOHUB": "GNOHUB ha detectado: {stroke}",
-      "stageModel": "Cargando el detector de postura preciso (la primera vez puede tardar un poco)…"
+      "stageModel": "Cargando el detector de postura preciso (la primera vez puede tardar un poco)…",
+      "checkTitle": "Comprobación del golpe elegido: {stroke}",
+      "checking": "GNOHUB está comprobando si el movimiento encaja con el golpe elegido…",
+      "check": {
+        "compatible": "El movimiento es compatible con el golpe elegido.",
+        "incompatible": "Hay evidencias de que el movimiento no encaja con el golpe elegido. Confirma tu selección o cámbiala arriba.",
+        "unverified": "No se ha podido verificar automáticamente: se mantiene tu selección."
+      },
+      "checkEvidence": {
+        "arm": "Golpea con la otra mano distinta de la que has indicado (diestro/zurdo).",
+        "side": "La pala está en el lado del cuerpo contrario al de este golpe (derecha/revés).",
+        "notOverhead": "El impacto no es por encima de la cabeza y este golpe lo es.",
+        "overhead": "El impacto es por encima de la cabeza y este golpe no lo es.",
+        "ai": "La revisión del vídeo no lo ve compatible:"
+      },
+      "keepChoice": "Sí, es {stroke}",
+      "orChange": "o elige otro golpe arriba",
+      "checkNote": "Se comprueba con evidencias medidas y la revisión del vídeo; no se da ninguna probabilidad.",
+      "setupRequired": "Elige el golpe y si eres diestro o zurdo para poder subir el vídeo."
     },
     "metrics": {
       "knee_flexion_p90": {
@@ -2377,7 +2396,116 @@
       },
       "modifiedPh": "Diagnóstico corregido",
       "commentPh": "Comentario del entrenador (opcional)",
-      "save": "Guardar revisión"
+      "save": "Guardar revisión",
+      "benchTitle": "Banco de pruebas del motor (con este esqueleto real)",
+      "benchHint": "Vuelve a evaluar el MISMO esqueleto medido con otro golpe u otra perspectiva: así se comprueba que cambian de verdad rangos, reglas, pesos y variables evaluables. Las celdas que cambian salen en amarillo.",
+      "benchStroke": "Golpe",
+      "benchPersp": "Perspectiva",
+      "benchRun": "Probar",
+      "benchCol": "Qué usa el motor",
+      "benchSaved": "Guardado: {stroke} · {p}°",
+      "benchNew": "Prueba: {stroke} · {p}°",
+      "benchFamily": "Familia",
+      "benchWeights": "Ponderaciones",
+      "benchVars": "Rangos y zona",
+      "benchEvaluable": "Variables evaluables",
+      "benchRules": "Reglas",
+      "benchScore": "Compatibilidad (0–100)",
+      "benchConfidence": "Confianza",
+      "benchClass": "Clasificación",
+      "labelTitle": "Etiqueta del golpe (para entrenar el clasificador)",
+      "labelUser": "Elegida por el usuario: {stroke} (origen: {source})",
+      "labelSetup": "Lateralidad {lat} · perspectiva {p}° · cámara a la {side}",
+      "labelCheck": "Comprobación: {status} ({ev})",
+      "labelVerified": "Verificada por un entrenador: {stroke}",
+      "labelNotVerified": "Sin verificar por un entrenador",
+      "labelNoSample": "Este vídeo no tiene permiso para entrenar (no hay muestra).",
+      "verify": "Verificar golpe"
+    },
+    "setup": {
+      "title": "1. ¿Qué golpe vas a grabar?",
+      "noKnowledge": "Falta importar la base de conocimiento GNOHUB: el golpe se puede elegir, pero sin distancias ni alturas de la guía de grabación.",
+      "stroke": "Golpe y variante",
+      "strokeHint": "Obligatorio: el análisis usa solo las referencias de este golpe.",
+      "pickStroke": "Elige el golpe…",
+      "groups": {
+        "serve": "Saque",
+        "baseline": "Golpes de fondo",
+        "wall": "Golpes de pared",
+        "lobs": "Globos y chiquita",
+        "volleys": "Voleas",
+        "dropShot": "Dejada",
+        "aerial": "Golpes aéreos",
+        "smash": "Remates"
+      },
+      "side": "¿De derecha o de revés?",
+      "sides": {
+        "forehand": "Derecha",
+        "backhand": "Revés"
+      },
+      "kind": "Tipo de doble pared",
+      "kinds": {
+        "open": "Abierta",
+        "closed": "Cerrada"
+      },
+      "laterality": "¿Eres diestro o zurdo?",
+      "lateralities": {
+        "right": "Diestro",
+        "left": "Zurdo"
+      },
+      "lateralityHint": "Lado dominante = la mano de la pala. El lado de ejecución depende del golpe: la derecha se juega por el lado dominante y el revés por el otro.",
+      "executionSide": "Lado de ejecución:",
+      "bodySide": "se juega por tu lado {side}",
+      "bodySides": {
+        "right": "derecho",
+        "left": "izquierdo"
+      },
+      "perspective": "2. Perspectiva de la grabación",
+      "preferred": "recomendada",
+      "perspectives": {
+        "0": "Frontal 0°",
+        "45": "Frontal oblicua 45°",
+        "90": "Lateral 90°",
+        "135": "Posterior oblicua 135°",
+        "180": "Posterior 180°"
+      },
+      "perspectiveHint": "Según la guía de grabación: {text}. Los grados se miden respecto a tu orientación hacia la red, no a cómo giras durante el golpe.",
+      "cameraSide": "¿A qué lado tuyo va el móvil? (mirando a la red)",
+      "distance": "Distancia:",
+      "height": "Altura del móvil:",
+      "fps": "Fotogramas por segundo:",
+      "fpsValue": "{preferred} recomendados (mínimo {minimum})",
+      "framing": "Encuadre:",
+      "framingText": "móvil fijo y en horizontal, 1080p o más, sin zoom; que se te vea entero (pies y pala) desde la preparación hasta la recuperación.",
+      "priority": "Qué se analiza sobre todo:",
+      "altWarning": "No es la perspectiva recomendada: la confianza del análisis baja (≈ {pct} % de la máxima).",
+      "notEvaluable": "No se podrán evaluar desde aquí: {list}.",
+      "limited": "Se evaluarán con limitaciones: {list}.",
+      "engineLoaded": "Motor cargado solo con {stroke}: familia {family}, {vars, plural, one {1 variable con rango} other {# variables con rango}} y {rules, plural, =0 {sin reglas} one {1 regla} other {# reglas}}.",
+      "backswing": "Armado esperado: {b}.",
+      "engineMissing": "Este golpe aún no tiene configuración del motor biomecánico (falta importarla).",
+      "objective": "Objetivo táctico:",
+      "families": {
+        "explosive": "explosiva",
+        "rotational": "rotacional controlada",
+        "ascending": "ascendente",
+        "stabilizing": "estabilizadora",
+        "damping": "amortiguadora",
+        "displacement": "de desplazamiento"
+      },
+      "vars": {
+        "knee_flex_load": "rodilla en la carga",
+        "elbow_flex_backswing": "codo en el armado",
+        "elbow_flex_contact": "codo en el contacto",
+        "racket_path_deg": "trayectoria de la pala",
+        "arm_elevation_backswing": "elevación del brazo",
+        "trunk_lean_contact": "inclinación del tronco",
+        "racket_height_ratio": "altura de la pala"
+      },
+      "diagram": "Dónde colocar el móvil",
+      "net": "RED",
+      "leftShort": "izq.",
+      "rightShort": "der."
     }
   },
   "Competitions": {

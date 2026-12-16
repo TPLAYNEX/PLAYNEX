@@ -647,6 +647,17 @@ test("GNOHUB Vision: perfil, analizador y administración de la metodología", a
   await expect(page.getByTestId("take-side")).toHaveCount(0);
   await expect(page.getByTestId("take-back")).toHaveCount(0);
   await expect(page.getByLabel("Golpe que vas a analizar")).toHaveCount(0);
+  // Selección previa obligatoria: golpe por categorías, derecha/revés y diestro/zurdo
+  await expect(page.getByTestId("stroke-setup")).toBeVisible();
+  await expect(page.getByTestId("setup-required")).toBeVisible();
+  await expect(page.getByTestId("vision-file")).toBeDisabled();
+  await page.getByLabel("Golpe y variante").selectOption("12"); // volea cortada de ataque
+  await expect(page.getByTestId("setup-side")).toBeVisible();
+  await page.getByTestId("setup-side").getByRole("button", { name: "Revés" }).click();
+  await page.getByTestId("setup-laterality").getByRole("button", { name: "Zurdo" }).click();
+  await expect(page.getByTestId("setup-plan")).toBeVisible();
+  await expect(page.getByTestId("setup-diagram")).toBeVisible();
+  await expect(page.getByTestId("vision-file")).toBeEnabled();
 
   // Área entrenador (la cuenta de pruebas es del equipo GNOHUB)
   await page.goto("/es/vision");

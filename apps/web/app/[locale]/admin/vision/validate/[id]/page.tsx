@@ -1,8 +1,20 @@
-import { angleSeries, decompressPose, parseGnoReview, sortGnoErrors, type BiomechResult, type Measurement } from "@playnex/core";
+import {
+  angleSeries,
+  decompressPose,
+  evaluateBiomech,
+  parseGnoReview,
+  parsePerspective,
+  PERSPECTIVES,
+  sortGnoErrors,
+  type BiomechConfig,
+  type BiomechResult,
+  type Measurement,
+  type Perspective,
+} from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
-import { DiagnosisReviewForm } from "@/components/vision/diagnosis-review-form";
+import { DiagnosisReviewForm, VerifyStrokeForm } from "@/components/vision/diagnosis-review-form";
 import { ValidationViewer } from "@/components/vision/validation-viewer";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/lib/admin";
@@ -12,24 +24,45 @@ import { requireAdmin } from "@/lib/admin";
  * usados, confianza, reglas activadas con su motivo exacto y, para cada diagnóstico, confirmar,
  * rechazar o modificar (datos de validación; no cambian las referencias generales).
  */
-export default async function ValidatePage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function ValidatePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ stroke?: string; persp?: string }>;
+}) {
   const { locale, id } = await params;
+  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase, user } = await requireAdmin(locale, `/admin/vision/validate/${id}`);
   const t = await getTranslations("Vision.validate");
   const tb = await getTranslations("Vision.biomech");
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, user_id, pose, vision_videos(stroke, storage_path, width, height)")
+    .select("id, user_id, pose, vision_videos(id, stroke, storage_path, width, height, laterality, perspective_deg, camera_side, stroke_check, stroke_source)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
-  const video = analysis.vision_videos as unknown as { stroke: string | null; storage_path: string | null; width: number | null; height: number | null } | null;
-  const [{ data: bioRow }, { data: visual }, { data: reviews }, signed] = await Promise.all([
+  const video = analysis.vision_videos as unknown as {
+    id: string;
+    stroke: string | null;
+    storage_path: string | null;
+    width: number | null;
+    height: number | null;
+    laterality: string | null;
+    perspective_deg: number | null;
+    camera_side: string | null;
+    stroke_check: { status?: string; evidence?: string[] } | null;
+    stroke_source: string | null;
+  } | null;
+  const [{ data: bioRow }, { data: visual }, { data: reviews }, signed, { data: cfgRow }, { data: sample }, { data: profs }] = await Promise.all([
     supabase.from("vision_biomech_results").select("measurement, result, config_id").eq("analysis_id", id).maybeSingle(),
     supabase.from("ai_analysis_reviews").select("content").eq("analysis_id", id).eq("kind", "visual").maybeSingle(),
     supabase.from("vision_diagnosis_reviews").select("item_key, verdict, modified_text, comment, reviewer_id").eq("analysis_id", id),
     video?.storage_path ? supabase.storage.from("vision-videos").createSignedUrl(video.storage_path, 3600) : Promise.resolve({ data: null }),
+    supabase.from("vision_biomech_configs").select("config, version").eq("status", "active").maybeSingle(),
+    video ? supabase.from("vision_training_samples").select("user_stroke, verified_stroke, verified_at, verification_note").eq("video_id", video.id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("vision_stroke_profiles").select("perspective, strokes"),
   ]);
   const m = (bioRow?.measurement ?? null) as Measurement | null;
   const r = (bioRow?.result ?? null) as BiomechResult | null;
@@ -40,6 +73,29 @@ export default async function ValidatePage({ params }: { params: Promise<{ local
   } catch {
     gno = null;
   }
+  // Banco de pruebas: el MISMO esqueleto medido, evaluado con otro golpe u otra perspectiva
+  const cfgAll = (cfgRow?.config ?? null) as BiomechConfig | null;
+  const benchStroke = sp.stroke && cfgAll?.strokes[sp.stroke] ? sp.stroke : (video?.stroke ?? "");
+  const benchPersp = (PERSPECTIVES as readonly number[]).includes(Number(sp.persp)) ? (Number(sp.persp) as Perspective) : ((video?.perspective_deg as Perspective | null) ?? 90);
+  const optimalOf = (st: string) => {
+    const pr = ((profs ?? []) as { perspective: string; strokes: string[] }[]).find((x) => x.strokes.includes(st));
+    return pr ? parsePerspective(pr.perspective).deg : null;
+  };
+  const interp = r ? { impact: r.components.impact ? r.components.impact.value / 10 : null, prep: r.components.prep ? r.components.prep.value / 10 : null, finish: r.components.finish ? r.components.finish.value / 10 : null } : {};
+  const runBench = (st: string, p: Perspective) => (m && cfgAll ? evaluateBiomech(m, st, cfgAll, { interpretation: interp, perspectiveDeg: p, optimalDeg: optimalOf(st) }) : null);
+  const a0 = video?.stroke ? runBench(video.stroke, (video.perspective_deg as Perspective | null) ?? 90) : null;
+  const b0 = benchStroke ? runBench(benchStroke, benchPersp) : null;
+  const fmtVars = (x: BiomechResult | null) => (x ? x.variables.filter((v) => v.preferred).map((v) => `${v.code} ${v.preferred![0]}–${v.preferred![1]} → ${v.zone}`).join("; ") : "—");
+  const benchRows = [
+    { label: t("benchFamily"), a: a0?.family ?? "—", b: b0?.family ?? "—" },
+    { label: t("benchWeights"), a: a0 && cfgAll ? JSON.stringify(cfgAll.weights[cfgAll.strokes[a0.stroke]!.weightsGroup]) : "—", b: b0 && cfgAll ? JSON.stringify(cfgAll.weights[cfgAll.strokes[b0.stroke]!.weightsGroup]) : "—" },
+    { label: t("benchVars"), a: fmtVars(a0), b: fmtVars(b0) },
+    { label: t("benchEvaluable"), a: a0 ? a0.variables.filter((v) => v.zone !== "not_evaluable").map((v) => v.code).join(", ") : "—", b: b0 ? b0.variables.filter((v) => v.zone !== "not_evaluable").map((v) => v.code).join(", ") : "—" },
+    { label: t("benchRules"), a: a0 ? a0.rules.map((x) => `${x.code}:${x.status}`).join(", ") || "—" : "—", b: b0 ? b0.rules.map((x) => `${x.code}:${x.status}`).join(", ") || "—" : "—" },
+    { label: t("benchScore"), a: a0?.score === null || !a0 ? "—" : String(a0.score), b: b0?.score === null || !b0 ? "—" : String(b0.score) },
+    { label: t("benchConfidence"), a: a0 ? `${Math.round(a0.confidence * 100)} %` : "—", b: b0 ? `${Math.round(b0.confidence * 100)} %` : "—" },
+    { label: t("benchClass"), a: a0?.classification ?? "—", b: b0?.classification ?? "—" },
+  ];
   const w = video?.width ?? 1280;
   const h = video?.height ?? 720;
   const frames = decompressPose(analysis.pose as { t: number; p: number[] | null }[] | null);
@@ -114,6 +170,71 @@ export default async function ValidatePage({ params }: { params: Promise<{ local
           <p className="text-sm text-muted">{t("noEngine")}</p>
         </Card>
       )}
+
+      {m && cfgRow ? (
+        <Card>
+          <h3 className="font-bold">{t("benchTitle")}</h3>
+          <p className="text-xs text-muted">{t("benchHint")}</p>
+          <form method="get" className="mt-2 flex flex-wrap items-end gap-2 text-sm" data-testid="bench-form">
+            <label className="flex flex-col">
+              {t("benchStroke")}
+              <select name="stroke" defaultValue={benchStroke} className="rounded-lg border border-ink/15 p-1.5">
+                {Object.keys((cfgRow.config as BiomechConfig).strokes).map((st) => (
+                  <option key={st} value={st}>
+                    {st.replace(/_/g, " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col">
+              {t("benchPersp")}
+              <select name="persp" defaultValue={String(benchPersp)} className="rounded-lg border border-ink/15 p-1.5">
+                {PERSPECTIVES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}°
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="rounded-full bg-petrol px-4 py-1.5 font-bold text-brand-ink">
+              {t("benchRun")}
+            </button>
+          </form>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-xs" data-testid="bench-table">
+              <thead>
+                <tr className="text-left">
+                  <th className="p-1">{t("benchCol")}</th>
+                  <th className="p-1">{t("benchSaved", { stroke: (video?.stroke ?? "—").replace(/_/g, " "), p: video?.perspective_deg ?? "—" })}</th>
+                  <th className="p-1">{t("benchNew", { stroke: benchStroke.replace(/_/g, " "), p: benchPersp })}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {benchRows.map((row) => (
+                  <tr key={row.label} className={`border-t border-ink/10 ${row.a !== row.b ? "bg-amber-50" : ""}`}>
+                    <td className="p-1 font-semibold">{row.label}</td>
+                    <td className="p-1">{row.a}</td>
+                    <td className="p-1">{row.b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
+
+      {video ? (
+        <Card>
+          <h3 className="font-bold">{t("labelTitle")}</h3>
+          <ul className="mt-1 text-sm">
+            <li>{t("labelUser", { stroke: (sample?.user_stroke ?? video.stroke ?? "—").replace(/_/g, " "), source: video.stroke_source ?? "—" })}</li>
+            <li>{t("labelSetup", { lat: video.laterality ?? "—", p: video.perspective_deg ?? "—", side: video.camera_side ?? "—" })}</li>
+            <li>{t("labelCheck", { status: video.stroke_check?.status ?? "—", ev: (video.stroke_check?.evidence ?? []).join(", ") || "—" })}</li>
+            <li data-testid="label-verified">{sample?.verified_stroke ? t("labelVerified", { stroke: sample.verified_stroke.replace(/_/g, " ") }) : t("labelNotVerified")}</li>
+          </ul>
+          {sample ? <VerifyStrokeForm videoId={video.id} strokes={Object.keys((cfgRow?.config as BiomechConfig | undefined)?.strokes ?? {})} current={sample.verified_stroke ?? sample.user_stroke} /> : <p className="mt-1 text-xs text-muted">{t("labelNoSample")}</p>}
+        </Card>
+      ) : null}
 
       <Card>
         <h3 className="font-bold">{t("diagnosesTitle")}</h3>
