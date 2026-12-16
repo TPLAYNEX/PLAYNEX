@@ -2168,7 +2168,7 @@
       "retry": "Reintentar"
     },
     "gno": {
-      "errorsTitle": "Errores prioritarios (de más a menos influencia)",
+      "errorsTitle": "Interpretación de la revisión del vídeo · errores por influencia",
       "strengthsTitle": "Lo que haces bien",
       "causes": "Posibles causas:",
       "hypothesis": "Hipótesis:",
@@ -2233,7 +2233,8 @@
       },
       "impactEstimated": "El impacto es estimado (puede quedar entre dos fotogramas), no confirmado.",
       "noBall": "No se ve la trayectoria de la pelota: el objetivo táctico no se valora y la nota se calcula con el resto.",
-      "disclaimer": "Análisis según GNOHUB (manual biomecánico y guía de grabación). Las notas son valoraciones con su confianza, no mediciones; los únicos números son los calculados del esqueleto."
+      "disclaimer": "Análisis según GNOHUB (manual biomecánico y guía de grabación). Las notas son valoraciones con su confianza, no mediciones; los únicos números son los calculados del esqueleto.",
+      "at": "fotograma {s} s"
     },
     "references": {
       "title": "Base de conocimiento GNOHUB",
@@ -2262,7 +2263,121 @@
       "pdfs": "PDF originales (opcional)",
       "pdfsHint": "Se guardan en un almacén privado del equipo.",
       "import": "Importar",
-      "open": "Abrir la base de conocimiento"
+      "open": "Abrir la base de conocimiento",
+      "engineActive": "Motor biomecánico: configuración {version} activa ({kind})",
+      "engineNone": "Motor biomecánico: sin configuración (importa el archivo)",
+      "provisional": "provisional, pendiente de validación",
+      "validatedCfg": "validada",
+      "openValidate": "Abrir el modo de validación"
+    },
+    "biomech": {
+      "title": "Motor biomecánico GNOHUB",
+      "score": "compatibilidad",
+      "confidence": "confianza del análisis",
+      "classification": {
+        "compatible": "Gesto compatible con el golpe",
+        "functional_variant": "Posible variante técnica funcional: hay desviaciones, pero el gesto es coordinado",
+        "requires_review": "Requiere revisión: hay evidencias de error",
+        "not_evaluable": "No evaluable con fiabilidad"
+      },
+      "missing": "No hay nota global porque faltan datos esenciales: {list}.",
+      "rulesTitle": "Reglas biomecánicas activadas",
+      "ruleStatus": {
+        "confirmed": "error confirmado por varias evidencias",
+        "review": "una sola evidencia: revisar, no es un error"
+      },
+      "correction": "Corrección:",
+      "noRules": "No se ha activado ninguna regla de error con los datos medidos.",
+      "variablesTitle": "Variables medidas y rangos provisionales",
+      "noValue": "no evaluable",
+      "kinds": {
+        "measured": "medido (2D)",
+        "estimated": "estimado",
+        "not_evaluable": "no evaluable"
+      },
+      "zones": {
+        "preferred": "Preferente",
+        "tolerance": "Tolerancia",
+        "review": "Revisar en contexto",
+        "not_evaluable": "No evaluable"
+      },
+      "preferred": "Preferente {r}",
+      "tolerance": "tolerancia {r}",
+      "pending": "pendiente de calibrar",
+      "atImpact": "{s} s respecto al impacto",
+      "coordination": "Coordinación (orden pelvis → tronco → codo → muñeca): {score}",
+      "segments": {
+        "legs": "piernas",
+        "pelvis": "pelvis",
+        "trunk": "tronco",
+        "shoulder": "hombro",
+        "elbow": "codo",
+        "racket": "muñeca/pala"
+      },
+      "vars": {
+        "knee_flex_load": "Rodilla en la carga",
+        "elbow_flex_backswing": "Codo en el armado",
+        "elbow_flex_contact": "Codo en el contacto estimado",
+        "racket_path_deg": "Trayectoria de pala (por la muñeca)",
+        "arm_elevation_backswing": "Elevación del brazo en el armado",
+        "trunk_lean_contact": "Inclinación del tronco en el contacto",
+        "racket_height_ratio": "Altura de pala / estatura"
+      },
+      "disclaimer": "Configuración {version}: rangos, tolerancias, pesos y reglas PROVISIONALES, pendientes de validación experimental. Ángulos en 2D de una cámara. Una desviación aislada no es un error; la puntuación no es probabilidad de éxito y no confirma el objetivo táctico."
+    },
+    "validate": {
+      "title": "Validación de diagnósticos",
+      "back": "Vision",
+      "intro": "Esqueleto sobre el vídeo, ángulos, evolución temporal, fases, rangos usados, confianza y reglas activadas. Un entrenador experto puede confirmar, rechazar o modificar cada diagnóstico: se guarda como dato de validación y no cambia las referencias generales.",
+      "noScore": "sin nota",
+      "confidenceShort": "confianza {pct} %",
+      "open": "Validar",
+      "empty": "Todavía no hay análisis con el motor biomecánico.",
+      "noVideo": "El jugador no guardó el vídeo: se muestra solo el esqueleto.",
+      "time": "Instante del vídeo",
+      "phases": {
+        "load": "Carga",
+        "backswing": "Armado",
+        "acceleration": "Aceleración",
+        "impact": "Impacto estimado",
+        "finish": "Terminación"
+      },
+      "current": "{t} s",
+      "knee": "rodilla",
+      "elbow": "codo",
+      "wrist": "velocidad muñeca",
+      "chart": "Evolución temporal de las variables",
+      "legend": "Verde: flexión de rodilla · Morado: flexión del codo · Naranja: velocidad de la muñeca · Bandas: rangos preferentes provisionales · Líneas discontinuas: fases. Puntos rojos: articulación poco visible.",
+      "engineTitle": "Motor biomecánico",
+      "config": "Configuración {version} ({status})",
+      "engine": "motor {engine}",
+      "scoreLine": "Compatibilidad: {score}/10",
+      "confidenceLine": "confianza {pct} %",
+      "components": "Componentes: {list}",
+      "fps": "{fps} fps",
+      "visibility": "visibilidad {pct} %",
+      "arm": "brazo {arm}",
+      "family": "familia {family}",
+      "rangeUsed": "preferente {p} · tolerancia {tol} · margen ±{m}",
+      "signals": "Señales activas",
+      "normalized": "Normalizadas: {json}",
+      "noEngine": "Este análisis no tiene resultado del motor (anterior a él o sin configuración activa).",
+      "diagnosesTitle": "Diagnósticos para validar",
+      "diagnosesHint": "{n, plural, =0 {Aún sin revisiones.} one {1 revisión guardada.} other {# revisiones guardadas.}}",
+      "interpretation": "interpretación del vídeo",
+      "causes": "Posibles causas:",
+      "hypothesis": "Hipótesis:",
+      "confidence": "Confianza:",
+      "frame": "Fotograma:",
+      "classificationItem": "Clasificación del motor",
+      "verdict": {
+        "confirm": "Confirmar",
+        "reject": "Rechazar",
+        "modify": "Modificar"
+      },
+      "modifiedPh": "Diagnóstico corregido",
+      "commentPh": "Comentario del entrenador (opcional)",
+      "save": "Guardar revisión"
     }
   },
   "Competitions": {

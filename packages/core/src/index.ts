@@ -22,4 +22,5 @@ export * from "./vision/phases";
 export * from "./vision/visual";
 export * from "./vision/capture";
 export * from "./vision/gnohub";
+export * from "./vision/biomech";
 export * from "./academy/training";

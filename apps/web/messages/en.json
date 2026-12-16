@@ -2168,7 +2168,7 @@
       "retry": "Try again"
     },
     "gno": {
-      "errorsTitle": "Priority errors (most to least influence)",
+      "errorsTitle": "Video review interpretation · errors by influence",
       "strengthsTitle": "What you do well",
       "causes": "Possible causes:",
       "hypothesis": "Hypothesis:",
@@ -2233,7 +2233,8 @@
       },
       "impactEstimated": "The impact is estimated (it may fall between two frames), not confirmed.",
       "noBall": "The ball's trajectory is not visible: the tactical objective is not assessed and the score uses the rest.",
-      "disclaimer": "Analysis according to GNOHUB (biomechanics manual and recording guide). Scores are assessments with their confidence, not measurements; the only numbers are those computed from the skeleton."
+      "disclaimer": "Analysis according to GNOHUB (biomechanics manual and recording guide). Scores are assessments with their confidence, not measurements; the only numbers are those computed from the skeleton.",
+      "at": "frame {s} s"
     },
     "references": {
       "title": "GNOHUB knowledge base",
@@ -2262,7 +2263,121 @@
       "pdfs": "Original PDFs (optional)",
       "pdfsHint": "They are stored in a private team storage.",
       "import": "Import",
-      "open": "Open the knowledge base"
+      "open": "Open the knowledge base",
+      "engineActive": "Biomechanics engine: configuration {version} active ({kind})",
+      "engineNone": "Biomechanics engine: no configuration (import the file)",
+      "provisional": "provisional, pending validation",
+      "validatedCfg": "validated",
+      "openValidate": "Open validation mode"
+    },
+    "biomech": {
+      "title": "GNOHUB biomechanics engine",
+      "score": "compatibility",
+      "confidence": "analysis confidence",
+      "classification": {
+        "compatible": "Movement compatible with the stroke",
+        "functional_variant": "Possible functional technical variant: deviations, but coordinated movement",
+        "requires_review": "Needs review: there is evidence of an error",
+        "not_evaluable": "Not reliably evaluable"
+      },
+      "missing": "No overall score because essential data are missing: {list}.",
+      "rulesTitle": "Biomechanical rules triggered",
+      "ruleStatus": {
+        "confirmed": "error confirmed by several pieces of evidence",
+        "review": "single piece of evidence: review, not an error"
+      },
+      "correction": "Correction:",
+      "noRules": "No error rule was triggered by the measured data.",
+      "variablesTitle": "Measured variables and provisional ranges",
+      "noValue": "not evaluable",
+      "kinds": {
+        "measured": "measured (2D)",
+        "estimated": "estimated",
+        "not_evaluable": "not evaluable"
+      },
+      "zones": {
+        "preferred": "Preferred",
+        "tolerance": "Tolerance",
+        "review": "Review in context",
+        "not_evaluable": "Not evaluable"
+      },
+      "preferred": "Preferred {r}",
+      "tolerance": "tolerance {r}",
+      "pending": "pending calibration",
+      "atImpact": "{s} s from impact",
+      "coordination": "Coordination (pelvis → trunk → elbow → wrist order): {score}",
+      "segments": {
+        "legs": "legs",
+        "pelvis": "pelvis",
+        "trunk": "trunk",
+        "shoulder": "shoulder",
+        "elbow": "elbow",
+        "racket": "wrist/racket"
+      },
+      "vars": {
+        "knee_flex_load": "Knee at load",
+        "elbow_flex_backswing": "Elbow at backswing",
+        "elbow_flex_contact": "Elbow at estimated contact",
+        "racket_path_deg": "Racket path (from the wrist)",
+        "arm_elevation_backswing": "Arm elevation at backswing",
+        "trunk_lean_contact": "Trunk lean at contact",
+        "racket_height_ratio": "Racket height / stature"
+      },
+      "disclaimer": "Configuration {version}: PROVISIONAL ranges, tolerances, weights and rules, pending experimental validation. 2D angles from one camera. An isolated deviation is not an error; the score is not a probability of success and does not confirm the tactical objective."
+    },
+    "validate": {
+      "title": "Diagnosis validation",
+      "back": "Vision",
+      "intro": "Skeleton over the video, angles, time series, phases, ranges used, confidence and triggered rules. An expert coach can confirm, reject or modify each diagnosis: it is stored as validation data and does not change the general references.",
+      "noScore": "no score",
+      "confidenceShort": "confidence {pct} %",
+      "open": "Validate",
+      "empty": "No analyses with the biomechanics engine yet.",
+      "noVideo": "The player did not save the video: only the skeleton is shown.",
+      "time": "Video time",
+      "phases": {
+        "load": "Load",
+        "backswing": "Backswing",
+        "acceleration": "Acceleration",
+        "impact": "Estimated impact",
+        "finish": "Finish"
+      },
+      "current": "{t} s",
+      "knee": "knee",
+      "elbow": "elbow",
+      "wrist": "wrist speed",
+      "chart": "Variables over time",
+      "legend": "Green: knee flexion · Purple: elbow flexion · Orange: wrist speed · Bands: provisional preferred ranges · Dashed lines: phases. Red dots: poorly visible joint.",
+      "engineTitle": "Biomechanics engine",
+      "config": "Configuration {version} ({status})",
+      "engine": "engine {engine}",
+      "scoreLine": "Compatibility: {score}/10",
+      "confidenceLine": "confidence {pct} %",
+      "components": "Components: {list}",
+      "fps": "{fps} fps",
+      "visibility": "visibility {pct} %",
+      "arm": "arm {arm}",
+      "family": "family {family}",
+      "rangeUsed": "preferred {p} · tolerance {tol} · margin ±{m}",
+      "signals": "Active signals",
+      "normalized": "Normalised: {json}",
+      "noEngine": "This analysis has no engine result (made before it or without an active configuration).",
+      "diagnosesTitle": "Diagnoses to validate",
+      "diagnosesHint": "{n, plural, =0 {No reviews yet.} one {1 review saved.} other {# reviews saved.}}",
+      "interpretation": "video interpretation",
+      "causes": "Possible causes:",
+      "hypothesis": "Hypothesis:",
+      "confidence": "Confidence:",
+      "frame": "Frame:",
+      "classificationItem": "Engine classification",
+      "verdict": {
+        "confirm": "Confirm",
+        "reject": "Reject",
+        "modify": "Modify"
+      },
+      "modifiedPh": "Corrected diagnosis",
+      "commentPh": "Coach comment (optional)",
+      "save": "Save review"
     }
   },
   "Competitions": {

@@ -1,4 +1,4 @@
-import { RETIRED_AREAS, SCORE_BANDS, evaluate, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { RETIRED_AREAS, SCORE_BANDS, evaluate, type BiomechResult, type Measurement, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -6,6 +6,7 @@ import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
 import { GlobalToggle } from "@/components/vision/global-toggle";
+import { BiomechCard } from "@/components/vision/biomech-card";
 import { GnoReport } from "@/components/vision/gno-report";
 import { parseStoredReview, strokeProfile } from "@/lib/vision-visual";
 import { AiStrokeComplement, AiStrokeSummary } from "@/components/vision/ai-stroke-review";
@@ -190,6 +191,9 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   // Revisión GNOHUB (fases, segmentos, errores con confianza) y el perfil del golpe
   const gnoReview = parseStoredReview(aiText("visual")).gno;
   const gnoProfile = gnoReview && video.stroke ? await strokeProfile(supabase, video.stroke) : null;
+  // Resultado del motor biomecánico (medición + evaluación deterministas)
+  const { data: bioRow } = await supabase.from("vision_biomech_results").select("measurement, result").eq("analysis_id", id).maybeSingle();
+  const bio = bioRow ? { measurement: bioRow.measurement as Measurement, result: bioRow.result as BiomechResult } : null;
   const kindTone = (k: string) => (k === "measured" ? "success" : k === "estimated" ? "warning" : "neutral");
 
   return (
@@ -340,7 +344,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
                   {a.ai ? null : <p className="text-xs text-muted">{t("indicatorsCount", { n: a.evaluated, total: a.total })}</p>}
                   {a.ai ? (
                     <p className="mt-1 rounded-lg bg-brand/15 p-2 text-xs" data-testid={`area-ai-${a.code}`}>
-                      <b className="text-petrol">{t("areaAi", { score: nf.format(a.ai.score) })}</b>
+                      <b className="text-petrol">{a.code.startsWith("bio_") ? `${nf.format(a.ai.score)}/10 ·` : t("areaAi", { score: nf.format(a.ai.score) })}</b>
                       {a.ai.note ? ` ${a.ai.note}` : ""}
                     </p>
                   ) : null}
@@ -393,6 +397,8 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
           </div>
         </Card>
       ) : null}
+
+      {bio ? <BiomechCard result={bio.result} measurement={bio.measurement} /> : null}
 
       {gnoReview ? <GnoReport review={gnoReview} optimalView={gnoProfile?.optimal_view ?? null} profileTitle={gnoProfile?.title ?? null} /> : null}
 

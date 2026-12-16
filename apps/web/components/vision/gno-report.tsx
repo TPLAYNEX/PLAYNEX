@@ -32,6 +32,7 @@ export function GnoReport({ review, optimalView, profileTitle }: { review: GnoRe
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
                   {e.phase ? `${t(`phases.${e.phase}`)} · ` : ""}
+                  {e.at !== null ? `${t("at", { s: e.at.toFixed(2).replace(".", ",") })} · ` : ""}
                   {t(`influence.${e.influence}`)} · {t("confidence", { pct: pct(e.confidence) })}
                 </p>
                 {e.causes.length ? (

@@ -1,5 +1,6 @@
 "use server";
 
+import { decompressPose, evaluateBiomech, GNO_MIN_CONFIDENCE, measureStroke, type AreaResult, type BiomechConfig, type BiomechResult, type Finding, type Measurement } from "@playnex/core";
 import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, gnoEvaluation, todayIn, visualCap, visualMetrics, type Focus, type GnoReview, type VisualReview } from "@playnex/core";
 import {
   exerciseSchema,
@@ -93,6 +94,8 @@ export type AnalysisPayload = {
   /** Golpes encontrados en el vídeo. */
   hits: number | null;
   contactT: number | null;
+  /** Brazo que golpea (lateralidad vista por el esqueleto). */
+  contactArm?: "left" | "right" | null;
   framesAnalyzed: number;
   framesWithPlayer: number;
   quality: Record<string, unknown>;
@@ -208,6 +211,51 @@ export async function finishAnalysis(payload: AnalysisPayload, analysisId: strin
   return completeAnalysis(supabase, user.id, p, analysisId, stroke, methodology, visual, gno);
 }
 
+/**
+ * Ejecuta el motor de medición y el biomecánico sobre el esqueleto guardado con la configuración
+ * activa, y guarda el resultado (vision_biomech_results). null si no hay configuración o datos.
+ */
+async function runBiomech(
+  supabase: Awaited<ReturnType<typeof getUser>>["supabase"],
+  userId: string,
+  analysisId: string,
+  p: AnalysisPayload,
+  stroke: string,
+  gno: GnoReview | null,
+): Promise<{ result: BiomechResult; measurement: Measurement } | null> {
+  const { data: cfgRow } = await supabase.from("vision_biomech_configs").select("id, config").eq("status", "active").maybeSingle();
+  if (!cfgRow) return null;
+  const cfg = cfgRow.config as BiomechConfig;
+  if (!cfg?.strokes?.[stroke]) return null;
+  const frames = decompressPose(p.pose as { t: number; p: number[] | null }[] | null);
+  if (frames.length < 10 || p.contactT === null || !p.video.width || !p.video.height) return null;
+  const index = frames.reduce((b, f, i) => (Math.abs(f.t - p.contactT!) < Math.abs(frames[b]!.t - p.contactT!) ? i : b), 0);
+  const arm = p.contactArm === "left" ? "left" : "right";
+  const measurement = measureStroke(frames, { index, t: frames[index]!.t, arm, peakSpeed: 0 }, p.video.width, p.video.height);
+  const crit = (c: keyof GnoReview["criteria"]) => {
+    const v = gno?.criteria[c];
+    return v && v.score !== null && v.confidence >= GNO_MIN_CONFIDENCE ? v.score : null;
+  };
+  const prepParts = [crit("preparation"), crit("placement")].filter((x): x is number => x !== null);
+  const result = evaluateBiomech(measurement, stroke, cfg, {
+    interpretation: { impact: crit("impact"), finish: crit("finish"), chain: crit("coordination"), prep: prepParts.length ? prepParts.reduce((a, b) => a + b, 0) / prepParts.length : null },
+    perspective: !gno ? "unknown" : gno.capture.quality === "invalid" ? "poor" : gno.capture.optimal === true ? "optimal" : gno.capture.optimal === false ? "poor" : "acceptable",
+    identification: !gno?.stroke ? 0.6 : gno.stroke === stroke ? 0.9 : 0.4,
+  });
+  await supabase.from("vision_biomech_results").insert({
+    analysis_id: analysisId,
+    user_id: userId,
+    config_id: cfgRow.id,
+    engine: result.engine,
+    measurement,
+    result,
+    score: result.score,
+    confidence: result.confidence,
+    classification: result.classification,
+  });
+  return { result, measurement };
+}
+
 async function completeAnalysis(
   supabase: Awaited<ReturnType<typeof getUser>>["supabase"],
   userId: string,
@@ -262,21 +310,55 @@ async function completeAnalysis(
     else if (visual.matchesStroke === false)
       ev.issues.unshift({ indicator: "ai_match", label: `El vídeo no parece ${stroke.replace(/_/g, " ")}${visual.looksLike ? ` (parece ${visual.looksLike})` : ""}: revisa el golpe indicado`, score: 0, priority: 10 });
   }
-  // La nota que se guarda es la de GNOHUB (manual biomecánico + guía de grabación): fases, criterios
-  // con su confianza y errores por influencia; sin rangos arbitrarios. Si GNOHUB no ha podido revisar
-  // el vídeo, no se pone nota (no se inventa). La evaluación por datos (ev) solo se usa para el plan.
+  // MOTOR BIOMECÁNICO GNOHUB (determinista, en el servidor): mide el esqueleto guardado y lo evalúa
+  // con la configuración activa (Documento 03). La revisión del vídeo (gno) solo aporta lo que el
+  // esqueleto no mide (impacto, preparación, terminación), marcado como interpretación.
   const g = gno ? gnoEvaluation(gno) : null;
   const warnings = ev.issues.filter((i) => i.indicator === "ai_visible" || i.indicator === "ai_match");
-  const stored =
-    g && g.overall !== null
-      ? { overall: g.overall, confidence: g.confidence, areas: g.areas, strengths: g.strengths, issues: [...warnings, ...g.issues] }
-      : {
-          overall: null,
-          confidence: 0,
-          areas: [],
-          strengths: [],
-          issues: [...warnings, { indicator: "gno_unreviewed", label: "GNOHUB no ha podido revisar el vídeo: no hay nota. Vuelve a analizar el golpe.", score: 0, priority: 10 }],
-        };
+  const bio = await runBiomech(supabase, user.id, analysis.id, p, stroke, gno);
+  let stored: { overall: number | null; confidence: number; areas: AreaResult[]; strengths: Finding[]; issues: Finding[] };
+  if (bio) {
+    const r = bio.result;
+    const names: Record<string, string> = { chain: "Cadena cinética", impact: "Impacto (estimado)", ranges: "Rangos articulares", prep: "Preparación", finish: "Terminación" };
+    const areas: AreaResult[] = (Object.keys(names) as (keyof typeof names)[]).map((k) => {
+      const c = r.components[k as keyof typeof r.components];
+      return {
+        code: `bio_${k}`,
+        name: names[k]!,
+        score: c ? Math.round(c.value) / 10 : null,
+        confidence: r.confidence,
+        evaluated: c ? 1 : 0,
+        total: 1,
+        ...(c ? { ai: { score: Math.round(c.value) / 10, note: c.source === "measured" ? "medido del esqueleto (proyección 2D)" : "interpretación de la revisión del vídeo", measured: null } } : {}),
+      };
+    });
+    const ruleIssues: Finding[] = r.rules
+      .filter((x) => x.status === "confirmed")
+      .map((x, i) => ({ indicator: `bio_rule_${x.code}`, label: `${x.label} (${x.evidence.length} evidencias medidas)`, score: 0, priority: 5 - i * 0.1 }));
+    stored = {
+      overall: r.score === null ? null : Math.round(r.score) / 10,
+      confidence: r.confidence,
+      areas,
+      strengths: g?.strengths ?? [],
+      issues: [
+        ...warnings,
+        ...ruleIssues,
+        ...(g?.issues ?? []).map((x) => ({ ...x, label: `${x.label} (interpretación del vídeo)` })),
+        ...(r.score === null ? [{ indicator: "bio_no_score", label: r.missingEssential.length ? `Sin nota global: faltan datos esenciales (${r.missingEssential.join(", ")}). Repite el vídeo con el cuerpo entero visible.` : "Sin nota global: no hay datos suficientes para puntuar con fiabilidad.", score: 0, priority: 9 }] : []),
+      ],
+    };
+  } else if (g && g.overall !== null) {
+    // Sin configuración del motor todavía: la valoración de la revisión del vídeo
+    stored = { overall: g.overall, confidence: g.confidence, areas: g.areas, strengths: g.strengths, issues: [...warnings, ...g.issues] };
+  } else {
+    stored = {
+      overall: null,
+      confidence: 0,
+      areas: [],
+      strengths: [],
+      issues: [...warnings, { indicator: "gno_unreviewed", label: "GNOHUB no ha podido revisar el vídeo: no hay nota. Vuelve a analizar el golpe.", score: 0, priority: 10 }],
+    };
+  }
   const { data: evaluation } = await supabase
     .from("vision_evaluations")
     .insert({

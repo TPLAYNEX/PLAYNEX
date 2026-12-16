@@ -48,9 +48,14 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
       <Card data-testid="vision-references-link">
         <h2 className="text-lg font-bold">{tref("title")}</h2>
         <p className="mt-1 text-sm text-muted">{tref("intro")}</p>
-        <Link href="/admin/vision/references" className={`${buttonClass.secondary} mt-3`}>
-          {tref("open")}
-        </Link>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href="/admin/vision/references" className={buttonClass.secondary}>
+            {tref("open")}
+          </Link>
+          <Link href="/admin/vision/validate" className={buttonClass.secondary}>
+            {tref("openValidate")}
+          </Link>
+        </div>
       </Card>
       <Card data-testid="vision-methodologies">
         <h2 className="text-lg font-bold">{t("methodologyTitle")}</h2>

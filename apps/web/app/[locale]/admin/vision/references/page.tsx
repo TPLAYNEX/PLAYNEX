@@ -13,13 +13,15 @@ export default async function AdminReferencesPage({ params }: { params: Promise<
   const { locale } = await params;
   const { supabase } = await requireAdmin(locale, "/admin/vision/references");
   const t = await getTranslations("Vision.references");
-  const [{ data: refs }, { count: profiles }, { count: ranges }, { count: clips }, { data: pdfs }] = await Promise.all([
+  const [{ data: refs }, { count: profiles }, { count: ranges }, { count: clips }, { data: pdfs }, { data: cfgs }] = await Promise.all([
     supabase.from("vision_references").select("slug, title, kind, status, is_primary, updated_at").order("is_primary", { ascending: false }).order("title"),
     supabase.from("vision_stroke_profiles").select("id", { count: "exact", head: true }),
     supabase.from("vision_reference_ranges").select("id", { count: "exact", head: true }).eq("status", "validated"),
     supabase.from("vision_reference_clips").select("id", { count: "exact", head: true }),
     supabase.storage.from("vision-references").list("", { limit: 100 }),
+    supabase.from("vision_biomech_configs").select("version, status, provisional, activated_at").order("created_at", { ascending: false }),
   ]);
+  const active = ((cfgs ?? []) as { version: string; status: string; provisional: boolean }[]).find((c) => c.status === "active");
   const list = (refs ?? []) as { slug: string; title: string; kind: string; status: string; is_primary: boolean; updated_at: string }[];
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
@@ -37,6 +39,7 @@ export default async function AdminReferencesPage({ params }: { params: Promise<
           <li>{t("countRanges", { n: ranges ?? 0 })}</li>
           <li>{t("countClips", { n: clips ?? 0 })}</li>
           <li>{t("countPdfs", { n: (pdfs ?? []).filter((f) => f.name.endsWith(".pdf")).length })}</li>
+          <li data-testid="biomech-config">{active ? t("engineActive", { version: active.version, kind: active.provisional ? t("provisional") : t("validatedCfg") }) : t("engineNone")}</li>
         </ul>
         {list.length ? (
           <ul className="mt-3 divide-y divide-ink/10 text-sm">

@@ -44,6 +44,8 @@ export type GnoError = {
   segment: GnoSegment | null;
   /** Lo que se VE en el vídeo. */
   observed: string;
+  /** Instante (s respecto al impacto, negativo = antes) del fotograma donde se ve; null si no se sabe. */
+  at: number | null;
   /** Posibles causas biomecánicas (no diagnósticos). */
   causes: string[];
   /** Hipótesis (lo que podría estar pasando y habría que confirmar). */
@@ -130,6 +132,10 @@ export function parseGnoReview(text: string): GnoReview | null {
         phase: oneOf(e.phase, GNO_PHASES),
         segment: oneOf(e.segment, GNO_SEGMENTS),
         observed: str(e.observed, 300),
+        at: (() => {
+          const n = Number(String(e.at ?? "").replace(",", "."));
+          return e.at === null || e.at === undefined || e.at === "" || !Number.isFinite(n) ? null : Math.round(Math.max(-5, Math.min(5, n)) * 100) / 100;
+        })(),
         causes: arr(e.causes).map((x) => str(x, 200)).filter(Boolean).slice(0, 4),
         hypothesis: str(e.hypothesis, 300),
         confidence: clamp01(e.confidence),

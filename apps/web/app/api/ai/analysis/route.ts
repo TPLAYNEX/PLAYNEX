@@ -1,4 +1,4 @@
-import { checkPositions, positionScore, sortGnoErrors, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
+import { checkPositions, positionScore, sortGnoErrors, type BiomechResult, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
 import { claudeConfig, claudeStream, NAMING, type ClaudeContent } from "@/lib/ai-claude";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } from "@/lib/vision";
@@ -85,6 +85,20 @@ export async function POST(request: Request) {
   }
   const notEval = checks.filter((c) => c.status === "not_evaluable").length;
   if (notEval) lines.push(`${notEval} posiciones no se pudieron medir en este vídeo (no las valores).`);
+
+  // Motor biomecánico (MEDIDO, determinista): lo que la IA tiene que explicar sin contradecirlo
+  const { data: bioRow } = await supabase.from("vision_biomech_results").select("result").eq("analysis_id", id).maybeSingle();
+  const bio = (bioRow?.result ?? null) as BiomechResult | null;
+  if (bio) {
+    const vars = bio.variables
+      .filter((v) => v.preferred || v.kind !== "not_evaluable")
+      .map((v) => `- ${v.code}: ${v.value === null ? "no evaluable" : `${v.value}${v.unit}`} [${v.kind}] zona ${v.zone}${v.preferred ? ` (preferente provisional ${v.preferred[0]}–${v.preferred[1]}${v.unit} ± ${v.margin})` : ""}`)
+      .join("\n");
+    const rules = bio.rules.map((r) => `- ${r.label}: ${r.status === "confirmed" ? "CONFIRMADO" : "solo revisión (1 evidencia)"} → ${r.evidence.map((e) => e.text).join("; ")}`).join("\n");
+    lines.push(
+      `MOTOR BIOMECÁNICO GNOHUB (configuración ${bio.configVersion}, provisional): clasificación ${bio.classification}; compatibilidad ${bio.score === null ? "sin nota (faltan datos esenciales)" : `${bio.score}/100`}; confianza ${Math.round(bio.confidence * 100)} %.\nVariables:\n${vars}\nReglas:\n${rules || "ninguna"}`,
+    );
+  }
 
   // Análisis GNOHUB (manual biomecánico + guía de grabación): errores observados, causas, hipótesis y confianza
   // Lo que la IA vio al revisar el vídeo a cámara lenta (empuñadura, tronco, hombros, pala, cadena cinética, terminación)
@@ -176,6 +190,7 @@ export async function POST(request: Request) {
     task,
     STRENGTHS_AND_ISSUES,
     "Sé exigente: un 9–10 es de profesional, casi perfecto; no infles la valoración.",
+    "Lo que da el MOTOR BIOMECÁNICO está medido: no lo contradigas ni inventes otros números; distingue siempre lo MEDIDO, lo ESTIMADO, tu INTERPRETACIÓN del vídeo y lo NO EVALUABLE. Una regla con una sola evidencia NO es un error confirmado. Una desviación de rango con un gesto coordinado es una posible variante técnica válida. Los rangos son provisionales.",
     "Sigue el análisis GNOHUB: distingue el ERROR OBSERVADO de sus POSIBLES CAUSAS y de las HIPÓTESIS, y di la confianza cuando sea baja. No inventes ángulos, velocidades, fuerzas ni medidas (solo valen los números calculados que se te dan) ni uses rangos biomecánicos como referencia universal. No digas que se cumple el objetivo táctico si no se ha visto la pelota. No valores lo que es no evaluable.",
     "Mano de la pala: la que se ve en el vídeo (puede ser diestro o zurdo); no supongas la del perfil.",
     "Al situar algo en el golpe, nombra el momento (en la espera, al acercarte a la bola, en el armado, en el impacto, en la terminación…), no rangos de tiempo.",

@@ -876,6 +876,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         },
         pose3d: null,
         contactT: r.contact?.t ?? null,
+        contactArm: r.contact?.arm ?? null,
         timeline: r.timeline,
         hits: r.allContacts.length,
         framesAnalyzed: r.quality.frames,

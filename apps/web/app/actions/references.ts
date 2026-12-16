@@ -1,5 +1,6 @@
 "use server";
 
+import { validateBiomechConfig, type BiomechConfig } from "@playnex/core";
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth";
 import type { FormState } from "@/lib/forms";
@@ -16,11 +17,14 @@ type ImportFile = {
   references?: { slug: string; title: string; kind: string; version?: string; is_primary?: boolean; status?: string; body?: string; notes?: string; pdf?: string }[];
   profiles?: Record<string, unknown>[];
   knowledge?: { slug: string; title: string; category: string; stroke_category?: string | null; tags?: string[]; body: string; sort?: number }[];
+  /** Configuración del motor biomecánico (Documento 03): se guarda como versión nueva y se activa. */
+  biomech_config?: BiomechConfig & { notes?: string };
 };
 
 const PROFILE_FIELDS = [
   "profile_no", "slug", "title", "strokes", "objective", "preparation", "kinetic_chain", "impact", "finish", "physical", "errors",
   "indicators", "perspective", "optimal_view", "camera_distance", "camera_height", "analysis_priority", "technical_reference",
+  "knowledge_version", "mechanics", "relevant_joints", "priority_variables", "segment_relations", "error_consequences", "observability",
 ] as const;
 
 export async function importReferences(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -55,7 +59,7 @@ export async function importReferences(_prev: FormState, formData: FormData): Pr
   const manualId = [...ids.entries()].find(([s]) => s.includes("manual"))?.[1] ?? null;
   const guideId = [...ids.entries()].find(([s]) => s.includes("guia"))?.[1] ?? null;
   const profiles = (data.profiles ?? []).map((p) => ({
-    ...Object.fromEntries(PROFILE_FIELDS.map((f) => [f, p[f]])),
+    ...Object.fromEntries(PROFILE_FIELDS.filter((f) => p[f] !== undefined).map((f) => [f, p[f]])),
     manual_id: manualId,
     capture_guide_id: guideId,
     updated_at: new Date().toISOString(),
@@ -83,7 +87,32 @@ export async function importReferences(_prev: FormState, formData: FormData): Pr
     if (error) return { error: "generic" };
   }
 
-  // 4) Documentos originales (PDF), en el almacén privado
+  // 4) Configuración del motor biomecánico: se comprueba y se activa (la anterior queda archivada)
+  if (data.biomech_config) {
+    const cfg = data.biomech_config;
+    const problems = validateBiomechConfig(cfg);
+    if (problems.length) {
+      console.error("biomech_config", problems);
+      return { error: "generic" };
+    }
+    const { data: sport } = await supabase.from("sports").select("id").eq("code", "padel").single();
+    await supabase.from("vision_biomech_configs").update({ status: "archived" }).eq("status", "active").neq("version", cfg.version);
+    const { error } = await supabase.from("vision_biomech_configs").upsert(
+      {
+        sport_id: sport?.id,
+        version: cfg.version,
+        status: "active",
+        provisional: cfg.status !== "validated",
+        config: cfg,
+        notes: cfg.notes ?? null,
+        activated_at: new Date().toISOString(),
+      },
+      { onConflict: "sport_id,version" },
+    );
+    if (error) return { error: "generic" };
+  }
+
+  // 5) Documentos originales (PDF), en el almacén privado
   for (const pdf of formData.getAll("pdfs")) {
     if (!(pdf instanceof File) || pdf.size === 0 || pdf.type !== "application/pdf" || pdf.size > 50_000_000) continue;
     const name = pdf.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 120);
