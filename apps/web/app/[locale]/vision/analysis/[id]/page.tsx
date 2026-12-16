@@ -263,9 +263,21 @@ export default async function AnalysisPage({
             </details>
           ) : null}
           {ev && ev.overall !== null && Number(ev.overall) <= 6 && ev.issues.length ? (
-            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" data-testid="improve-brief">
-              <b>{t("improveBrief")}</b> {ev.issues.slice(0, 3).map((x) => x.label.charAt(0).toLowerCase() + x.label.slice(1)).join("; ")}.
-            </p>
+            <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" data-testid="improve-brief">
+              <p className="font-bold">{t("improveBrief")}</p>
+              {/* De mayor a menor importancia, cada punto en su guion */}
+              <ul className="mt-1 space-y-0.5">
+                {[...ev.issues]
+                  .sort((a, b) => b.priority - a.priority)
+                  .slice(0, 3)
+                  .map((x, i, all) => (
+                    <li key={x.indicator}>
+                      - {x.label.charAt(0).toLowerCase() + x.label.slice(1)}
+                      {i === all.length - 1 ? "." : ""}
+                    </li>
+                  ))}
+              </ul>
+            </div>
           ) : null}
         </Card>
       ) : null}
