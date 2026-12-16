@@ -2278,7 +2278,7 @@
       "importTitle": "Importar o actualizar",
       "importHint": "Sube el archivo de importación (JSON) y, si quieres, los PDF originales. Se puede repetir: actualiza lo que existe y añade lo nuevo.",
       "file": "Archivo de importación (JSON)",
-      "fileHint": "gnohub-importacion.json",
+      "fileHint": "gnohub-importacion.json (en el móvil puede aparecer como «gnohub-importacion» o terminado en .txt: vale igual)",
       "pdfs": "PDF originales (opcional)",
       "pdfsHint": "Se guardan en un almacén privado del equipo.",
       "import": "Importar",

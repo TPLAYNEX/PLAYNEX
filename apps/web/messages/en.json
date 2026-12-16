@@ -2278,7 +2278,7 @@
       "importTitle": "Import or update",
       "importHint": "Upload the import file (JSON) and, optionally, the original PDFs. It can be repeated: it updates what exists and adds what is new.",
       "file": "Import file (JSON)",
-      "fileHint": "gnohub-importacion.json",
+      "fileHint": "gnohub-importacion.json (on a phone it may show as «gnohub-importacion» or ending in .txt: that works too)",
       "pdfs": "Original PDFs (optional)",
       "pdfsHint": "They are stored in a private team storage.",
       "import": "Import",

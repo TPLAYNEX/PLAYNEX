@@ -16,7 +16,7 @@ export function ReferencesImportForm() {
     <form action={action} className="space-y-3" data-testid="references-import">
       <FormMessage state={state} />
       <Field label={t("file")} htmlFor="ref-file" hint={t("fileHint")}>
-        <input id="ref-file" name="file" type="file" accept="application/json,.json" required className="block w-full text-sm" />
+        <input id="ref-file" name="file" type="file" required className="block w-full text-sm" />
       </Field>
       <Field label={t("pdfs")} htmlFor="ref-pdfs" hint={t("pdfsHint")}>
         <input id="ref-pdfs" name="pdfs" type="file" accept="application/pdf" multiple className="block w-full text-sm" />
