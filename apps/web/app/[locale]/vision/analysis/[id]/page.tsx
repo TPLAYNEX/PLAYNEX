@@ -1,4 +1,4 @@
-import { RETIRED_AREAS, SCORE_BANDS, evaluate, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { RETIRED_AREAS, SCORE_BANDS, evaluate, metricStatus, metricTarget, type Scale, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -121,13 +121,36 @@ export default async function AnalysisPage({
   const canAddPosition = pos.enabled && posSummary.score !== null;
   const strokeNote = strokeScore(baseNote, canAddPosition ? posSummary.score : null, canAddPosition && withPosition);
   const band = scoreBand(strokeNote);
-  // «Lo que más conviene trabajar»: qué dice la metodología de cada punto
+  // «Lo que más conviene trabajar»: qué dice la metodología de cada punto. Y la escala de cada dato,
+  // para enseñar su rango correcto e ideal en «Datos en los que se basa»
   let metricOf = new Map<string, string>();
-  if (ev?.issues.length) {
+  let scaleOf = new Map<string, Scale>();
+  if (ev) {
     const { data: meth } = await supabase.from("vision_methodologies").select("config").eq("id", ev.methodology_id).maybeSingle();
-    const cfg = meth?.config as { indicators?: { code: string; metric: string }[] } | undefined;
+    const cfg = meth?.config as { indicators?: { code: string; metric: string; scale?: Scale }[] } | undefined;
     metricOf = new Map((cfg?.indicators ?? []).map((i) => [i.code, i.metric]));
+    scaleOf = new Map((cfg?.indicators ?? []).filter((i) => i.scale).map((i) => [i.metric, i.scale!]));
   }
+  // Rango del dato: el de la guía del golpe (si la guía lo comprueba) o el de la metodología
+  const fmtRange = (r: { min?: number; max?: number }, unit: string) => {
+    const u = unit ? ` ${unit}` : "";
+    if (r.min !== undefined && r.max !== undefined) return `${nf.format(r.min)}–${nf.format(r.max)}${u}`;
+    if (r.min !== undefined) return `≥ ${nf.format(r.min)}${u}`;
+    if (r.max !== undefined) return `≤ ${nf.format(r.max)}${u}`;
+    return "";
+  };
+  const targetOf = (code: string, value: number, unit: string): { correct: string; ideal: string | null; status: "ideal" | "ok" | "near" | "out" } | null => {
+    const c = checks.find((x) => x.metric === code && (x.min !== undefined || x.max !== undefined));
+    if (c) {
+      const inside = (c.min === undefined || value >= c.min) && (c.max === undefined || value <= c.max);
+      return { correct: fmtRange({ min: c.min, max: c.max }, unit), ideal: null, status: inside ? "ok" : "out" };
+    }
+    const sc = scaleOf.get(code);
+    if (!sc) return null;
+    const tg = metricTarget(sc);
+    return { correct: fmtRange(tg.correct, unit), ideal: fmtRange(tg.ideal, unit), status: metricStatus(value, sc) };
+  };
+  const statusTone = { ideal: "success", ok: "success", near: "warning", out: "danger" } as const;
   // Fiabilidad de la nota (cuántos parámetros se han podido medir) y, si hay varias tomas del mismo
   // golpe, la nota de cada toma por separado (la guardada es la conjunta, con la de lado pesando más)
   const evReliability = ev ? reliability(ev) : null;
@@ -394,11 +417,28 @@ export default async function AnalysisPage({
                           </span>
                           <span className="min-w-0 flex-1">
                             {tm(`${m.code}.name` as "knee_flexion_p90.name")}
-                            {m.note ? <span className="block text-xs text-muted">{m.note}</span> : null}
+                            {m.note ? <span className="block text-xs text-muted">{m.note.replace(/^Revisi[oó]n (visual de la IA|del vídeo por la IA)/, "Revisado por PuntoLab")}</span> : null}
                           </span>
                           <span className="text-right">
                             <span className="block font-bold">{m.value === null ? "—" : `${nf.format(Number(m.value))} ${m.unit}`}</span>
-                            <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
+                            {(() => {
+                              // Rango correcto e ideal, y si el valor está dentro
+                              const tg = m.value === null ? null : targetOf(m.code, Number(m.value), m.unit);
+                              return (
+                                <>
+                                  {tg ? (
+                                    <span className="block text-[11px] text-muted" data-testid={`target-${m.code}`}>
+                                      {t("targetCorrect", { range: tg.correct })}
+                                      {tg.ideal ? ` · ${t("targetIdeal", { range: tg.ideal })}` : ""}
+                                    </span>
+                                  ) : null}
+                                  <span className="mt-0.5 flex flex-wrap justify-end gap-1">
+                                    {tg ? <Badge tone={statusTone[tg.status]}>{t(`targetStatus.${tg.status}`)}</Badge> : null}
+                                    <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
+                                  </span>
+                                </>
+                              );
+                            })()}
                           </span>
                         </summary>
                         <div className="mb-3 ml-8 space-y-2 rounded-xl bg-mist p-3 text-sm">

@@ -187,3 +187,23 @@ export function reliability(ev: Pick<Evaluation, "indicators">): { pct: number; 
   const quality = done.reduce((s, i) => s + clamp(Number(i.confidence) || 0, 0, 1), 0) / done.length;
   return { pct: Math.round((done.length / total) * (0.6 + 0.4 * quality) * 100), evaluated: done.length, total };
 }
+
+/**
+ * Rango de referencia de un dato, para enseñarlo junto a su valor:
+ *  - correct: lo que ya es correcto (nota 6 o más);
+ *  - ideal: lo de nivel profesional (nota 9 o más).
+ * Cada uno con mínimo y/o máximo (sin uno de ellos = sin límite por ese lado).
+ */
+export type MetricTarget = { correct: { min?: number; max?: number }; ideal: { min?: number; max?: number } };
+
+export function metricTarget(scale: Scale): MetricTarget {
+  if (scale.type === "higher") return { correct: { min: scale.good }, ideal: { min: scale.excellent } };
+  if (scale.type === "lower") return { correct: { max: scale.good }, ideal: { max: scale.excellent } };
+  return { correct: { min: scale.min - scale.tolerance, max: scale.max + scale.tolerance }, ideal: { min: scale.min, max: scale.max } };
+}
+
+/** ¿Dónde queda el valor? «ideal» (≥ 9), «ok» (≥ 6), «near» (≥ 4) o «out». */
+export function metricStatus(value: number, scale: Scale): "ideal" | "ok" | "near" | "out" {
+  const s = scoreValue(value, scale);
+  return s >= 9 ? "ideal" : s >= 6 ? "ok" : s >= 4 ? "near" : "out";
+}

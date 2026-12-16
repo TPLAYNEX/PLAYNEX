@@ -1684,9 +1684,17 @@
         "during": "Durante el golpe · impacto",
         "after": "Después del golpe · terminación y recuperación",
         "general": "Todo el vídeo",
-        "visual": "Técnica vista por la IA"
+        "visual": "Técnica vista por PuntoLab"
       },
-      "areaAi": "Revisado por PuntoLab viendo el vídeo: {score}/10."
+      "areaAi": "Revisado por PuntoLab viendo el vídeo: {score}/10.",
+      "targetCorrect": "Correcto: {range}",
+      "targetIdeal": "ideal: {range}",
+      "targetStatus": {
+        "ideal": "Ideal",
+        "ok": "Dentro",
+        "near": "Casi",
+        "out": "Fuera"
+      }
     },
     "plan": {
       "title": "Tu plan de entrenamiento",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { angleAt, applyHomography, homography, percentile } from "./geometry";
-import { evaluate, scoreValue, type MethodologyConfig } from "./methodology";
+import { evaluate, metricStatus, metricTarget, scoreValue, type MethodologyConfig } from "./methodology";
 import { computeMetrics, LM, qualityReport, type Landmark, type PoseFrame } from "./metrics";
 import { buildPlan, type Exercise } from "./training";
 
@@ -162,5 +162,16 @@ describe("evaluación y entrenamiento", () => {
       previous: { focus: second.focus, exerciseIds: ["e1", "e2"], adherence: 1 },
     });
     expect(third.focus).toHaveLength(0); // objetivo conseguido y sin más errores
+  });
+});
+
+describe("rango de cada dato", () => {
+  it("dice qué es correcto, qué es ideal y dónde queda el valor", () => {
+    const lower = { type: "lower" as const, excellent: 0.15, good: 0.3, poor: 0.6 };
+    expect(metricTarget(lower)).toEqual({ correct: { max: 0.3 }, ideal: { max: 0.15 } });
+    expect(metricStatus(0.1, lower)).toBe("ideal");
+    expect(metricStatus(0.8, lower)).toBe("out");
+    const range = { type: "range" as const, min: 100, max: 130, tolerance: 15 };
+    expect(metricTarget(range)).toEqual({ correct: { min: 85, max: 145 }, ideal: { min: 100, max: 130 } });
   });
 });

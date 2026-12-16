@@ -1684,9 +1684,17 @@
         "during": "During the stroke · impact",
         "after": "After the stroke · finish and recovery",
         "general": "Whole video",
-        "visual": "Technique seen by the AI"
+        "visual": "Technique seen by PuntoLab"
       },
-      "areaAi": "Reviewed by PuntoLab watching the video: {score}/10."
+      "areaAi": "Reviewed by PuntoLab watching the video: {score}/10.",
+      "targetCorrect": "Correct: {range}",
+      "targetIdeal": "ideal: {range}",
+      "targetStatus": {
+        "ideal": "Ideal",
+        "ok": "Within",
+        "near": "Close",
+        "out": "Outside"
+      }
     },
     "plan": {
       "title": "Your training plan",
