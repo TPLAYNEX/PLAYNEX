@@ -1511,7 +1511,8 @@
       "hitN": "Stroke {n} · {s} s",
       "earlier": "Earlier",
       "later": "Later",
-      "impactAt": "Impact at {s} s"
+      "impactAt": "Impact at {s} s",
+      "reviewing": "PuntoLab is reviewing your stroke in slow motion (1-2 minutes)…"
     },
     "metrics": {
       "knee_flexion_p90": {

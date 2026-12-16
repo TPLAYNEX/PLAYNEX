@@ -38,7 +38,7 @@ import {
 } from "@playnex/core";
 import { useTranslations } from "next-intl";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
-import { saveAnalysis } from "@/app/actions/vision";
+import { finishAnalysis, saveAnalysis } from "@/app/actions/vision";
 import { buttonClass, Field, Input, Select } from "@/components/ui";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -594,6 +594,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   const evaluable = (r: TakeResult) => r.metrics.filter((m) => m.kind !== "not_evaluable" && m.value !== null).length;
   const main = results?.find((r) => r.view === "side") ?? (results ? [...results].sort((a, b) => evaluable(b) - evaluable(a))[0] ?? null : null);
   const [sameStroke, setSameStroke] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [refocusing, setRefocusing] = useState(false);
   /** Rehace las medidas de una toma solo con el golpe del instante elegido. */
   const refocus = async (view: CameraView, time: number) => {
@@ -685,7 +686,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
           }
         }
       }
-      const res = await saveAnalysis({
+      const payload: Parameters<typeof saveAnalysis>[0] = {
         impactFramePath,
         keyframesPath,
         evaluationMetrics: primary ? combined : null,
@@ -718,7 +719,29 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
         pose: compressPose(r.frames),
         metrics: r.metrics,
         algorithmVersion: ALGORITHM_VERSION,
-      });
+      };
+      let res: { id?: string; error?: string; review?: boolean } = await saveAnalysis(payload);
+      if (res.id && res.review) {
+        // PuntoLab revisa el vídeo a cámara lenta (puede tardar 1-2 minutos) y después se termina la evaluación
+        setReviewing(true);
+        try {
+          const rv = await fetch("/api/ai/visual", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ analysisId: res.id, metrics: combined }),
+          });
+          if (rv.body) {
+            const reader = rv.body.getReader();
+            while (!(await reader.read()).done) {
+              /* se espera a que termine la revisión */
+            }
+          }
+        } catch {
+          /* sin revisión: la evaluación se hace solo con los datos */
+        }
+        setReviewing(false);
+        res = await finishAnalysis(payload, res.id);
+      }
       if (res.error || !res.id) {
         setSaving(false);
         // Las claves de error con punto («vision.x») se guardan con guion bajo en los textos
@@ -871,7 +894,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
           <p className="text-sm font-semibold">{t("saveQuestion")}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={buttonClass.primary} onClick={() => save(true)} disabled={saving}>
-              {saving ? t("saving") : t("saveGlobal")}
+              {reviewing ? t("reviewing") : saving ? t("saving") : t("saveGlobal")}
             </button>
             <button type="button" className={buttonClass.secondary} onClick={() => save(false)} disabled={saving}>
               {t("saveDraft")}

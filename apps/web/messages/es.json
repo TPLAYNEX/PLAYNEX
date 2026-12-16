@@ -1511,7 +1511,8 @@
       "hitN": "Golpe {n} · {s} s",
       "earlier": "Antes",
       "later": "Después",
-      "impactAt": "Impacto en {s} s"
+      "impactAt": "Impacto en {s} s",
+      "reviewing": "PuntoLab está revisando tu golpe a cámara lenta (1-2 minutos)…"
     },
     "metrics": {
       "knee_flexion_p90": {

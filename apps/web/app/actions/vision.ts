@@ -1,6 +1,6 @@
 "use server";
 
-import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, todayIn, visualCap, visualMetrics, type Focus, type VisualReview } from "@playnex/core";
+import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, parseVisualReview, todayIn, visualCap, visualMetrics, type Focus, type VisualReview } from "@playnex/core";
 import {
   exerciseSchema,
   fieldsWithErrors,
@@ -17,8 +17,8 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
-import { activeMethodology, coachMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL, strokeGuides } from "@/lib/vision";
-import { VISION_MODEL, visualReview } from "@/lib/vision-visual";
+import { activeMethodology, coachMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL } from "@/lib/vision";
+import { claudeConfig } from "@/lib/ai-claude";
 import { aiAnswer, aiEnabled } from "@/lib/vision-ai";
 import type { AiSource } from "@/lib/ai-types";
 
@@ -105,7 +105,7 @@ export type AnalysisPayload = {
  * Guarda un análisis hecho en el móvil, lo evalúa con la metodología activa
  * y crea (o adapta) el plan de entrenamiento. Devuelve el id del análisis.
  */
-export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: string; error?: string }> {
+export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: string; error?: string; review?: boolean }> {
   const { supabase, user } = await getUser();
   if (!user) return { error: "notLoggedIn" };
   const p = payload;
@@ -176,25 +176,52 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     .single();
   if (aErr || !analysis) return { error: "generic" };
 
-  // PuntoLab revisa el vídeo (vista general + cámara lenta): empuñadura, tronco, hombros, pala,
-  // cadena cinética y terminación; los apartados de la evaluación; y CADA dato del esqueleto
-  // (lo que no coincide con el vídeo no cuenta). La nota global no puede superar lo que se ve.
-  let visual: VisualReview | null = null;
-  let vm: ReturnType<typeof visualMetrics> = [];
-  if (p.video.primary && p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg`) {
-    try {
-      const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
-      const coach = await coachMethodology(supabase, user.id).catch(() => null);
-      const toCheck = (Array.isArray(p.evaluationMetrics) && p.evaluationMetrics.length ? p.evaluationMetrics : p.metrics).filter((m) => m.kind !== "not_evaluable" && m.value !== null && !m.code.startsWith("ai_"));
-      visual = await visualReview(supabase, { keyframesPath: p.keyframesPath, strokeName: guide?.name ?? stroke, guide, coachText: coach?.text ?? null, metrics: toCheck.slice(0, 80) });
-    } catch {
-      visual = null;
-    }
-    if (visual) {
-      vm = visualMetrics(visual);
-      await supabase.from("vision_metrics").insert(vm.map((m) => ({ analysis_id: analysis.id, user_id: user.id, code: m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence, frames: m.frames, note: m.note ?? null })));
-      await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysis.id, kind: "visual", content: JSON.stringify(visual), model: VISION_MODEL });
-    }
+  // La toma principal con vídeo para revisar: PuntoLab lo revisa aparte (puede tardar más de un
+  // minuto y Cloudflare corta a los 100 s sin respuesta). El navegador llama luego a /api/ai/visual
+  // y después a finishAnalysis, que termina la evaluación con esa revisión.
+  if (p.video.primary && p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg` && claudeConfig()) {
+    return { id: analysis.id, review: true };
+  }
+  return completeAnalysis(supabase, user.id, p, analysis.id, stroke, methodology, null);
+}
+
+/**
+ * Termina un análisis después de la revisión de PuntoLab (/api/ai/visual): guarda las medidas ya
+ * revisadas, la evaluación y el plan. Solo para un análisis propio y sin evaluación todavía.
+ */
+export async function finishAnalysis(payload: AnalysisPayload, analysisId: string): Promise<{ id?: string; error?: string }> {
+  const { supabase, user } = await getUser();
+  if (!user) return { error: "notLoggedIn" };
+  const p = payload;
+  if (!p?.video || !Array.isArray(p.metrics) || p.metrics.length > 60 || !/^[0-9a-f-]{36}$/.test(analysisId)) return { error: "generic" };
+  const { data: analysis } = await supabase.from("vision_analyses").select("id, video_id, vision_videos(stroke)").eq("id", analysisId).eq("user_id", user.id).maybeSingle();
+  if (!analysis || analysis.video_id !== p.video.videoId) return { error: "generic" };
+  const { count } = await supabase.from("vision_metrics").select("id", { count: "exact", head: true }).eq("analysis_id", analysisId);
+  if (count) return { id: analysisId }; // ya terminado
+  const stroke = ((analysis.vision_videos as unknown as { stroke: string | null } | null)?.stroke ?? null) as string | null;
+  if (!stroke) return { error: "vision.stroke_required" };
+  const methodology = await activeMethodology(supabase);
+  if (!methodology) return { error: "vision.no_methodology" };
+  const { data: row } = await supabase.from("ai_analysis_reviews").select("content").eq("analysis_id", analysisId).eq("kind", "visual").maybeSingle();
+  const visual = row?.content ? parseVisualReview(row.content) : null;
+  return completeAnalysis(supabase, user.id, p, analysisId, stroke, methodology, visual);
+}
+
+async function completeAnalysis(
+  supabase: Awaited<ReturnType<typeof getUser>>["supabase"],
+  userId: string,
+  p: AnalysisPayload,
+  analysisId: string,
+  stroke: string,
+  methodology: NonNullable<Awaited<ReturnType<typeof activeMethodology>>>,
+  visual: VisualReview | null,
+): Promise<{ id?: string; error?: string }> {
+  const user = { id: userId };
+  const analysis = { id: analysisId };
+  const config = methodology.config;
+  const vm = visual ? visualMetrics(visual) : [];
+  if (vm.length) {
+    await supabase.from("vision_metrics").insert(vm.map((m) => ({ analysis_id: analysis.id, user_id: user.id, code: m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence, frames: m.frames, note: m.note ?? null })));
   }
 
   const metrics = applyMetricChecks(p.metrics, visual).map((m) => ({
