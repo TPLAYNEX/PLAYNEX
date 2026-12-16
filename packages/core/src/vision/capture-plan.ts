@@ -141,7 +141,8 @@ export function cameraSide(p: PreferredPerspective | { deg: Perspective; sideRul
 export function cameraPosition(deg: Perspective, side: BodySide | null, distance: number): { x: number; y: number } {
   const a = (deg * Math.PI) / 180;
   const sx = side === "left" ? -1 : 1;
-  return { x: Math.round(Math.sin(a) * distance * sx * 100) / 100, y: Math.round(-Math.cos(a) * distance * 100) / 100 };
+  // «+ 0» evita el -0 (mismo punto, pero distinto al comparar)
+  return { x: Math.round(Math.sin(a) * distance * sx * 100) / 100 + 0, y: Math.round(-Math.cos(a) * distance * 100) / 100 + 0 };
 }
 
 /** Fotogramas por segundo recomendados (guía de grabación, «Captura estándar»). */
