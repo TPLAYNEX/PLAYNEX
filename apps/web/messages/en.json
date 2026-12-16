@@ -1689,12 +1689,7 @@
       "areaAi": "Reviewed by PuntoLab watching the video: {score}/10.",
       "targetCorrect": "Correct: {range}",
       "targetIdeal": "ideal: {range}",
-      "targetStatus": {
-        "ideal": "Ideal",
-        "ok": "Within",
-        "near": "Close",
-        "out": "Outside"
-      }
+      "improveBrief": "What you need to improve:"
     },
     "plan": {
       "title": "Your training plan",

@@ -150,7 +150,6 @@ export default async function AnalysisPage({
     const tg = metricTarget(sc);
     return { correct: fmtRange(tg.correct, unit), ideal: fmtRange(tg.ideal, unit), status: metricStatus(value, sc) };
   };
-  const statusTone = { ideal: "success", ok: "success", near: "warning", out: "danger" } as const;
   // Fiabilidad de la nota (cuántos parámetros se han podido medir) y, si hay varias tomas del mismo
   // golpe, la nota de cada toma por separado (la guardada es la conjunta, con la de lado pesando más)
   const evReliability = ev ? reliability(ev) : null;
@@ -262,6 +261,11 @@ export default async function AnalysisPage({
               </summary>
               <p className="px-3 pb-3">{custom?.objective || guide?.objective}</p>
             </details>
+          ) : null}
+          {ev && ev.overall !== null && Number(ev.overall) <= 6 && ev.issues.length ? (
+            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" data-testid="improve-brief">
+              <b>{t("improveBrief")}</b> {ev.issues.slice(0, 3).map((x) => x.label.charAt(0).toLowerCase() + x.label.slice(1)).join("; ")}.
+            </p>
           ) : null}
         </Card>
       ) : null}
@@ -433,7 +437,6 @@ export default async function AnalysisPage({
                                     </span>
                                   ) : null}
                                   <span className="mt-0.5 flex flex-wrap justify-end gap-1">
-                                    {tg ? <Badge tone={statusTone[tg.status]}>{t(`targetStatus.${tg.status}`)}</Badge> : null}
                                     <Badge tone={kindTone(m.kind)}>{tk(m.kind)}</Badge>
                                   </span>
                                 </>
