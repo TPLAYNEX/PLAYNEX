@@ -1,6 +1,6 @@
 import "server-only";
 
-import { parseVisualReview, type Metric, type StrokeGuide, type VisualReview } from "@playnex/core";
+import { parseGnoReview, parseVisualReview, type GnoReview, type Metric, type StrokeGuide, type VisualReview } from "@playnex/core";
 import { claudeConfig, claudeOnce, NAMING } from "./ai-claude";
 import type { createClient } from "./supabase/server";
 
@@ -26,6 +26,60 @@ export async function videoSheets(supabase: DB, keyframesPath: string | null): P
   return out;
 }
 
+/** Perfil GNOHUB del golpe (manual biomecánico + guía de grabación) de la base de conocimiento. */
+export type StrokeProfile = {
+  title: string;
+  objective: string;
+  preparation: string;
+  kinetic_chain: string;
+  impact: string;
+  finish: string;
+  physical: string;
+  errors: string;
+  indicators: string;
+  perspective: string;
+  optimal_view: string;
+  analysis_priority: string;
+};
+
+export async function strokeProfile(supabase: DB, stroke: string): Promise<StrokeProfile | null> {
+  const { data } = await supabase
+    .from("vision_stroke_profiles")
+    .select("title, objective, preparation, kinetic_chain, impact, finish, physical, errors, indicators, perspective, optimal_view, analysis_priority")
+    .contains("strokes", [stroke])
+    .maybeSingle();
+  return (data as StrokeProfile | null) ?? null;
+}
+
+/** Revisión guardada (kind «visual»): la parte de técnica vista / datos y la parte GNOHUB. */
+export function parseStoredReview(content: string | null | undefined): { visual: VisualReview | null; gno: GnoReview | null } {
+  if (!content) return { visual: null, gno: null };
+  let gno: GnoReview | null = null;
+  try {
+    const j = JSON.parse(content) as { gno?: unknown };
+    if (j.gno) gno = parseGnoReview(JSON.stringify(j.gno));
+  } catch {
+    /* texto antiguo */
+  }
+  return { visual: parseVisualReview(content), gno };
+}
+
+/** Reglas de las referencias principales (Volúmenes 01 y 02) que la IA tiene que cumplir. */
+const GNOHUB_RULES = [
+  "REFERENCIAS PRINCIPALES: GNOHUB Volumen 01 «Manual de biomecánica aplicada al pádel» (objetivo táctico, preparación, cadena cinética, impacto, terminación, capacidades, errores e indicadores de cada golpe) y Volumen 02 «Guía de captura y análisis corporal» (perspectiva óptima, segmentación temporal y límites de una cámara).",
+  "Interpreta el golpe según su OBJETIVO TÁCTICO (perfil del golpe). En potencia la coordinación suele ser proximal-distal (suelo, piernas, pelvis, tronco, hombro, brazo, antebrazo, pala); en bloqueo y dejada prima regular la energía. No existe una única técnica válida.",
+  "1. Identifica la VARIANTE del golpe y la LATERALIDAD (mano de la pala que se ve: diestro/zurdo).",
+  "2. Verifica la CAPTURA: ángulo real de la cámara frente a la perspectiva óptima del golpe, calidad (encuadre, pies y pala visibles, desenfoque, ocultaciones). Con 30 fotogramas por segundo el impacto puede quedar entre fotogramas: es ESTIMADO, no confirmado.",
+  "3. Divide el gesto en FASES: preparation (orientación y apoyos), load (flexión y descenso de pelvis), backswing (armado: codo y pala), acceleration (orden temporal de los movimientos), impact (impacto estimado: extensión, altura y posición relativa), finish (desaceleración, equilibrio, recuperación).",
+  "4. Analiza cada SEGMENTO (feet, ankles, knees, hips_pelvis, trunk, shoulder, elbow, forearm_wrist, racket) y la COORDINACIÓN temporal entre ellos. La secuencia de movimientos no demuestra transferencia de energía.",
+  "5. Separa: ERROR OBSERVADO (lo que se ve), POSIBLES CAUSAS biomecánicas (no diagnósticos clínicos) e HIPÓTESIS (a confirmar). Cada observación lleva confianza 0-1.",
+  "6. NO inventes ángulos, velocidades, fuerzas ni medidas: los únicos números válidos son las mediciones calculadas que se te dan. NO uses rangos biomecánicos como referencia universal.",
+  "7. NO afirmes que se ha cumplido el objetivo táctico si no se ve la trayectoria de la pelota (ball_visible=false → criterio tactical con score null).",
+  "8. NO evalúes articulaciones ocultas ni lo que esta perspectiva no deja ver: status not_evaluable y añádelo a not_evaluable. De lado se ve bien flexión, avance y altura; de frente, simetría y apoyos; desde atrás, alineación y desplazamientos; la rotación interna del hombro, la pronación y la cara de la pala en 3D son poco fiables con una cámara.",
+  "9. PRIORIZA los errores por su influencia potencial en la eficacia del golpe (influence high/medium/low) y da para cada uno una corrección técnica y un ejercicio concreto (series/repeticiones o tiempo).",
+  "10. Criterios (0-10, exigente: 9-10 solo nivel profesional; ante la duda, más bajo; null si no se puede valorar): preparation, placement (colocación y apoyos), coordination, impact (estimado), finish, tactical. Con su confianza.",
+].join("\n");
+
 /**
  * Revisión visual de la IA: «ve» el vídeo como secuencia de fotogramas — el vídeo completo (12
  * fotogramas) y el golpe a cámara lenta (36 fotogramas cada 1/18 s, de 1,1 s antes del impacto a
@@ -41,8 +95,12 @@ export async function visualReview(
     coachText: string | null;
     /** Datos del esqueleto que PuntoLab tiene que revisar uno a uno viendo el vídeo. */
     metrics?: Metric[];
+    /** Perfil GNOHUB del golpe (manual + guía de grabación). */
+    profile?: StrokeProfile | null;
+    /** Ángulo de cámara deducido por el esqueleto. */
+    view?: string | null;
   },
-): Promise<VisualReview | null> {
+): Promise<(VisualReview & { gno: GnoReview | null }) | null> {
   if (!claudeConfig()) return null;
   const images = await videoSheets(supabase, opts.keyframesPath);
   if (!images.length) return null;
@@ -68,38 +126,49 @@ export async function visualReview(
     "- ai_kinetic_chain: cadena cinética en el impacto (piernas → cadera → tronco → hombro → brazo → pala, en orden), golpeo por delante del cuerpo.",
     "- ai_finish: terminación y vuelta a la posición (en la volea, volver a la posición de volea con la pala delante; equilibrio).",
     "Comprueba también si en el vídeo se ve realmente un golpe (stroke_visible) y si coincide con el golpe indicado (matches_stroke; null si no se puede saber). Si no coincide, di qué golpe parece (looks_like).",
-    "Además, puntúa los 4 apartados de la evaluación general (areas), igual de exigente:",
-    "- tecnica: técnica del golpe (empuñadura, preparación de la pala, plano y punto de impacto).",
-    "- mecanica: mecánica del golpe (apoyos en el impacto, peso hacia el golpe, giro y cadena cinética).",
-    "- antes: antes del golpe (espera, split-step, pasos y desplazamiento a la bola, colocación y carga de piernas).",
-    "- despues: después del golpe (terminación, equilibrio y vuelta a la posición).",
     "overall: nota visual global del golpe, igual de exigente.",
+    GNOHUB_RULES,
     "En cada note di lo que ves nombrando el MOMENTO del golpe, no con tiempos: «en la espera», «al acercarte a la bola», «en el armado», «justo antes del impacto», «en el impacto», «en la terminación», «en la recuperación» (p. ej. «en el armado la pala se va detrás de la cabeza»). Un tiempo solo como detalle si ayuda. summary: 2-3 frases con lo más importante.",
     'Incluye también en el JSON "hand": "right" o "left" (la mano de la pala que ves).',
     "REVISA TAMBIÉN CADA DATO DEL ESQUELETO que se te da (checks): compáralo con lo que ves en el vídeo. verdict «ok» si el vídeo lo confirma, «wrong» si el vídeo muestra otra cosa (p. ej. dice rodillas muy flexionadas y se ven casi rectas), «unclear» si no se ve bien. note: muy corta (máx. 12 palabras), nombrando el momento del golpe. Sé estricto: no confirmes lo que no se ve.",
     NAMING,
-    'Responde SOLO con un JSON así: {"stroke_visible": true, "matches_stroke": true, "looks_like": "", "hand": "right", "items": {"ai_grip": {"score": 0, "note": "frase corta"}, "ai_trunk": {...}, "ai_shoulders": {...}, "ai_racket_prep": {...}, "ai_kinetic_chain": {...}, "ai_finish": {...}}, "areas": {"tecnica": {"score": 0, "note": "frase corta"}, "mecanica": {...}, "antes": {...}, "despues": {...}}, "checks": {"codigo_del_dato": {"verdict": "ok", "note": "frase muy corta"}}, "overall": 0, "summary": "2-3 frases"}',
+    'Responde SOLO con un JSON así: {"stroke_visible": true, "matches_stroke": true, "looks_like": "", "hand": "right", "items": {"ai_grip": {"score": 0, "note": "frase corta"}, "ai_trunk": {...}, "ai_shoulders": {...}, "ai_racket_prep": {...}, "ai_kinetic_chain": {...}, "ai_finish": {...}}, "areas": {"tecnica": {"score": 0, "note": "frase corta"}, "mecanica": {...}, "antes": {...}, "despues": {...}}, "checks": {"codigo_del_dato": {"verdict": "ok", "note": "frase muy corta"}}, "overall": 0, "summary": "2-3 frases", "gno": {"stroke": "codigo_variante", "laterality": "right|left", "capture": {"view": "side|front|back|oblique_front|oblique_back", "optimal": true, "quality": "good|limited|invalid", "issues": ["..."]}, "ball_visible": false, "phases": {"preparation": {"status": "ok|improve|error|not_evaluable", "note": "...", "confidence": 0.0}, "load": {...}, "backswing": {...}, "acceleration": {...}, "impact": {...}, "finish": {...}}, "segments": {"feet": {"status": "...", "note": "...", "confidence": 0.0}, "ankles": {...}, "knees": {...}, "hips_pelvis": {...}, "trunk": {...}, "shoulder": {...}, "elbow": {...}, "forearm_wrist": {...}, "racket": {...}}, "coordination": {"note": "...", "confidence": 0.0}, "criteria": {"preparation": {"score": 0, "confidence": 0.0, "note": "..."}, "placement": {...}, "coordination": {...}, "impact": {...}, "finish": {...}, "tactical": {"score": null, "confidence": 0, "note": "no se ve la pelota"}}, "errors": [{"phase": "backswing", "segment": "racket", "observed": "lo que se ve", "causes": ["posible causa"], "hypothesis": "hipótesis", "confidence": 0.0, "influence": "high|medium|low", "correction": "corrección técnica", "exercise": "ejercicio concreto"}], "strengths": [{"note": "...", "confidence": 0.0}], "not_evaluable": ["..."], "summary": "2-3 frases"}}',
   ].join("\n");
 
   const text = await claudeOnce({
     system,
     model: VISION_MODEL,
-    maxTokens: 6000,
+    maxTokens: 9000,
     content: [
       ...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
       {
         type: "text",
         text:
           `Golpe indicado: ${opts.strokeName}.\n` +
-          (opts.guide?.objective ? `Objetivo del golpe: ${opts.guide.objective}\n` : "") +
+          (opts.profile
+            ? `PERFIL DEL GOLPE (Volumen 01 y 02) — ${opts.profile.title}:\nObjetivo táctico: ${opts.profile.objective}\nPreparación: ${opts.profile.preparation}\nCadena cinética: ${opts.profile.kinetic_chain}\nImpacto: ${opts.profile.impact}\nTerminación: ${opts.profile.finish}\nCapacidades físicas: ${opts.profile.physical}\nErrores posibles: ${opts.profile.errors}\nIndicadores de resultado (solo con pelota): ${opts.profile.indicators}\nPerspectiva óptima: ${opts.profile.perspective} · Prioridad de análisis: ${opts.profile.analysis_priority}\n`
+            : "") +
+          (opts.view ? `Ángulo de cámara deducido por el esqueleto: ${opts.view === "side" ? "de lado" : opts.view === "front" ? "de frente" : "desde atrás"}.\n` : "") +
+          (opts.guide?.objective ? `Objetivo del golpe (nuestra guía): ${opts.guide.objective}\n` : "") +
           (steps ? `Pasos del golpe (${opts.coachText ? "metodología del entrenador" : "nuestra metodología"}):\n${steps}\n` : "") +
           (opts.coachText ? `Metodología del entrenador:\n${opts.coachText.slice(0, 3000)}\n` : "") +
-          (toCheck ? `Datos del esqueleto a revisar (uno a uno en checks):\n${toCheck}\n` : "") +
+          (toCheck ? `Mediciones calculadas del esqueleto (los ÚNICOS números válidos; revísalas una a una en checks):\n${toCheck}\n` : "") +
           (hasSlow
             ? "Revisa el golpe completo (vista general + cámara lenta) y responde con el JSON."
             : "Solo tienes la vista general del vídeo. Revisa el golpe y responde con el JSON."),
       },
     ],
   });
-  return text ? parseVisualReview(text) : null;
+  if (!text) return null;
+  const visual = parseVisualReview(text);
+  if (!visual) return null;
+  let gno: GnoReview | null = null;
+  const m = /\{[\s\S]*\}/.exec(text);
+  try {
+    const j = m ? (JSON.parse(m[0]) as { gno?: unknown }) : {};
+    if (j.gno) gno = parseGnoReview(JSON.stringify(j.gno));
+  } catch {
+    gno = null;
+  }
+  return { ...visual, gno };
 }

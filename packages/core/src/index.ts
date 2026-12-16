@@ -21,4 +21,5 @@ export * from "./vision/swing";
 export * from "./vision/phases";
 export * from "./vision/visual";
 export * from "./vision/capture";
+export * from "./vision/gnohub";
 export * from "./academy/training";

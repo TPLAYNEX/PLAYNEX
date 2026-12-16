@@ -1,4 +1,4 @@
-import { RETIRED_AREAS, SCORE_BANDS, evaluate, metricStatus, metricTarget, type Scale, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { RETIRED_AREAS, SCORE_BANDS, evaluate, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -6,6 +6,8 @@ import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth";
 import { GlobalToggle } from "@/components/vision/global-toggle";
+import { GnoReport } from "@/components/vision/gno-report";
+import { parseStoredReview, strokeProfile } from "@/lib/vision-visual";
 import { AiStrokeComplement, AiStrokeSummary } from "@/components/vision/ai-stroke-review";
 import { claudeConfig } from "@/lib/ai-claude";
 import { StrokeGuidePanel, type ExplainedCheck, type Movement, type Skeleton } from "@/components/vision/stroke-guide";
@@ -124,12 +126,10 @@ export default async function AnalysisPage({
   // «Lo que más conviene trabajar»: qué dice la metodología de cada punto. Y la escala de cada dato,
   // para enseñar su rango correcto e ideal en «Datos en los que se basa»
   let metricOf = new Map<string, string>();
-  let scaleOf = new Map<string, Scale>();
   if (ev) {
     const { data: meth } = await supabase.from("vision_methodologies").select("config").eq("id", ev.methodology_id).maybeSingle();
-    const cfg = meth?.config as { indicators?: { code: string; metric: string; scale?: Scale }[] } | undefined;
+    const cfg = meth?.config as { indicators?: { code: string; metric: string }[] } | undefined;
     metricOf = new Map((cfg?.indicators ?? []).map((i) => [i.code, i.metric]));
-    scaleOf = new Map((cfg?.indicators ?? []).filter((i) => i.scale).map((i) => [i.metric, i.scale!]));
   }
   // Rango del dato: el de la guía del golpe (si la guía lo comprueba) o el de la metodología
   const fmtRange = (r: { min?: number; max?: number }, unit: string) => {
@@ -139,16 +139,20 @@ export default async function AnalysisPage({
     if (r.max !== undefined) return `≤ ${nf.format(r.max)}${u}`;
     return "";
   };
-  const targetOf = (code: string, value: number, unit: string): { correct: string; ideal: string | null; status: "ideal" | "ok" | "near" | "out" } | null => {
-    const c = checks.find((x) => x.metric === code && (x.min !== undefined || x.max !== undefined));
-    if (c) {
-      const inside = (c.min === undefined || value >= c.min) && (c.max === undefined || value <= c.max);
-      return { correct: fmtRange({ min: c.min, max: c.max }, unit), ideal: null, status: inside ? "ok" : "out" };
-    }
-    const sc = scaleOf.get(code);
-    if (!sc) return null;
-    const tg = metricTarget(sc);
-    return { correct: fmtRange(tg.correct, unit), ideal: fmtRange(tg.ideal, unit), status: metricStatus(value, sc) };
+  // Rango del dato: SOLO si está validado con datos (GNOHUB: nada de rangos arbitrarios como
+  // referencia universal). Hoy no hay ninguno validado; se irán añadiendo con datos de profesionales.
+  const { data: validRanges } = video.stroke
+    ? await supabase
+        .from("vision_reference_ranges")
+        .select("variable, min_value, max_value, population, sample_size")
+        .eq("stroke", video.stroke)
+        .eq("status", "validated")
+    : { data: [] };
+  const targetOf = (code: string, _value: number, unit: string): { correct: string; ideal: string | null } | null => {
+    const r = (validRanges ?? []).find((x) => x.variable === code);
+    if (!r) return null;
+    const range = fmtRange({ min: r.min_value === null ? undefined : Number(r.min_value), max: r.max_value === null ? undefined : Number(r.max_value) }, unit);
+    return { correct: `${range} (${t(`population.${r.population}`)}, n = ${r.sample_size})`, ideal: null };
   };
   // Fiabilidad de la nota (cuántos parámetros se han podido medir) y, si hay varias tomas del mismo
   // golpe, la nota de cada toma por separado (la guardada es la conjunta, con la de lado pesando más)
@@ -188,6 +192,9 @@ export default async function AnalysisPage({
   const aiOn = Boolean(claudeConfig());
   const { data: aiRows } = aiOn ? await supabase.from("ai_analysis_reviews").select("kind, content").eq("analysis_id", id) : { data: null };
   const aiText = (k: string) => ((aiRows ?? []) as { kind: string; content: string }[]).find((r) => r.kind === k)?.content ?? null;
+  // Revisión GNOHUB (fases, segmentos, errores con confianza) y el perfil del golpe
+  const gnoReview = parseStoredReview(aiText("visual")).gno;
+  const gnoProfile = gnoReview && video.stroke ? await strokeProfile(supabase, video.stroke) : null;
   const kindTone = (k: string) => (k === "measured" ? "success" : k === "estimated" ? "warning" : "neutral");
 
   return (
@@ -391,6 +398,8 @@ export default async function AnalysisPage({
           </div>
         </Card>
       ) : null}
+
+      {gnoReview ? <GnoReport review={gnoReview} optimalView={gnoProfile?.optimal_view ?? null} profileTitle={gnoProfile?.title ?? null} /> : null}
 
       {aiOn && ev ? <AiStrokeComplement analysisId={id} initial={aiText("complement")} /> : null}
 

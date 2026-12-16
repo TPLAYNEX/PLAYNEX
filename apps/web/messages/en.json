@@ -1713,9 +1713,16 @@
         "visual": "Technique seen by PuntoLab"
       },
       "areaAi": "Reviewed by PuntoLab watching the video: {score}/10.",
-      "targetCorrect": "Correct: {range}",
+      "targetCorrect": "Validated range: {range}",
       "targetIdeal": "ideal: {range}",
-      "improveBrief": "What you need to improve:"
+      "improveBrief": "What you need to improve:",
+      "population": {
+        "pro": "professionals",
+        "competition": "competition",
+        "intermediate": "intermediate",
+        "beginner": "beginners",
+        "all": "all"
+      }
     },
     "plan": {
       "title": "Your training plan",
@@ -2159,6 +2166,103 @@
       "complementHint": "The essentials in 45 seconds: where you fail, why and how to improve.",
       "summaryLoading": "The AI is summarising your analysis…",
       "retry": "Try again"
+    },
+    "gno": {
+      "errorsTitle": "Priority errors (most to least influence)",
+      "strengthsTitle": "What you do well",
+      "causes": "Possible causes:",
+      "hypothesis": "Hypothesis:",
+      "correction": "Correction:",
+      "exercise": "Exercise:",
+      "confidence": "confidence {pct}",
+      "influence": {
+        "high": "high influence",
+        "medium": "medium influence",
+        "low": "low influence"
+      },
+      "phasesTitle": "Stroke phases",
+      "phases": {
+        "preparation": "Preparation",
+        "load": "Load",
+        "backswing": "Backswing",
+        "acceleration": "Acceleration",
+        "impact": "Impact (estimated)",
+        "finish": "Finish"
+      },
+      "coordination": "Coordination:",
+      "segmentsTitle": "Body segments and racket",
+      "segments": {
+        "feet": "Feet",
+        "ankles": "Ankles",
+        "knees": "Knees",
+        "hips_pelvis": "Hips and pelvis",
+        "trunk": "Trunk",
+        "shoulder": "Shoulder",
+        "elbow": "Elbow",
+        "forearm_wrist": "Forearm and wrist",
+        "racket": "Racket"
+      },
+      "status": {
+        "ok": "Good",
+        "improve": "Improvable",
+        "error": "Error",
+        "not_evaluable": "Not evaluable"
+      },
+      "notEvaluable": "Not evaluable from this recording:",
+      "captureTitle": "Recording and perspective",
+      "variant": "Variant: {name}",
+      "laterality": {
+        "right": "Plays right-handed",
+        "left": "Plays left-handed"
+      },
+      "view": "Recording angle: {view}",
+      "optimal": "optimal perspective: {view}",
+      "notOptimal": "not optimal: some parts cannot be evaluated",
+      "views": {
+        "side": "side (90°)",
+        "front": "front (0°)",
+        "back": "behind (180°)",
+        "oblique_front": "front oblique (45°)",
+        "oblique_back": "rear oblique (135°)",
+        "other": "other angle"
+      },
+      "quality": {
+        "good": "Recording quality: good",
+        "limited": "Recording quality: limited",
+        "invalid": "Recording quality: invalid"
+      },
+      "impactEstimated": "The impact is estimated (it may fall between two frames), not confirmed.",
+      "noBall": "The ball's trajectory is not visible: the tactical objective is not assessed and the score uses the rest.",
+      "disclaimer": "Analysis according to GNOHUB (biomechanics manual and recording guide). Scores are assessments with their confidence, not measurements; the only numbers are those computed from the skeleton."
+    },
+    "references": {
+      "title": "GNOHUB knowledge base",
+      "back": "Vision",
+      "intro": "Primary references for technical and biomechanical analysis (biomechanics manual and recording guide), profiles for each stroke, biomechanical ranges validated with data and reference videos of professionals. The content is private: it is not in the website's code.",
+      "status": "Status",
+      "countReferences": "{n, plural, =0 {No references} one {1 reference} other {# references}}",
+      "countProfiles": "{n, plural, =0 {No stroke profiles} one {1 stroke profile} other {# stroke profiles}}",
+      "countRanges": "{n, plural, =0 {No validated ranges (no arbitrary ranges are used)} one {1 validated range} other {# validated ranges}}",
+      "countClips": "{n, plural, =0 {No professional reference videos} one {1 reference video} other {# reference videos}}",
+      "countPdfs": "{n, plural, =0 {No original PDFs stored} one {1 original PDF stored} other {# original PDFs stored}}",
+      "kinds": {
+        "manual": "Manual",
+        "capture_guide": "Recording guide",
+        "research": "Research",
+        "measurement": "Measurement",
+        "coach_correction": "Coach correction",
+        "pro_reference": "Professional reference"
+      },
+      "primary": "primary reference",
+      "secondary": "complementary",
+      "importTitle": "Import or update",
+      "importHint": "Upload the import file (JSON) and, optionally, the original PDFs. It can be repeated: it updates what exists and adds what is new.",
+      "file": "Import file (JSON)",
+      "fileHint": "gnohub-importacion.json",
+      "pdfs": "Original PDFs (optional)",
+      "pdfsHint": "They are stored in a private team storage.",
+      "import": "Import",
+      "open": "Open the knowledge base"
     }
   },
   "Competitions": {

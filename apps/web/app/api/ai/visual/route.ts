@@ -2,7 +2,7 @@ import type { Metric } from "@playnex/core";
 import { claudeConfig } from "@/lib/ai-claude";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, strokeGuides } from "@/lib/vision";
-import { VISION_MODEL, visualReview } from "@/lib/vision-visual";
+import { strokeProfile, VISION_MODEL, visualReview } from "@/lib/vision-visual";
 
 /**
  * PuntoLab revisa el vídeo de un análisis recién guardado (vista general + cámara lenta) y guarda la
@@ -20,14 +20,15 @@ export async function POST(req: Request) {
 
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, keyframes_path, vision_videos(stroke)")
+    .select("id, keyframes_path, vision_videos(stroke, camera_view)")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
   if (!analysis?.keyframes_path) return new Response("not found", { status: 404 });
   const { data: done } = await supabase.from("ai_analysis_reviews").select("analysis_id").eq("analysis_id", id).eq("kind", "visual").maybeSingle();
 
-  const stroke = (analysis.vision_videos as unknown as { stroke: string | null } | null)?.stroke ?? "";
+  const vid = analysis.vision_videos as unknown as { stroke: string | null; camera_view: string | null } | null;
+  const stroke = vid?.stroke ?? "";
   const metrics = (Array.isArray(body?.metrics) ? body!.metrics : [])
     .filter((m) => m && typeof m.code === "string" && /^[a-z0-9_]{2,60}$/.test(m.code) && Number.isFinite(Number(m.value)) && m.kind !== "not_evaluable" && !m.code.startsWith("ai_"))
     .slice(0, 80)
@@ -56,6 +57,8 @@ export async function POST(req: Request) {
             guide,
             coachText: coach?.text ?? null,
             metrics,
+            profile: await strokeProfile(supabase, stroke),
+            view: vid?.camera_view ?? null,
           });
           if (review) {
             const { error } = await supabase

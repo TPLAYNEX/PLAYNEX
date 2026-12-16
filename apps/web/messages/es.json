@@ -1713,9 +1713,16 @@
         "visual": "Técnica vista por PuntoLab"
       },
       "areaAi": "Revisado por PuntoLab viendo el vídeo: {score}/10.",
-      "targetCorrect": "Correcto: {range}",
+      "targetCorrect": "Rango validado: {range}",
       "targetIdeal": "ideal: {range}",
-      "improveBrief": "Lo que tienes que mejorar:"
+      "improveBrief": "Lo que tienes que mejorar:",
+      "population": {
+        "pro": "profesionales",
+        "competition": "competición",
+        "intermediate": "intermedios",
+        "beginner": "iniciación",
+        "all": "todos"
+      }
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -2159,6 +2166,103 @@
       "complementHint": "Lo esencial en 45 segundos: dónde fallas, por qué y cómo mejorarlo.",
       "summaryLoading": "La IA está resumiendo tu análisis…",
       "retry": "Reintentar"
+    },
+    "gno": {
+      "errorsTitle": "Errores prioritarios (de más a menos influencia)",
+      "strengthsTitle": "Lo que haces bien",
+      "causes": "Posibles causas:",
+      "hypothesis": "Hipótesis:",
+      "correction": "Corrección:",
+      "exercise": "Ejercicio:",
+      "confidence": "confianza {pct}",
+      "influence": {
+        "high": "influencia alta",
+        "medium": "influencia media",
+        "low": "influencia baja"
+      },
+      "phasesTitle": "Fases del golpe",
+      "phases": {
+        "preparation": "Preparación",
+        "load": "Carga",
+        "backswing": "Armado",
+        "acceleration": "Aceleración",
+        "impact": "Impacto (estimado)",
+        "finish": "Terminación"
+      },
+      "coordination": "Coordinación:",
+      "segmentsTitle": "Segmentos del cuerpo y pala",
+      "segments": {
+        "feet": "Pies",
+        "ankles": "Tobillos",
+        "knees": "Rodillas",
+        "hips_pelvis": "Cadera y pelvis",
+        "trunk": "Tronco",
+        "shoulder": "Hombro",
+        "elbow": "Codo",
+        "forearm_wrist": "Antebrazo y muñeca",
+        "racket": "Pala"
+      },
+      "status": {
+        "ok": "Bien",
+        "improve": "Mejorable",
+        "error": "Error",
+        "not_evaluable": "No evaluable"
+      },
+      "notEvaluable": "No evaluable desde esta grabación:",
+      "captureTitle": "Grabación y perspectiva",
+      "variant": "Variante: {name}",
+      "laterality": {
+        "right": "Juega con la mano derecha (diestro)",
+        "left": "Juega con la mano izquierda (zurdo)"
+      },
+      "view": "Ángulo de la grabación: {view}",
+      "optimal": "perspectiva óptima: {view}",
+      "notOptimal": "no es la óptima: algunas partes no se pueden evaluar",
+      "views": {
+        "side": "de lado (90°)",
+        "front": "de frente (0°)",
+        "back": "desde atrás (180°)",
+        "oblique_front": "frontal oblicua (45°)",
+        "oblique_back": "posterior oblicua (135°)",
+        "other": "otro ángulo"
+      },
+      "quality": {
+        "good": "Calidad de grabación: buena",
+        "limited": "Calidad de grabación: limitada",
+        "invalid": "Calidad de grabación: no válida"
+      },
+      "impactEstimated": "El impacto es estimado (puede quedar entre dos fotogramas), no confirmado.",
+      "noBall": "No se ve la trayectoria de la pelota: el objetivo táctico no se valora y la nota se calcula con el resto.",
+      "disclaimer": "Análisis según GNOHUB (manual biomecánico y guía de grabación). Las notas son valoraciones con su confianza, no mediciones; los únicos números son los calculados del esqueleto."
+    },
+    "references": {
+      "title": "Base de conocimiento GNOHUB",
+      "back": "Vision",
+      "intro": "Referencias principales para el análisis técnico y biomecánico (manual biomecánico y guía de grabación), perfiles de cada golpe, rangos biomecánicos validados con datos y vídeos de referencia de profesionales. El contenido es privado: no está en el código de la web.",
+      "status": "Estado",
+      "countReferences": "{n, plural, =0 {Ninguna referencia} one {1 referencia} other {# referencias}}",
+      "countProfiles": "{n, plural, =0 {Ningún perfil de golpe} one {1 perfil de golpe} other {# perfiles de golpe}}",
+      "countRanges": "{n, plural, =0 {Ningún rango validado (no se usan rangos arbitrarios)} one {1 rango validado} other {# rangos validados}}",
+      "countClips": "{n, plural, =0 {Ningún vídeo de referencia de profesionales} one {1 vídeo de referencia} other {# vídeos de referencia}}",
+      "countPdfs": "{n, plural, =0 {Ningún PDF original guardado} one {1 PDF original guardado} other {# PDF originales guardados}}",
+      "kinds": {
+        "manual": "Manual",
+        "capture_guide": "Guía de grabación",
+        "research": "Investigación",
+        "measurement": "Medición",
+        "coach_correction": "Corrección de entrenador",
+        "pro_reference": "Referencia de profesional"
+      },
+      "primary": "referencia principal",
+      "secondary": "complementaria",
+      "importTitle": "Importar o actualizar",
+      "importHint": "Sube el archivo de importación (JSON) y, si quieres, los PDF originales. Se puede repetir: actualiza lo que existe y añade lo nuevo.",
+      "file": "Archivo de importación (JSON)",
+      "fileHint": "gnohub-importacion.json",
+      "pdfs": "PDF originales (opcional)",
+      "pdfsHint": "Se guardan en un almacén privado del equipo.",
+      "import": "Importar",
+      "open": "Abrir la base de conocimiento"
     }
   },
   "Competitions": {

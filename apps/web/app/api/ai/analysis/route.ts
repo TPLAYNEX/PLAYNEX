@@ -1,8 +1,8 @@
-import { checkPositions, parseVisualReview, positionScore, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
+import { checkPositions, positionScore, sortGnoErrors, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
 import { claudeConfig, claudeStream, NAMING, type ClaudeContent } from "@/lib/ai-claude";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } from "@/lib/vision";
-import { videoSheets, VISION_MODEL } from "@/lib/vision-visual";
+import { parseStoredReview, videoSheets, VISION_MODEL } from "@/lib/vision-visual";
 
 /**
  * La IA (Claude) y un análisis de Vision. Recibe el vídeo del golpe (vista general + cámara lenta) y los datos REALES medidos
@@ -70,8 +70,9 @@ export async function POST(request: Request) {
     lines.push(`Nota global: ${ev.overall ?? "no evaluable"}/10 · fiabilidad ${rel.pct}% (${rel.evaluated} de ${rel.total} parámetros medidos)`);
     const areas = ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code) && a.score !== null);
     if (areas.length) lines.push(`Notas por área: ${areas.map((a) => `${a.name} ${a.score}/10`).join("; ")}`);
-    const inds = (ev.indicators ?? []).filter((i) => i.score !== null);
-    if (inds.length) lines.push(`Indicadores: ${inds.map((i) => `${i.name} ${i.score}/10 (${i.kind === "measured" ? "medido" : "estimado"})`).join("; ")}`);
+    // Mediciones calculadas del esqueleto (sin notas por rangos: no hay rangos validados todavía)
+    const inds = (ev.indicators ?? []).filter((i) => i.value !== null && i.kind !== "not_evaluable");
+    if (inds.length) lines.push(`Mediciones calculadas del esqueleto (los únicos números válidos): ${inds.map((i) => `${i.name} ${i.value} ${i.unit} (${i.kind === "measured" ? "medido" : "estimado"})`).join("; ")}`);
     if (ev.strengths.length) lines.push(`Puntos fuertes: ${ev.strengths.map((s) => s.label).join("; ")}`);
     if (ev.issues.length) lines.push(`A mejorar (por prioridad): ${ev.issues.map((s) => s.label).join("; ")}`);
   }
@@ -85,9 +86,18 @@ export async function POST(request: Request) {
   const notEval = checks.filter((c) => c.status === "not_evaluable").length;
   if (notEval) lines.push(`${notEval} posiciones no se pudieron medir en este vídeo (no las valores).`);
 
+  // Análisis GNOHUB (manual biomecánico + guía de grabación): errores observados, causas, hipótesis y confianza
   // Lo que la IA vio al revisar el vídeo a cámara lenta (empuñadura, tronco, hombros, pala, cadena cinética, terminación)
   const visualText = savedOf("visual");
-  const visual = visualText ? parseVisualReview(visualText) : null;
+  const { visual, gno } = parseStoredReview(visualText);
+  if (gno) {
+    const errs = sortGnoErrors(gno.errors)
+      .map((e, i) => `${i + 1}. [${e.phase ?? "—"} · influencia ${e.influence} · confianza ${Math.round(e.confidence * 100)} %] OBSERVADO: ${e.observed}${e.causes.length ? ` | POSIBLES CAUSAS: ${e.causes.join("; ")}` : ""}${e.hypothesis ? ` | HIPÓTESIS: ${e.hypothesis}` : ""}${e.correction ? ` | CORRECCIÓN: ${e.correction}` : ""}${e.exercise ? ` | EJERCICIO: ${e.exercise}` : ""}`)
+      .join("\n");
+    lines.push(
+      `Análisis GNOHUB (referencia principal):\nLateralidad vista: ${gno.laterality === "left" ? "zurdo" : gno.laterality === "right" ? "diestro" : "—"} · captura ${gno.capture.quality}${gno.capture.optimal === false ? " (perspectiva no óptima)" : ""} · pelota visible: ${gno.ballVisible ? "sí" : "NO (no se valora el objetivo táctico)"}\nErrores por prioridad:\n${errs || "—"}\nPuntos fuertes: ${gno.strengths.map((x) => x.note).join("; ") || "—"}\nNo evaluable: ${gno.notEvaluable.join("; ") || "—"}`,
+    );
+  }
   if (visual) {
     const items = VISUAL_ITEMS.map((c) => (visual.items[c] ? `- ${c}: ${visual.items[c]!.score ?? "no visible"}/10 · ${visual.items[c]!.note}` : null)).filter(Boolean);
     lines.push(
@@ -166,6 +176,7 @@ export async function POST(request: Request) {
     task,
     STRENGTHS_AND_ISSUES,
     "Sé exigente: un 9–10 es de profesional, casi perfecto; no infles la valoración.",
+    "Sigue el análisis GNOHUB: distingue el ERROR OBSERVADO de sus POSIBLES CAUSAS y de las HIPÓTESIS, y di la confianza cuando sea baja. No inventes ángulos, velocidades, fuerzas ni medidas (solo valen los números calculados que se te dan) ni uses rangos biomecánicos como referencia universal. No digas que se cumple el objetivo táctico si no se ha visto la pelota. No valores lo que es no evaluable.",
     "Mano de la pala: la que se ve en el vídeo (puede ser diestro o zurdo); no supongas la del perfil.",
     "Al situar algo en el golpe, nombra el momento (en la espera, al acercarte a la bola, en el armado, en el impacto, en la terminación…), no rangos de tiempo.",
     "Claro y conciso: dónde falla, por qué y cómo mejorarlo. Sin introducciones ni relleno.",

@@ -1,6 +1,6 @@
 "use server";
 
-import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, parseVisualReview, todayIn, visualCap, visualMetrics, type Focus, type VisualReview } from "@playnex/core";
+import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, gnoEvaluation, todayIn, visualCap, visualMetrics, type Focus, type GnoReview, type VisualReview } from "@playnex/core";
 import {
   exerciseSchema,
   fieldsWithErrors,
@@ -19,6 +19,7 @@ import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
 import { activeMethodology, coachMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL } from "@/lib/vision";
 import { claudeConfig } from "@/lib/ai-claude";
+import { parseStoredReview } from "@/lib/vision-visual";
 import { aiAnswer, aiEnabled } from "@/lib/vision-ai";
 import type { AiSource } from "@/lib/ai-types";
 
@@ -182,7 +183,7 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
   if (p.video.primary && p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg` && claudeConfig()) {
     return { id: analysis.id, review: true };
   }
-  return completeAnalysis(supabase, user.id, p, analysis.id, stroke, methodology, null);
+  return completeAnalysis(supabase, user.id, p, analysis.id, stroke, methodology, null, null);
 }
 
 /**
@@ -203,8 +204,8 @@ export async function finishAnalysis(payload: AnalysisPayload, analysisId: strin
   const methodology = await activeMethodology(supabase);
   if (!methodology) return { error: "vision.no_methodology" };
   const { data: row } = await supabase.from("ai_analysis_reviews").select("content").eq("analysis_id", analysisId).eq("kind", "visual").maybeSingle();
-  const visual = row?.content ? parseVisualReview(row.content) : null;
-  return completeAnalysis(supabase, user.id, p, analysisId, stroke, methodology, visual);
+  const { visual, gno } = parseStoredReview(row?.content);
+  return completeAnalysis(supabase, user.id, p, analysisId, stroke, methodology, visual, gno);
 }
 
 async function completeAnalysis(
@@ -215,6 +216,7 @@ async function completeAnalysis(
   stroke: string,
   methodology: NonNullable<Awaited<ReturnType<typeof activeMethodology>>>,
   visual: VisualReview | null,
+  gno: GnoReview | null,
 ): Promise<{ id?: string; error?: string }> {
   const user = { id: userId };
   const analysis = { id: analysisId };
@@ -260,18 +262,33 @@ async function completeAnalysis(
     else if (visual.matchesStroke === false)
       ev.issues.unshift({ indicator: "ai_match", label: `El vídeo no parece ${stroke.replace(/_/g, " ")}${visual.looksLike ? ` (parece ${visual.looksLike})` : ""}: revisa el golpe indicado`, score: 0, priority: 10 });
   }
+  // La nota que se guarda es la de GNOHUB (manual biomecánico + guía de grabación): fases, criterios
+  // con su confianza y errores por influencia; sin rangos arbitrarios. Si PuntoLab no ha podido revisar
+  // el vídeo, no se pone nota (no se inventa). La evaluación por datos (ev) solo se usa para el plan.
+  const g = gno ? gnoEvaluation(gno) : null;
+  const warnings = ev.issues.filter((i) => i.indicator === "ai_visible" || i.indicator === "ai_match");
+  const stored =
+    g && g.overall !== null
+      ? { overall: g.overall, confidence: g.confidence, areas: g.areas, strengths: g.strengths, issues: [...warnings, ...g.issues] }
+      : {
+          overall: null,
+          confidence: 0,
+          areas: [],
+          strengths: [],
+          issues: [...warnings, { indicator: "gno_unreviewed", label: "PuntoLab no ha podido revisar el vídeo: no hay nota. Vuelve a analizar el golpe.", score: 0, priority: 10 }],
+        };
   const { data: evaluation } = await supabase
     .from("vision_evaluations")
     .insert({
       analysis_id: analysis.id,
       user_id: user.id,
       methodology_id: methodology.id,
-      overall: ev.overall,
-      confidence: ev.confidence,
-      areas: ev.areas,
+      overall: stored.overall,
+      confidence: stored.confidence,
+      areas: stored.areas,
       indicators: ev.indicators,
-      strengths: ev.strengths,
-      issues: ev.issues,
+      strengths: stored.strengths,
+      issues: stored.issues,
     })
     .select("id")
     .single();

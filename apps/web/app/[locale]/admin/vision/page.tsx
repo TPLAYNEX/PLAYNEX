@@ -16,6 +16,7 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
   const { locale } = await params;
   const { supabase } = await requireAdmin(locale, "/admin/vision");
   const t = await getTranslations("Vision.admin");
+  const tref = await getTranslations("Vision.references");
   const loc = await getLocale();
   const df = new Intl.DateTimeFormat(loc, { dateStyle: "medium" });
 
@@ -44,6 +45,13 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
 
   return (
     <div className="space-y-6">
+      <Card data-testid="vision-references-link">
+        <h2 className="text-lg font-bold">{tref("title")}</h2>
+        <p className="mt-1 text-sm text-muted">{tref("intro")}</p>
+        <Link href="/admin/vision/references" className={`${buttonClass.secondary} mt-3`}>
+          {tref("open")}
+        </Link>
+      </Card>
       <Card data-testid="vision-methodologies">
         <h2 className="text-lg font-bold">{t("methodologyTitle")}</h2>
         <p className="mt-1 text-sm text-muted">{t("methodologyHelp")}</p>
