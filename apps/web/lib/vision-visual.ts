@@ -1,6 +1,6 @@
 import "server-only";
 
-import { parseVisualReview, type StrokeGuide, type VisualReview } from "@playnex/core";
+import { parseVisualReview, type Metric, type StrokeGuide, type VisualReview } from "@playnex/core";
 import { claudeConfig, claudeOnce, NAMING } from "./ai-claude";
 import type { createClient } from "./supabase/server";
 
@@ -34,12 +34,24 @@ export async function videoSheets(supabase: DB, keyframesPath: string | null): P
  */
 export async function visualReview(
   supabase: DB,
-  opts: { keyframesPath: string; strokeName: string; guide: Pick<StrokeGuide, "objective" | "steps"> | null; coachText: string | null },
+  opts: {
+    keyframesPath: string;
+    strokeName: string;
+    guide: Pick<StrokeGuide, "objective" | "steps"> | null;
+    coachText: string | null;
+    /** Datos del esqueleto que PuntoLab tiene que revisar uno a uno viendo el vídeo. */
+    metrics?: Metric[];
+  },
 ): Promise<VisualReview | null> {
   if (!claudeConfig()) return null;
   const images = await videoSheets(supabase, opts.keyframesPath);
   if (!images.length) return null;
   const hasSlow = images.length > 1;
+  // Nombre y explicación de cada dato, en español, para que la IA sepa qué comprobar
+  const names = ((await import("../messages/es.json")).default as { Vision: { metrics: Record<string, { name: string; explain: string }> } }).Vision.metrics;
+  const toCheck = (opts.metrics ?? [])
+    .map((m) => `- ${m.code} · ${names[m.code]?.name ?? m.code}: ${m.value} ${m.unit} (${m.kind === "measured" ? "medido" : "estimado"})${names[m.code]?.explain ? ` — ${names[m.code]!.explain.slice(0, 160)}` : ""}`)
+    .join("\n");
   const steps = opts.guide?.steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? `: ${s.detail}` : ""}`).join("\n") ?? "";
 
   const system = [
@@ -64,14 +76,15 @@ export async function visualReview(
     "overall: nota visual global del golpe, igual de exigente.",
     "En cada note di lo que ves nombrando el MOMENTO del golpe, no con tiempos: «en la espera», «al acercarte a la bola», «en el armado», «justo antes del impacto», «en el impacto», «en la terminación», «en la recuperación» (p. ej. «en el armado la pala se va detrás de la cabeza»). Un tiempo solo como detalle si ayuda. summary: 2-3 frases con lo más importante.",
     'Incluye también en el JSON "hand": "right" o "left" (la mano de la pala que ves).',
+    "REVISA TAMBIÉN CADA DATO DEL ESQUELETO que se te da (checks): compáralo con lo que ves en el vídeo. verdict «ok» si el vídeo lo confirma, «wrong» si el vídeo muestra otra cosa (p. ej. dice rodillas muy flexionadas y se ven casi rectas), «unclear» si no se ve bien. note: muy corta (máx. 12 palabras), nombrando el momento del golpe. Sé estricto: no confirmes lo que no se ve.",
     NAMING,
-    'Responde SOLO con un JSON así: {"stroke_visible": true, "matches_stroke": true, "looks_like": "", "hand": "right", "items": {"ai_grip": {"score": 0, "note": "frase corta"}, "ai_trunk": {...}, "ai_shoulders": {...}, "ai_racket_prep": {...}, "ai_kinetic_chain": {...}, "ai_finish": {...}}, "areas": {"tecnica": {"score": 0, "note": "frase corta"}, "mecanica": {...}, "antes": {...}, "despues": {...}}, "overall": 0, "summary": "2-3 frases"}',
+    'Responde SOLO con un JSON así: {"stroke_visible": true, "matches_stroke": true, "looks_like": "", "hand": "right", "items": {"ai_grip": {"score": 0, "note": "frase corta"}, "ai_trunk": {...}, "ai_shoulders": {...}, "ai_racket_prep": {...}, "ai_kinetic_chain": {...}, "ai_finish": {...}}, "areas": {"tecnica": {"score": 0, "note": "frase corta"}, "mecanica": {...}, "antes": {...}, "despues": {...}}, "checks": {"codigo_del_dato": {"verdict": "ok", "note": "frase muy corta"}}, "overall": 0, "summary": "2-3 frases"}',
   ].join("\n");
 
   const text = await claudeOnce({
     system,
     model: VISION_MODEL,
-    maxTokens: 2500,
+    maxTokens: 6000,
     content: [
       ...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
       {
@@ -81,6 +94,7 @@ export async function visualReview(
           (opts.guide?.objective ? `Objetivo del golpe: ${opts.guide.objective}\n` : "") +
           (steps ? `Pasos del golpe (${opts.coachText ? "metodología del entrenador" : "nuestra metodología"}):\n${steps}\n` : "") +
           (opts.coachText ? `Metodología del entrenador:\n${opts.coachText.slice(0, 3000)}\n` : "") +
+          (toCheck ? `Datos del esqueleto a revisar (uno a uno en checks):\n${toCheck}\n` : "") +
           (hasSlow
             ? "Revisa el golpe completo (vista general + cámara lenta) y responde con el JSON."
             : "Solo tienes la vista general del vídeo. Revisa el golpe y responde con el JSON."),

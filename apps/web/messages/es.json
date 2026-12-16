@@ -1623,28 +1623,28 @@
         "explain": "Después del golpe: segundos hasta tener la pala otra vez delante del cuerpo, preparada."
       },
       "ai_grip": {
-        "name": "Empuñadura (IA)",
-        "explain": "Revisión visual de la IA en las fotos del golpe: tipo de empuñadura (continental o un poco este de derecha en voleas y golpes por alto)."
+        "name": "Empuñadura",
+        "explain": "Revisado por PuntoLab viendo el vídeo del golpe a cámara lenta: tipo de empuñadura (continental o un poco este de derecha en voleas y golpes por alto)."
       },
       "ai_trunk": {
-        "name": "Peso y tronco (IA)",
-        "explain": "Revisión visual de la IA: si el peso del cuerpo y la inclinación del tronco van hacia delante, hacia la bola."
+        "name": "Peso y tronco",
+        "explain": "Revisado por PuntoLab viendo el vídeo: si el peso del cuerpo y la inclinación del tronco van hacia delante, hacia la bola."
       },
       "ai_shoulders": {
-        "name": "Giro de hombros (IA)",
-        "explain": "Revisión visual de la IA: giro de hombros al preparar y su apertura al golpear."
+        "name": "Giro de hombros",
+        "explain": "Revisado por PuntoLab viendo el vídeo: giro de hombros al preparar y su apertura al golpear."
       },
       "ai_racket_prep": {
-        "name": "Preparación de la pala (IA)",
-        "explain": "Revisión visual de la IA: si la pala se prepara a tiempo y con el recorrido adecuado (en la volea, corta y por delante)."
+        "name": "Preparación de la pala",
+        "explain": "Revisado por PuntoLab viendo el vídeo: si la pala se prepara a tiempo y con el recorrido adecuado (en la volea, corta y por delante)."
       },
       "ai_kinetic_chain": {
-        "name": "Cadena cinética (IA)",
-        "explain": "Revisión visual de la IA: si el golpe encadena piernas, cadera, tronco, hombro y brazo, golpeando por delante."
+        "name": "Cadena cinética",
+        "explain": "Revisado por PuntoLab viendo el vídeo: si el golpe encadena piernas, cadera, tronco, hombro y brazo, golpeando por delante."
       },
       "ai_finish": {
-        "name": "Terminación (IA)",
-        "explain": "Revisión visual de la IA: terminación y vuelta a la posición (en la volea, otra vez en posición de volea)."
+        "name": "Terminación",
+        "explain": "Revisado por PuntoLab viendo el vídeo: terminación y vuelta a la posición (en la volea, otra vez en posición de volea)."
       }
     },
     "report": {
@@ -1686,7 +1686,7 @@
         "general": "Todo el vídeo",
         "visual": "Técnica vista por la IA"
       },
-      "areaAi": "Revisado por la IA viendo el vídeo: {score}/10."
+      "areaAi": "Revisado por PuntoLab viendo el vídeo: {score}/10."
     },
     "plan": {
       "title": "Tu plan de entrenamiento",

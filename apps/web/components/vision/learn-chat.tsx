@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { askVision, type LearnAnswer } from "@/app/actions/vision";
-import type { AiSource } from "@/lib/ai-types";
 import { Link } from "@/i18n/navigation";
 
 /**
@@ -166,7 +165,6 @@ export function LearnChat({
                       {a.streaming ? <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-petrol align-middle" aria-hidden="true" /> : null}
                     </p>
                   ) : null}
-                  {a.sources?.length ? <SourceList sources={a.sources} /> : null}
                   {a.hits[0] && !a.ai ? (
                     <div>
                       <h3 className="font-bold text-petrol">{a.hits[0].title}</h3>
@@ -188,10 +186,11 @@ export function LearnChat({
                       </ul>
                     </div>
                   ) : null}
-                  {a.hits.length > (a.ai ? 0 : 1) ? (
+                  {/* Con respuesta de la IA no se enseñan las fuentes; sin IA, el resto de artículos relacionados */}
+                  {!a.ai && a.hits.length > 1 ? (
                     <div>
-                      <p className="font-semibold">{a.ai ? t("methodologyRef") : t("alsoRelated")}</p>
-                      {a.hits.slice(a.ai ? 0 : 1).map((h) => (
+                      <p className="font-semibold">{t("alsoRelated")}</p>
+                      {a.hits.slice(1).map((h) => (
                         <details key={h.id} className="mt-2 rounded-xl bg-surface p-3">
                           <summary className="cursor-pointer font-semibold">{h.title}</summary>
                           <p className="mt-1 whitespace-pre-line">{h.body}</p>
@@ -278,33 +277,3 @@ export function RichText({ text }: { text: string }) {
   );
 }
 
-/** De dónde sale la respuesta: memoria de PuntoLab, conocimientos propios, internet o memoria del usuario. */
-function SourceList({ sources }: { sources: AiSource[] }) {
-  const t = useTranslations("Vision.learn.sources");
-  const groups = (["playnex", "own", "approved_external", "web", "user_memory"] as const)
-    .map((k) => ({ k, items: sources.filter((s) => s.kind === k) }))
-    .filter((g) => g.items.length);
-  return (
-    <div className="space-y-1.5 rounded-xl bg-surface p-3 text-xs" data-testid="ai-sources">
-      {groups.map((g) => (
-        <div key={g.k}>
-          <p className="font-bold text-petrol">{t(g.k)}</p>
-          <ul className="mt-0.5 space-y-0.5">
-            {g.items.map((s) => (
-              <li key={s.ref}>
-                {s.kind === "web" ? null : <><span className="text-muted">[{s.ref}]</span>{" "}</>}
-                {s.url ? (
-                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-petrol">
-                    {s.title}
-                  </a>
-                ) : (
-                  s.title
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}

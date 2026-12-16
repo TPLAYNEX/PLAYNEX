@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AreaResult } from "./methodology";
-import { applyVisualAreas, parseVisualReview, visualCap, visualMetrics } from "./visual";
+import { applyMetricChecks, applyVisualAreas, parseVisualReview, visualCap, visualMetrics } from "./visual";
 
 const answer = `Aquí va:
 {"stroke_visible": true, "matches_stroke": true, "looks_like": "",
@@ -54,3 +54,19 @@ describe("apartados revisados por la IA", () => {
   });
 });
 
+
+describe("PuntoLab revisa cada dato", () => {
+  it("descarta lo que no coincide con el vídeo y confirma lo que sí", () => {
+    const r = parseVisualReview('{"items": {}, "checks": {"knee_flexion_p90": {"verdict": "wrong", "note": "rodillas casi rectas"}, "pre_step": {"verdict": "ok", "note": "da el paso"}, "x": {"verdict": "raro"}}}')!;
+    const ms = [
+      { code: "knee_flexion_p90", value: 40, unit: "°", kind: "measured" as const, confidence: 0.9, frames: 10 },
+      { code: "pre_step", value: 1, unit: "", kind: "estimated" as const, confidence: 0.4, frames: 10 },
+      { code: "trunk", value: 5, unit: "°", kind: "measured" as const, confidence: 0.9, frames: 10 },
+    ];
+    const out = applyMetricChecks(ms, r);
+    expect(out[0]!.kind).toBe("not_evaluable");
+    expect(out[0]!.value).toBeNull();
+    expect(out[1]!.confidence).toBe(0.8);
+    expect(out[2]).toEqual(ms[2]);
+  });
+});

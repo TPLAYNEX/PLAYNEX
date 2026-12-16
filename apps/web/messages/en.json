@@ -1623,28 +1623,28 @@
         "explain": "After the stroke: seconds until the racket is back in front of your body, ready."
       },
       "ai_grip": {
-        "name": "Grip (AI)",
-        "explain": "AI visual review of the stroke photos: grip type (continental or slightly eastern forehand on volleys and overheads)."
+        "name": "Grip",
+        "explain": "Reviewed by PuntoLab watching the stroke video in slow motion: grip type (continental or slightly eastern forehand on volleys and overheads)."
       },
       "ai_trunk": {
-        "name": "Weight and trunk (AI)",
-        "explain": "AI visual review: whether body weight and trunk lean go forward, towards the ball."
+        "name": "Weight and trunk",
+        "explain": "Reviewed by PuntoLab watching the video: whether body weight and trunk lean go forward, towards the ball."
       },
       "ai_shoulders": {
-        "name": "Shoulder turn (AI)",
-        "explain": "AI visual review: shoulder turn when preparing and opening when hitting."
+        "name": "Shoulder turn",
+        "explain": "Reviewed by PuntoLab watching the video: shoulder turn when preparing and opening when hitting."
       },
       "ai_racket_prep": {
-        "name": "Racket preparation (AI)",
-        "explain": "AI visual review: whether the racket is prepared on time with the right backswing (on the volley, short and in front)."
+        "name": "Racket preparation",
+        "explain": "Reviewed by PuntoLab watching the video: whether the racket is prepared on time with the right backswing (on the volley, short and in front)."
       },
       "ai_kinetic_chain": {
-        "name": "Kinetic chain (AI)",
-        "explain": "AI visual review: whether the stroke chains legs, hips, trunk, shoulder and arm, hitting in front."
+        "name": "Kinetic chain",
+        "explain": "Reviewed by PuntoLab watching the video: whether the stroke chains legs, hips, trunk, shoulder and arm, hitting in front."
       },
       "ai_finish": {
-        "name": "Finish (AI)",
-        "explain": "AI visual review: finish and return to position (on the volley, back to the volley position)."
+        "name": "Finish",
+        "explain": "Reviewed by PuntoLab watching the video: finish and return to position (on the volley, back to the volley position)."
       }
     },
     "report": {
@@ -1686,7 +1686,7 @@
         "general": "Whole video",
         "visual": "Technique seen by the AI"
       },
-      "areaAi": "Reviewed by the AI watching the video: {score}/10."
+      "areaAi": "Reviewed by PuntoLab watching the video: {score}/10."
     },
     "plan": {
       "title": "Your training plan",

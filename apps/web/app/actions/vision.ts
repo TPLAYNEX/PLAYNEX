@@ -1,6 +1,6 @@
 "use server";
 
-import { addDays, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, todayIn, visualCap, visualMetrics, type Focus, type VisualReview } from "@playnex/core";
+import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, todayIn, visualCap, visualMetrics, type Focus, type VisualReview } from "@playnex/core";
 import {
   exerciseSchema,
   fieldsWithErrors,
@@ -176,7 +176,28 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     .single();
   if (aErr || !analysis) return { error: "generic" };
 
-  const metrics = p.metrics.map((m) => ({
+  // PuntoLab revisa el vídeo (vista general + cámara lenta): empuñadura, tronco, hombros, pala,
+  // cadena cinética y terminación; los apartados de la evaluación; y CADA dato del esqueleto
+  // (lo que no coincide con el vídeo no cuenta). La nota global no puede superar lo que se ve.
+  let visual: VisualReview | null = null;
+  let vm: ReturnType<typeof visualMetrics> = [];
+  if (p.video.primary && p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg`) {
+    try {
+      const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
+      const coach = await coachMethodology(supabase, user.id).catch(() => null);
+      const toCheck = (Array.isArray(p.evaluationMetrics) && p.evaluationMetrics.length ? p.evaluationMetrics : p.metrics).filter((m) => m.kind !== "not_evaluable" && m.value !== null && !m.code.startsWith("ai_"));
+      visual = await visualReview(supabase, { keyframesPath: p.keyframesPath, strokeName: guide?.name ?? stroke, guide, coachText: coach?.text ?? null, metrics: toCheck.slice(0, 80) });
+    } catch {
+      visual = null;
+    }
+    if (visual) {
+      vm = visualMetrics(visual);
+      await supabase.from("vision_metrics").insert(vm.map((m) => ({ analysis_id: analysis.id, user_id: user.id, code: m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence, frames: m.frames, note: m.note ?? null })));
+      await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysis.id, kind: "visual", content: JSON.stringify(visual), model: VISION_MODEL });
+    }
+  }
+
+  const metrics = applyMetricChecks(p.metrics, visual).map((m) => ({
     analysis_id: analysis.id,
     user_id: user.id,
     code: m.code,
@@ -194,26 +215,8 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     refresh();
     return { id: analysis.id };
   }
-  let source = Array.isArray(p.evaluationMetrics) && p.evaluationMetrics.length ? p.evaluationMetrics.slice(0, 80) : p.metrics;
-
-  // Revisión visual de la IA (empuñadura, tronco, hombros, pala, cadena cinética y terminación):
-  // sus notas entran en la evaluación y la nota global no puede superar lo que se ve
-  let visual: VisualReview | null = null;
-  if (p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg`) {
-    try {
-      const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
-      const coach = await coachMethodology(supabase, user.id).catch(() => null);
-      visual = await visualReview(supabase, { keyframesPath: p.keyframesPath, strokeName: guide?.name ?? stroke, guide, coachText: coach?.text ?? null });
-    } catch {
-      visual = null;
-    }
-    if (visual) {
-      const vm = visualMetrics(visual);
-      await supabase.from("vision_metrics").insert(vm.map((m) => ({ analysis_id: analysis.id, user_id: user.id, code: m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence, frames: m.frames, note: m.note ?? null })));
-      source = [...source.filter((m) => !m.code.startsWith("ai_")), ...vm];
-      await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysis.id, kind: "visual", content: JSON.stringify(visual), model: VISION_MODEL });
-    }
-  }
+  let source = applyMetricChecks(Array.isArray(p.evaluationMetrics) && p.evaluationMetrics.length ? p.evaluationMetrics.slice(0, 80) : p.metrics, visual);
+  if (vm.length) source = [...source.filter((m) => !m.code.startsWith("ai_")), ...vm];
 
   // Técnica, Mecánica, Antes y Después: también los revisa la IA viendo el vídeo (70 % IA, 30 % datos)
   const ev = applyVisualAreas(

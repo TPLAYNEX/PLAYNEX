@@ -73,7 +73,6 @@ export function AiStrokeComplement({ analysisId, initial }: { analysisId: string
   return (
     <section className="mt-6 rounded-2xl border border-brand/30 bg-surface/90 p-5 shadow-sm" data-testid="ai-stroke-complement">
       <h2 className="text-lg font-black text-petrol">{t("complementTitle")}</h2>
-      <p className="text-xs text-muted">{t("complementHint")}</p>
       {state === "loading" && !text ? <p className="mt-4 animate-pulse text-sm text-muted">{t("loading")}</p> : null}
       {state === "error" ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -88,7 +87,6 @@ export function AiStrokeComplement({ analysisId, initial }: { analysisId: string
           <RichText text={text} />
         </div>
       ) : null}
-      {state === "done" ? <p className="mt-4 text-[11px] text-muted">{t("disclaimer")}</p> : null}
     </section>
   );
 }

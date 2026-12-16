@@ -176,23 +176,15 @@ export default async function AnalysisPage({
         <img src={photoUrl ?? "/images/vision-court.svg"} alt="" className="h-full w-full object-cover opacity-70" />
         <div className="absolute inset-0 bg-gradient-to-b from-paper/30 via-paper/70 to-paper/95" />
       </div>
-      <section className="relative overflow-hidden rounded-3xl border border-brand/25 bg-paper/30" data-testid="analysis-hero">
-        <div className="relative flex min-h-56 flex-col justify-end p-6 sm:min-h-72">
-          <Link href="/vision" className="self-start rounded-full bg-paper/70 px-3 py-1 text-sm font-semibold text-ink backdrop-blur hover:text-petrol">
-            ← PuntoLab Vision
-          </Link>
-          <h1 className="mt-auto pt-10 text-3xl font-black tracking-tight text-petrol sm:text-4xl">{video.title || t("title")}</h1>
-        </div>
-      </section>
 
 
 
       {video.stroke ? (
-        <Card className="mt-6">
+        <Card>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-black text-petrol" data-testid="vision-stroke">
+            <h1 className="text-2xl font-black text-petrol" data-testid="vision-stroke">
               {ts(video.stroke as "derecha")}
-            </h2>
+            </h1>
           </div>
           {takes.length > 1 ? (
             <p className="mt-1 flex flex-wrap gap-2 text-sm">
@@ -240,10 +232,13 @@ export default async function AnalysisPage({
           </div>
           {custom ? <p className="mt-2 rounded-xl bg-brand/15 p-2 text-xs font-semibold">{tg("customByCoach", { name: custom.coach_name })}</p> : null}
           {custom?.objective || guide?.objective ? (
-            <div className="mt-4 rounded-xl border border-brand/40 bg-brand/10 p-3 text-sm" data-testid="stroke-objective">
-              <p className="text-xs font-bold uppercase tracking-wider text-petrol">{tg("objective")}</p>
-              <p className="mt-1">{custom?.objective || guide?.objective}</p>
-            </div>
+            <details className="group mt-4 rounded-xl border border-brand/40 bg-brand/10 text-sm" data-testid="stroke-objective">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 text-xs font-bold uppercase tracking-wider text-petrol">
+                {tg("objective")}
+                <span className="text-lg transition group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <p className="px-3 pb-3">{custom?.objective || guide?.objective}</p>
+            </details>
           ) : null}
         </Card>
       ) : null}
@@ -295,12 +290,13 @@ export default async function AnalysisPage({
           ) : null}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code) && a.score !== null).map((a) => {
-              const inds = (ev.indicators ?? []).filter((i) => i.area === a.code && i.score !== null);
+              // Si PuntoLab ha revisado el apartado viendo el vídeo, solo se enseña esa revisión
+              const inds = a.ai ? [] : (ev.indicators ?? []).filter((i) => i.area === a.code && i.score !== null);
               return (
                 <div key={a.code} id={`area-${a.code}`} className="rounded-xl bg-mist p-3">
-                  <p className="text-sm font-semibold">{a.name}</p>
+                  <p className="text-sm font-semibold">{a.name.replace(/ por la IA$/, " en el vídeo")}</p>
                   <p className="text-2xl font-black">{a.score !== null ? nf.format(Number(a.score)) : <span className="text-base text-muted">{t("notEvaluable")}</span>}</p>
-                  <p className="text-xs text-muted">{t("indicatorsCount", { n: a.evaluated, total: a.total })}</p>
+                  {a.ai ? null : <p className="text-xs text-muted">{t("indicatorsCount", { n: a.evaluated, total: a.total })}</p>}
                   {a.ai ? (
                     <p className="mt-1 rounded-lg bg-brand/15 p-2 text-xs" data-testid={`area-ai-${a.code}`}>
                       <b className="text-petrol">{t("areaAi", { score: nf.format(a.ai.score) })}</b>
@@ -360,14 +356,8 @@ export default async function AnalysisPage({
       {aiOn && ev ? <AiStrokeComplement analysisId={id} initial={aiText("complement")} /> : null}
 
       {video.stroke && canAddPosition ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-surface/90 p-4 text-sm" data-testid="position-option">
-          <div>
-            <p className="font-semibold">{tg("positionOption")}</p>
-            <p className="text-xs text-muted">
-              {tg("positionOptionHint", { base: baseNote === null ? "—" : nf.format(baseNote), position: nf.format(posSummary.score as number) })}
-            </p>
-          </div>
-          <Link href={withPosition ? `/vision/analysis/${id}` : `/vision/analysis/${id}?posicion=1`} className={withPosition ? buttonClass.secondary : buttonClass.primary} scroll={false}>
+        <div className="mt-4" data-testid="position-option">
+          <Link href={withPosition ? `/vision/analysis/${id}` : `/vision/analysis/${id}?posicion=1`} className={`${withPosition ? buttonClass.secondary : buttonClass.primary} w-full sm:w-auto`} scroll={false}>
             {withPosition ? tg("positionRemove") : tg("positionAdd")}
           </Link>
         </div>
