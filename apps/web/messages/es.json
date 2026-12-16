@@ -1452,7 +1452,8 @@
         "vision_stroke_required": "Elige qué golpe es antes de guardar.",
         "sideRequired": "La toma de lado es obligatoria.",
         "vision_limit_reached": "Has llegado al límite de golpes del plan gratuito. Con el plan Pro analizas sin límite.",
-        "sameStroke": "Confirma que todas las tomas son del mismo golpe exacto."
+        "sameStroke": "Confirma que todas las tomas son del mismo golpe exacto.",
+        "videoUnreadable": "No se puede leer este vídeo en el navegador. Prueba con otro vídeo o grábalo de nuevo."
       },
       "stroke": "Golpe que vas a analizar",
       "strokeHint": "Si no lo sabes, déjalo en blanco: al leer el vídeo te diremos cuál parece.",
@@ -1535,7 +1536,8 @@
       "stageBody": "Detectando el cuerpo del jugador (muñecas, codos, hombros, cadera, rodillas y tobillos)… {p} %",
       "takeSummaryAuto": "Ángulo detectado: {view} · {hits, plural, =0 {sin golpes claros} one {1 golpe} other {# golpes}}.",
       "identifying": "PuntoLab está identificando el golpe a cámara lenta…",
-      "detectedPuntoLab": "PuntoLab ha detectado: {stroke}"
+      "detectedPuntoLab": "PuntoLab ha detectado: {stroke}",
+      "stageModel": "Cargando el detector de postura preciso (la primera vez puede tardar un poco)…"
     },
     "metrics": {
       "knee_flexion_p90": {

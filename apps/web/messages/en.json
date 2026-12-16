@@ -1452,7 +1452,8 @@
         "vision_stroke_required": "Choose which stroke it is before saving.",
         "sideRequired": "The side take is required.",
         "vision_limit_reached": "You've reached the free plan's stroke limit. Pro is unlimited.",
-        "sameStroke": "Confirm that all takes are of the same exact stroke."
+        "sameStroke": "Confirm that all takes are of the same exact stroke.",
+        "videoUnreadable": "This video cannot be read in the browser. Try another video or record it again."
       },
       "stroke": "Stroke to analyse",
       "strokeHint": "If you don't know, leave it blank: after reading the video we'll tell you what it looks like.",
@@ -1535,7 +1536,8 @@
       "stageBody": "Detecting the player's body (wrists, elbows, shoulders, hips, knees and ankles)… {p} %",
       "takeSummaryAuto": "Detected angle: {view} · {hits, plural, =0 {no clear strokes} one {1 stroke} other {# strokes}}.",
       "identifying": "PuntoLab is identifying the stroke in slow motion…",
-      "detectedPuntoLab": "PuntoLab detected: {stroke}"
+      "detectedPuntoLab": "PuntoLab detected: {stroke}",
+      "stageModel": "Loading the precise pose detector (the first time it may take a while)…"
     },
     "metrics": {
       "knee_flexion_p90": {

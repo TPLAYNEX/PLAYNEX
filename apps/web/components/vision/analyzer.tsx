@@ -56,8 +56,12 @@ import { createClient } from "@/lib/supabase/client";
 
 const MP_VERSION = "0.10.14";
 const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`;
-// El detector de postura más preciso de MediaPipe (heavy)
-const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task";
+// El detector de postura más preciso de MediaPipe (heavy); si el móvil no puede, el completo y el ligero
+const MODEL_URLS = [
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task",
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+];
 /** Fotogramas por segundo del detector de postura en el tramo del golpe. */
 const POSE_FPS = 30;
 /** Rejilla para localizar el movimiento. */
@@ -428,8 +432,27 @@ function Take({
       setError(null);
       setInvalid(null);
       try {
-        if (v.readyState < 2) await new Promise((r) => v.addEventListener("loadeddata", r, { once: true }));
+        // Que el vídeo esté listo para leerlo. En iPhone/Safari el vídeo no carga sus imágenes hasta que
+        // se reproduce: se reproduce un instante (sin sonido) y se para. Nunca se espera sin límite.
+        const waitFor = (ev: string, ms: number) =>
+          new Promise<void>((r) => {
+            const t0 = setTimeout(r, ms);
+            v.addEventListener(ev, () => (clearTimeout(t0), r()), { once: true });
+          });
+        if (v.readyState < 1) {
+          v.load();
+          await waitFor("loadedmetadata", 10000);
+        }
+        if (v.readyState < 2) {
+          await v.play().catch(() => undefined);
+          v.pause();
+          if (v.readyState < 2) await waitFor("loadeddata", 6000);
+        }
         v.pause();
+        if (!Number.isFinite(v.duration) || v.duration <= 0 || !v.videoWidth) {
+          setError("videoUnreadable");
+          return null;
+        }
         const duration = Math.min(v.duration, MAX_SECONDS);
         const W = v.videoWidth;
         const H = v.videoHeight;
@@ -478,11 +501,22 @@ function Take({
         const box = motionBox(acc, GRID, GRID);
 
         // 2. CUERPO: detector preciso, en la zona del jugador (recortada) y a 30 fotogramas por segundo
+        onProgress(25);
         const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
         const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
-        const make = (delegate: "GPU" | "CPU") =>
-          PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: "VIDEO", numPoses: 2 });
-        const landmarker = await make("GPU").catch(() => make("CPU"));
+        const make = (delegate: "GPU" | "CPU", modelAssetPath: string) =>
+          PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath, delegate }, runningMode: "VIDEO", numPoses: 2 });
+        // El detector preciso (heavy). Si el móvil no puede con él o tarda demasiado en cargar, se usa el
+        // completo (full) y, como último recurso, el ligero: así nunca se queda parada la web.
+        const timeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+        let landmarker: Awaited<ReturnType<typeof make>> | null = null;
+        for (const url of MODEL_URLS) {
+          landmarker = await timeout(make("GPU", url), 60000)
+            .catch(() => timeout(make("CPU", url), 60000))
+            .catch(() => null);
+          if (landmarker) break;
+        }
+        if (!landmarker) throw new Error("model");
         const sx = box.x * W;
         const sy = box.y * H;
         const sw = box.w * W;
@@ -582,7 +616,7 @@ function Take({
       ) : (
         <div className="space-y-3">
           <div className="relative overflow-hidden rounded-2xl bg-black">
-            <video ref={videoRef} src={url} className="block w-full" playsInline muted controls={!calibrating && !disabled} onLoadedMetadata={() => draw()} />
+            <video ref={videoRef} src={url} className="block w-full" playsInline muted preload="auto" controls={!calibrating && !disabled} onLoadedMetadata={() => draw()} />
             <canvas
               ref={canvasRef}
               onClick={onCanvasClick}
@@ -931,7 +965,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
             <div role="progressbar" aria-valuenow={analyzing.p} aria-valuemin={0} aria-valuemax={100} className="h-3 overflow-hidden rounded-full bg-mist">
               <div className="h-full bg-petrol transition-all" style={{ width: `${analyzing.p}%` }} />
             </div>
-            <p className="text-sm text-muted">{analyzing.p < 25 ? t("stageMotion", { p: analyzing.p }) : t("stageBody", { p: analyzing.p })}</p>
+            <p className="text-sm text-muted">{analyzing.p < 25 ? t("stageMotion", { p: analyzing.p }) : analyzing.p === 25 ? t("stageModel") : t("stageBody", { p: analyzing.p })}</p>
           </>
         ) : null}
       </div>
