@@ -1,4 +1,4 @@
-"""Genera el kit final del logo PuntoLab — propuesta «Teselas».
+"""Genera el kit final del logo GNOHUB (antes PuntoLab) — propuesta «Teselas».
 
 Salida en la carpeta brand/ del proyecto: SVG (texto convertido a trazos) y PNG.
 """
@@ -11,8 +11,8 @@ from fontTools.pens.boundsPen import BoundsPen
 
 FONT = "/home/claude/outfitio/outfit-fonts/fonts/ttf/Outfit-SemiBold.ttf"
 OUT = os.path.dirname(os.path.abspath(__file__))
-NAME = "PuntoLab"
-PREFIX = "puntolab"
+NAME = "GNOHUB"
+PREFIX = "gnohub"
 
 PETROL = "#0D4C5A"
 TURQ = "#2BD4C4"

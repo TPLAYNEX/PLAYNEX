@@ -1,4 +1,4 @@
-# Estado de PuntoLab Vision
+# Estado de GNOHUB Vision
 
 ## Funciona hoy (Fases 2–4 y base de las 6–8)
 
@@ -109,7 +109,7 @@
 ## Planes, posición para entrenadores y movimiento del golpe (diciembre 2026)
 
 - **Planes** (`vision_accounts`): gratuito = 3 golpes analizados (no se recuperan al borrar); Pro =
-  ilimitado; entrenadores/clubes y equipo PuntoLab = ilimitado. Límite en `platform_settings.vision_limits`.
+  ilimitado; entrenadores/clubes y equipo GNOHUB = ilimitado. Límite en `platform_settings.vision_limits`.
   El cobro de Pro NO está activado: el plan se asigna en Administración → Vision → Planes.
 - **Posición biomecánica** solo para cuentas de entrenador/club y sus alumnos vinculados
   (`vision_position_settings`). El entrenador decide si cuenta en la **nota del golpe**

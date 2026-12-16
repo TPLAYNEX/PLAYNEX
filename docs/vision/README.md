@@ -1,8 +1,8 @@
-# PuntoLab Vision — documentación técnica
+# GNOHUB Vision — documentación técnica
 
-Apartado de PuntoLab que analiza a un jugador a partir de vídeos de móvil y genera un plan de entrenamiento que se adapta a su evolución.
+Apartado de GNOHUB que analiza a un jugador a partir de vídeos de móvil y genera un plan de entrenamiento que se adapta a su evolución.
 
-Estudio de la Fase 1 (aprobado el 7 de diciembre de 2026): documento «PuntoLab Vision — Fase 1: estudio técnico y arquitectura».
+Estudio de la Fase 1 (aprobado el 7 de diciembre de 2026): documento «GNOHUB Vision — Fase 1: estudio técnico y arquitectura».
 
 | Documento | Contenido |
 |---|---|

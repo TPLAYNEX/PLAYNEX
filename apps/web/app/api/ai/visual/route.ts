@@ -5,7 +5,7 @@ import { coachMethodology, strokeGuides } from "@/lib/vision";
 import { strokeProfile, VISION_MODEL, visualReview } from "@/lib/vision-visual";
 
 /**
- * PuntoLab revisa el vídeo de un análisis recién guardado (vista general + cámara lenta) y guarda la
+ * GNOHUB revisa el vídeo de un análisis recién guardado (vista general + cámara lenta) y guarda la
  * revisión (kind «visual»). Puede tardar más de un minuto: Cloudflare corta a los 100 s si no llega
  * nada, así que la respuesta va enviando una señal cada pocos segundos hasta terminar.
  * Después, el navegador llama a finishAnalysis, que hace la evaluación con esta revisión.

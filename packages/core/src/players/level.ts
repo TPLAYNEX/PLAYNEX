@@ -1,5 +1,5 @@
 /**
- * Cuestionario de nivel inicial (escala PuntoLab 0–7).
+ * Cuestionario de nivel inicial (escala GNOHUB 0–7).
  * Solo sirve para el primer emparejamiento: a partir de la fase 6 el nivel
  * lo ajustan los resultados de los partidos.
  */

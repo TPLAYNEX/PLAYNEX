@@ -28,7 +28,7 @@ export default async function VisionPlanPage({ params }: { params: Promise<{ loc
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
       <Link href="/vision" className="text-sm font-semibold text-muted hover:text-ink">
-        ← PuntoLab Vision
+        ← GNOHUB Vision
       </Link>
       <h1 className="mt-2 text-3xl font-black tracking-tight text-petrol">{t("title")}</h1>
       {!plan ? (

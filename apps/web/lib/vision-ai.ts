@@ -6,7 +6,7 @@ import "server-only";
  * Solo se usa si el propietario lo aprueba (es un servicio de pago): hace falta
  *  1) el secreto ANTHROPIC_API_KEY en Cloudflare, y
  *  2) platform_settings.vision_ai = {"enabled": true}.
- * La IA redacta la respuesta; la metodología del entrenador (si la hay) y la base de PuntoLab
+ * La IA redacta la respuesta; la metodología del entrenador (si la hay) y la base de GNOHUB
  * se le pasan como complemento y referencia, junto con los datos del jugador.
  */
 import type { createClient } from "@/lib/supabase/server";
@@ -30,7 +30,7 @@ export type AiContext = {
 
 /**
  * La IA desarrolla la respuesta con su conocimiento de pádel. La metodología del entrenador y la
- * base de PuntoLab sirven de complemento y referencia: si hablan del tema, la respuesta las sigue
+ * base de GNOHUB sirven de complemento y referencia: si hablan del tema, la respuesta las sigue
  * (primero la del entrenador). No se inventan datos del jugador.
  */
 export async function aiAnswer(question: string, ctx: AiContext): Promise<string | null> {
@@ -45,9 +45,9 @@ export async function aiAnswer(question: string, ctx: AiContext): Promise<string
       model: process.env.VISION_AI_MODEL ?? "claude-haiku-5-5",
       max_tokens: 900,
       system:
-        "Eres el entrenador virtual de PuntoLab Vision (pádel). Responde en el idioma de la pregunta, de forma sencilla, práctica y bien explicada. " +
+        "Eres el entrenador virtual de GNOHUB Vision (pádel). Responde en el idioma de la pregunta, de forma sencilla, práctica y bien explicada. " +
         "Desarrolla tú la respuesta con tu conocimiento de pádel. Usa como complemento y referencia la metodología que se te da: " +
-        "si hay metodología del entrenador y trata el tema, síguela y menciónala; si no, apóyate en nuestra metodología (la memoria base). Llámala siempre «nuestra metodología», nunca «metodología PuntoLab». " +
+        "si hay metodología del entrenador y trata el tema, síguela y menciónala; si no, apóyate en nuestra metodología (la memoria base). Llámala siempre «nuestra metodología», nunca «metodología GNOHUB». " +
         "Si lo que sabes contradice la metodología del entrenador, prevalece la del entrenador. " +
         "No inventes datos del jugador: usa solo los que se te dan. No des consejos médicos.",
       messages: [

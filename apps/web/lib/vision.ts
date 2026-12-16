@@ -112,7 +112,7 @@ export async function knowledgeDocs(supabase: DB): Promise<SearchDoc[]> {
   ];
 }
 
-/** ¿Puede este usuario hacer de entrenador (club/organización o equipo PuntoLab)? */
+/** ¿Puede este usuario hacer de entrenador (club/organización o equipo GNOHUB)? */
 export async function canCoach(supabase: DB, userId: string): Promise<boolean> {
   const [{ data: m }, { data: r }] = await Promise.all([
     supabase.from("organization_members").select("role, organizations!inner(status)").eq("user_id", userId).in("role", ["owner", "manager", "coach"]).eq("organizations.status", "active").limit(1),

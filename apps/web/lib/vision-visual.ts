@@ -93,7 +93,7 @@ export async function visualReview(
     strokeName: string;
     guide: Pick<StrokeGuide, "objective" | "steps"> | null;
     coachText: string | null;
-    /** Datos del esqueleto que PuntoLab tiene que revisar uno a uno viendo el vídeo. */
+    /** Datos del esqueleto que GNOHUB tiene que revisar uno a uno viendo el vídeo. */
     metrics?: Metric[];
     /** Perfil GNOHUB del golpe (manual + guía de grabación). */
     profile?: StrokeProfile | null;

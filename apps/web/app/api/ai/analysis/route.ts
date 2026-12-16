@@ -170,7 +170,7 @@ export async function POST(request: Request) {
             "Nombra los momentos, NO uses rangos de tiempo para situarlos (mal: «de -1,10 a -0,88 s»; bien: «en la espera»). Un tiempo solo como detalle si ayuda.",
           ].join("\n");
   const system = [
-    "Eres el entrenador virtual de PuntoLab Vision (pádel). Hablas al jugador sobre el análisis de su golpe, en español, cercano, claro y práctico.",
+    "Eres el entrenador virtual de GNOHUB Vision (pádel). Hablas al jugador sobre el análisis de su golpe, en español, cercano, claro y práctico.",
     "Usa SOLO los datos medidos, la revisión del vídeo y lo que se ve en las imágenes. No inventes medidas, ángulos ni notas. Si algo no se pudo medir ni se ve, no lo valores. Si las imágenes no dejan ver algo con claridad, dilo.",
     "Si la revisión del vídeo y los números del esqueleto no coinciden en técnica (empuñadura, hombros, pala, cadena cinética, terminación), manda lo que se ve en el vídeo.",
     task,

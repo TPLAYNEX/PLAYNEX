@@ -21,7 +21,7 @@ export async function TournamentTabs({ id, clubSlug, active, kind }: { id: strin
   );
 }
 
-/** ¿Organiza este usuario la competición? (propietario o gestor del club, o equipo PuntoLab) */
+/** ¿Organiza este usuario la competición? (propietario o gestor del club, o equipo GNOHUB) */
 export async function canOrganize(supabase: DB, userId: string | null, organizationId: string): Promise<boolean> {
   if (!userId) return false;
   const [{ data: m }, { data: r }] = await Promise.all([

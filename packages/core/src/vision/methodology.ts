@@ -1,5 +1,5 @@
 /**
- * PuntoLab Vision · motor de evaluación.
+ * GNOHUB Vision · motor de evaluación.
  * La metodología es configuración con versiones (no código): áreas con peso,
  * indicadores ligados a una métrica, valores de referencia y relación con
  * los errores. El motor solo aplica esa configuración a métricas reales.

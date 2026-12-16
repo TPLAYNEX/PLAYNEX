@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "PuntoLab — Réserve, joue et participe",
+    "title": "GNOHUB — Réserve, joue et participe",
     "description": "Réserve des terrains de padel, trouve des matchs à ton niveau et participe à des tournois et des ligues."
   },
   "Nav": {
@@ -20,7 +20,7 @@
   "Home": {
     "badge": "Aperçu",
     "title": "Réserve, joue et participe.",
-    "subtitle": "PuntoLab réunit la réservation de terrains, les matchs ouverts et les compétitions de padel au même endroit.",
+    "subtitle": "GNOHUB réunit la réservation de terrains, les matchs ouverts et les compétitions de padel au même endroit.",
     "ctaPlayer": "Créer un compte joueur",
     "ctaClub": "Inscrire mon club",
     "players": "Pour les joueurs",
@@ -31,7 +31,7 @@
     "organizersText": "Tournois, ligues, tableaux et classements sans tableurs."
   },
   "Login": {
-    "title": "Se connecter à PuntoLab",
+    "title": "Se connecter à GNOHUB",
     "email": "E-mail",
     "password": "Mot de passe",
     "submit": "Se connecter",
@@ -43,7 +43,7 @@
   },
   "Signup": {
     "title": "Crée ton compte",
-    "subtitle": "Gratuit. Pour réserver, jouer et participer dans n'importe quel club PuntoLab.",
+    "subtitle": "Gratuit. Pour réserver, jouer et participer dans n'importe quel club GNOHUB.",
     "firstName": "Prénom",
     "lastName": "Nom",
     "email": "E-mail",
@@ -52,7 +52,7 @@
     "birthDate": "Date de naissance",
     "acceptTerms": "J'accepte les <link>conditions d'utilisation</link>.",
     "acceptPrivacy": "J'ai lu la <link>politique de confidentialité</link>.",
-    "marketing": "Je veux recevoir les nouveautés PuntoLab (facultatif).",
+    "marketing": "Je veux recevoir les nouveautés GNOHUB (facultatif).",
     "guardianConsent": "Je suis le parent ou le tuteur légal et j'autorise cette inscription.",
     "submit": "Créer mon compte",
     "submitting": "Création du compte…",
@@ -144,7 +144,7 @@
   },
   "Clubs": {
     "title": "Clubs",
-    "subtitle": "Clubs vérifiés sur PuntoLab. Réserve un terrain en quelques secondes.",
+    "subtitle": "Clubs vérifiés sur GNOHUB. Réserve un terrain en quelques secondes.",
     "none": "Aucun club vérifié pour l'instant.",
     "book": "Réserver",
     "info": "Voir le club"

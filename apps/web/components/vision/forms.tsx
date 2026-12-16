@@ -418,7 +418,7 @@ export function InvitePlayerForm() {
   );
 }
 
-/** El equipo PuntoLab asigna el plan de Vision a un jugador (mientras el cobro no esté activado). */
+/** El equipo GNOHUB asigna el plan de Vision a un jugador (mientras el cobro no esté activado). */
 export function VisionPlanForm() {
   const t = useTranslations("Vision.plans");
   const [state, action] = useActionState(setVisionPlan, initialFormState);

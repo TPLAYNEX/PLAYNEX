@@ -177,7 +177,7 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
     .single();
   if (aErr || !analysis) return { error: "generic" };
 
-  // La toma principal con vídeo para revisar: PuntoLab lo revisa aparte (puede tardar más de un
+  // La toma principal con vídeo para revisar: GNOHUB lo revisa aparte (puede tardar más de un
   // minuto y Cloudflare corta a los 100 s sin respuesta). El navegador llama luego a /api/ai/visual
   // y después a finishAnalysis, que termina la evaluación con esa revisión.
   if (p.video.primary && p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg` && claudeConfig()) {
@@ -187,7 +187,7 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
 }
 
 /**
- * Termina un análisis después de la revisión de PuntoLab (/api/ai/visual): guarda las medidas ya
+ * Termina un análisis después de la revisión de GNOHUB (/api/ai/visual): guarda las medidas ya
  * revisadas, la evaluación y el plan. Solo para un análisis propio y sin evaluación todavía.
  */
 export async function finishAnalysis(payload: AnalysisPayload, analysisId: string): Promise<{ id?: string; error?: string }> {
@@ -263,7 +263,7 @@ async function completeAnalysis(
       ev.issues.unshift({ indicator: "ai_match", label: `El vídeo no parece ${stroke.replace(/_/g, " ")}${visual.looksLike ? ` (parece ${visual.looksLike})` : ""}: revisa el golpe indicado`, score: 0, priority: 10 });
   }
   // La nota que se guarda es la de GNOHUB (manual biomecánico + guía de grabación): fases, criterios
-  // con su confianza y errores por influencia; sin rangos arbitrarios. Si PuntoLab no ha podido revisar
+  // con su confianza y errores por influencia; sin rangos arbitrarios. Si GNOHUB no ha podido revisar
   // el vídeo, no se pone nota (no se inventa). La evaluación por datos (ev) solo se usa para el plan.
   const g = gno ? gnoEvaluation(gno) : null;
   const warnings = ev.issues.filter((i) => i.indicator === "ai_visible" || i.indicator === "ai_match");
@@ -275,7 +275,7 @@ async function completeAnalysis(
           confidence: 0,
           areas: [],
           strengths: [],
-          issues: [...warnings, { indicator: "gno_unreviewed", label: "PuntoLab no ha podido revisar el vídeo: no hay nota. Vuelve a analizar el golpe.", score: 0, priority: 10 }],
+          issues: [...warnings, { indicator: "gno_unreviewed", label: "GNOHUB no ha podido revisar el vídeo: no hay nota. Vuelve a analizar el golpe.", score: 0, priority: 10 }],
         };
   const { data: evaluation } = await supabase
     .from("vision_evaluations")
@@ -629,7 +629,7 @@ export async function askVision(question: string): Promise<LearnAnswer> {
   }
   const out = hits.map((h) => ({ id: h.id, kind: h.kind, title: h.title, snippet: h.snippet, body: byId.get(h.id)?.text ?? "" }));
   // Con IA (si el propietario la activa): la IA desarrolla la respuesta y usa como complemento la
-  // metodología del entrenador y la base de PuntoLab
+  // metodología del entrenador y la base de GNOHUB
   const ai = (await aiEnabled(supabase))
     ? await aiAnswer(q, {
         coach: await coachMethodology(supabase, user.id),
@@ -851,7 +851,7 @@ export async function saveCoachSettings(formData: FormData) {
   refresh();
 }
 
-/** El equipo PuntoLab asigna el plan de Vision (gratuito o Pro) mientras el cobro no esté activado. */
+/** El equipo GNOHUB asigna el plan de Vision (gratuito o Pro) mientras el cobro no esté activado. */
 export async function setVisionPlan(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, user } = await getUser();
   if (!user) return { error: "notLoggedIn" };

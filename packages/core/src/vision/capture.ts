@@ -1,5 +1,5 @@
 /**
- * PuntoLab Vision · captura del golpe en dos pasos:
+ * GNOHUB Vision · captura del golpe en dos pasos:
  *  1. MOVIMIENTO: dónde y cuándo se mueve algo en el vídeo (diferencia entre fotogramas). Así se sabe
  *     en qué momento está el golpe y en qué zona de la imagen está el jugador.
  *  2. CUERPO: solo en ese momento y en esa zona (recortada, para que el jugador se vea más grande), el

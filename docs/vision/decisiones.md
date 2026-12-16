@@ -1,8 +1,8 @@
-# Registro de decisiones — PuntoLab Vision
+# Registro de decisiones — GNOHUB Vision
 
 | Fecha | Decisión | Alternativas | Motivo |
 |---|---|---|---|
-| 2026-12-07 | Vision es un apartado dentro de PuntoLab (misma cuenta y base de datos) | App y repositorio separados | El propietario gestiona el proyecto en solitario; se reaprovecha la seguridad y las cuentas. Si entra un socio, acuerdo escrito antes de que aporte. |
+| 2026-12-07 | Vision es un apartado dentro de GNOHUB (misma cuenta y base de datos) | App y repositorio separados | El propietario gestiona el proyecto en solitario; se reaprovecha la seguridad y las cuentas. Si entra un socio, acuerdo escrito antes de que aporte. |
 | 2026-12-07 | El esqueleto se calcula en el dispositivo del jugador | Procesar el vídeo en servidor | Coste 0 € y más privacidad: al servidor solo llegan métricas. |
 | 2026-12-07 | Modelo de postura MediaPipe Pose Landmarker (lite), versión 0.10.14 | Modelos de licencia AGPL | Apache 2.0, uso comercial permitido, funciona en el navegador. |
 | 2026-12-07 | Cada métrica se marca como medida, estimada o no evaluable | Mostrar siempre un número | Requisito del propietario: no inventar mediciones. Depende del ángulo de cámara y de la calibración. |

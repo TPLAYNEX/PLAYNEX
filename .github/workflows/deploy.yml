@@ -1,6 +1,6 @@
 name: Publicar
 
-# Publica PuntoLab automáticamente cuando todas las pruebas (CI) pasan en main.
+# Publica GNOHUB automáticamente cuando todas las pruebas (CI) pasan en main.
 # También se puede lanzar a mano desde la pestaña Actions.
 on:
   workflow_run:
@@ -114,14 +114,14 @@ jobs:
           echo "Direcciones de Supabase actualizadas para $site"
           # Plantillas de los emails (si Supabase no lo permite en este plan, se avisa sin parar la publicación)
           body=$(jq -n --rawfile rec supabase/templates/recovery.html --rawfile conf supabase/templates/confirmation.html \
-            '{mailer_subjects_recovery: "Recupera tu contraseña de PuntoLab", mailer_templates_recovery_content: $rec,
-              mailer_subjects_confirmation: "Confirma tu cuenta de PuntoLab", mailer_templates_confirmation_content: $conf}')
+            '{mailer_subjects_recovery: "Recupera tu contraseña de GNOHUB", mailer_templates_recovery_content: $rec,
+              mailer_subjects_confirmation: "Confirma tu cuenta de GNOHUB", mailer_templates_confirmation_content: $conf}')
           code=$(curl -s -o resp.json -w '%{http_code}' -X PATCH "$api" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body")
           echo "Plantillas de email: HTTP $code"; [ "$code" = "200" ] || head -c 600 resp.json; echo
 
       - name: Resumen
         if: steps.check.outputs.ready == 'true'
         run: |
-          echo "## PuntoLab publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "## GNOHUB publicada" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "${{ steps.publish.outputs.url }}/es" >> "$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,4 @@
-# IA propia de PuntoLab
+# IA propia de GNOHUB
 
 Toda de código abierto, sin APIs de pago ni límites comerciales de mensajes. El límite real es la
 potencia del servidor donde se ejecute.
@@ -21,7 +21,7 @@ metodología, como antes.
 
 ## Cómo responde
 
-1. **Memoria PuntoLab primero**: busca por significado en los conocimientos aprobados (los del
+1. **Memoria GNOHUB primero**: busca por significado en los conocimientos aprobados (los del
    propietario, los PDF y la copia automática de la metodología de Vision).
 2. **Memoria del usuario** (Mem0) y **datos del jugador** (perfil y últimos análisis de Vision).
 3. **Internet** si hace falta (o si el usuario lo pide): SearXNG + Crawl4AI, citando los enlaces.

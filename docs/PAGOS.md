@@ -7,7 +7,7 @@ Ahora mismo **los pagos online están apagados**: los jugadores pagan en el club
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Interruptor general | tabla `platform_settings`, clave `payments` → `enabled: false` | Apagado |
-| Comisión de PuntoLab | mismo sitio: `fee_bps` (100 = 1 %) y `fee_fixed_cents` | 0 € |
+| Comisión de GNOHUB | mismo sitio: `fee_bps` (100 = 1 %) y `fee_fixed_cents` | 0 € |
 | Cuenta de cobro de cada club (Stripe Connect) | `organizations.stripe_account_id` (solo la escribe el servidor) | — |
 | Registro de cobros y devoluciones | tabla `payments` (nadie la escribe desde la web) | Vacía |
 | Cálculos (comisión, devoluciones, reparto entre 4) | `packages/core/src/payments` | Probado |
@@ -17,7 +17,7 @@ Ahora mismo **los pagos online están apagados**: los jugadores pagan en el club
 
 ## Para activarlo (cuando quieras)
 
-1. **Crea la cuenta de Stripe** (gratis; cobran comisión por pago) a nombre del titular de PuntoLab y activa **Connect** (tipo de cuenta *Express*).
+1. **Crea la cuenta de Stripe** (gratis; cobran comisión por pago) a nombre del titular de GNOHUB y activa **Connect** (tipo de cuenta *Express*).
 2. En Stripe → Desarrolladores → Claves de API, copia la **clave secreta**. Empieza siempre en **modo de prueba** (`sk_test_…`).
 3. En Stripe → Desarrolladores → Webhooks, añade el destino `https://TU-DOMINIO/api/payments/webhook` con los eventos `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_failed` y `charge.refunded`. Copia el **secreto de firma** (`whsec_…`).
 4. Guarda como secretos de Cloudflare (nunca en el chat ni en el código): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` y `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Ajustes → Claves de API → clave secreta). Te guiaré paso a paso.

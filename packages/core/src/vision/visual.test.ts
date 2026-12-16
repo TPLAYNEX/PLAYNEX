@@ -55,7 +55,7 @@ describe("apartados revisados por la IA", () => {
 });
 
 
-describe("PuntoLab revisa cada dato", () => {
+describe("GNOHUB revisa cada dato", () => {
   it("descarta lo que no coincide con el vídeo y confirma lo que sí", () => {
     const r = parseVisualReview('{"items": {}, "checks": {"knee_flexion_p90": {"verdict": "wrong", "note": "rodillas casi rectas"}, "pre_step": {"verdict": "ok", "note": "da el paso"}, "x": {"verdict": "raro"}}}')!;
     const ms = [

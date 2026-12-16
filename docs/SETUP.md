@@ -1,4 +1,4 @@
-# Puesta en marcha de PuntoLab
+# Puesta en marcha de GNOHUB
 
 > Estado (30/11/2026): proyecto Supabase `jchkmlnbwxejpslnwqpw` (Frankfurt) y web en
 > https://playnex.tplaynex.workers.dev ya en marcha. Secretos en GitHub:
@@ -40,7 +40,7 @@ Panel de la base de datos local: http://localhost:54323
 
 ## 3. Proyecto de Supabase en la nube (cuando toque publicar)
 
-1. En [supabase.com](https://supabase.com), con la cuenta de PuntoLab: **New project**.
+1. En [supabase.com](https://supabase.com), con la cuenta de GNOHUB: **New project**.
    - Nombre: `playnex`
    - Región: **Europa** (por ejemplo, Frankfurt o París) — necesario para el RGPD.
    - Guarda la contraseña de la base de datos en un gestor de contraseñas.
@@ -72,5 +72,5 @@ Esta es la única vez que se toca la base de datos a mano: a partir de aquí, lo
 
 ## 5. Seguridad de las cuentas
 
-- Activa la verificación en dos pasos en GitHub, Supabase, Cloudflare y el email de PuntoLab.
+- Activa la verificación en dos pasos en GitHub, Supabase, Cloudflare y el email de GNOHUB.
 - Nunca subas archivos `.env.local` ni claves a GitHub (el proyecto ya los ignora).

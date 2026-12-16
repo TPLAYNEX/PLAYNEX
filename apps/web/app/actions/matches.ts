@@ -49,7 +49,7 @@ export async function createClubMatch(_prev: FormState, formData: FormData): Pro
   return goToMatch(data as string, { created: "1" });
 }
 
-/** Partido en un lugar que no está en PuntoLab. */
+/** Partido en un lugar que no está en GNOHUB. */
 export async function createExternalMatch(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, user } = await getUser();
   if (!user) return { error: "notLoggedIn" };

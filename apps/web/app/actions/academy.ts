@@ -28,7 +28,7 @@ export async function createAcademy(_prev: FormState, formData: FormData): Promi
   return {};
 }
 
-/** Invitar a un entrenador o jugador por el email de su cuenta de PuntoLab. */
+/** Invitar a un entrenador o jugador por el email de su cuenta de GNOHUB. */
 export async function inviteMember(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, user } = await getUser();
   if (!user) return { error: "notLoggedIn" };

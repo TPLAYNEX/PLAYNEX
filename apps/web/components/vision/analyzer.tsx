@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PuntoLab Vision · analizador en el propio dispositivo.
+ * GNOHUB Vision · analizador en el propio dispositivo.
  * El vídeo NO sale del móvil salvo que el jugador decida guardarlo: aquí se
  * extrae el esqueleto (MediaPipe Pose, Apache 2.0), se calculan las métricas
  * con @playnex/core y al servidor solo se envían esos datos.
@@ -11,7 +11,7 @@
  *  2. Cuerpo: en ese tramo y esa zona (recortada), el detector de postura preciso (heavy) busca las
  *     articulaciones a 30 fotogramas por segundo. Si no se ve al jugador o falta alguna articulación
  *     clave, el vídeo no es válido y se pide repetirlo (sin evaluación).
- *  3. PuntoLab identifica el golpe viendo la cámara lenta (el jugador puede corregirlo).
+ *  3. GNOHUB identifica el golpe viendo la cámara lenta (el jugador puede corregirlo).
  */
 import {
   ALGORITHM_VERSION,
@@ -701,13 +701,13 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
   const router = useRouter();
   const mainRef = useRef<TakeHandle>(null);
   const refs: Record<string, RefObject<TakeHandle | null>> = { [MAIN]: mainRef };
-  // Sin selector previo: el golpe lo detecta PuntoLab y el jugador lo puede corregir
+  // Sin selector previo: el golpe lo detecta GNOHUB y el jugador lo puede corregir
   const chosen: Stroke | "" = "";
   const [correction, setCorrection] = useState<Stroke | "">("");
   const [has, setHas] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState<TakeResult[] | null>(null);
   const [analyzing, setAnalyzing] = useState<{ p: number } | null>(null);
-  /** PuntoLab identifica el golpe viendo la cámara lenta. */
+  /** GNOHUB identifica el golpe viendo la cámara lenta. */
   const [ai, setAi] = useState<{ loading: boolean; stroke: Stroke | null; reason: string; alternatives: Stroke[] } | null>(null);
   const [title, setTitle] = useState("");
   const [consentOthers, setConsentOthers] = useState(false);
@@ -731,14 +731,14 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       void identify(nr);
     }
   };
-  // Detección: la de PuntoLab (viendo el vídeo); si no la hay, la del esqueleto
+  // Detección: la de GNOHUB (viendo el vídeo); si no la hay, la del esqueleto
   const ruleDetection: StrokeDetection | null = main?.detection ?? null;
   const detection: StrokeDetection | null = ai?.stroke
     ? { stroke: ai.stroke, candidates: [ai.stroke, ...ai.alternatives], confidence: 0.8, contact: ruleDetection?.contact ?? null, reason: "ok" }
     : ruleDetection;
   const finalStroke: Stroke | "" = chosen || correction || detection?.stroke || "";
 
-  /** PuntoLab mira la cámara lenta y dice qué golpe es (con la mano, el lado y el bote). */
+  /** GNOHUB mira la cámara lenta y dice qué golpe es (con la mano, el lado y el bote). */
   const identify = async (r: TakeResult) => {
     if (!r.keyframesJpeg) return setAi(null);
     setAi({ loading: true, stroke: null, reason: "", alternatives: [] });
@@ -888,7 +888,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
       };
       let res: { id?: string; error?: string; review?: boolean } = await saveAnalysis(payload);
       if (res.id && res.review) {
-        // PuntoLab revisa el vídeo a cámara lenta (puede tardar 1-2 minutos) y después se termina la evaluación
+        // GNOHUB revisa el vídeo a cámara lenta (puede tardar 1-2 minutos) y después se termina la evaluación
         setReviewing(true);
         try {
           const rv = await fetch("/api/ai/visual", {
@@ -994,7 +994,7 @@ export function VisionAnalyzer({ userId, guides, account }: { userId: string; gu
             <p className="animate-pulse text-sm text-muted">{t("identifying")}</p>
           ) : detection?.stroke ? (
             <>
-              <p>{t(ai?.stroke ? "detectedPuntoLab" : "detected", { stroke: ts(detection.stroke as "derecha") })}</p>
+              <p>{t(ai?.stroke ? "detectedGNOHUB" : "detected", { stroke: ts(detection.stroke as "derecha") })}</p>
               {ai?.stroke && ai.reason ? <p className="text-sm text-muted">{ai.reason}</p> : null}
             </>
           ) : (

@@ -16,16 +16,11 @@ import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetr
 /** Colores de la rúbrica: rojo, naranja, amarillo y verde. */
 const BAND_COLOR = { improve: "#f87171", acceptable: "#fb923c", good: "#facc15", pro: "#3ef0b0" } as const;
 
-export default async function AnalysisPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ posicion?: string }>;
-}) {
+export default async function AnalysisPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   // La nota del golpe se da SIN la posición biomecánica; se puede incluir con la opción de debajo
-  const withPosition = (await searchParams).posicion === "1";
+  // Sin «Incluir biomecánica en la nota»: la nota es la del motor GNOHUB
+  const withPosition = false;
   setRequestLocale(locale);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireUser(locale, `/vision/analysis/${id}`);
@@ -336,7 +331,7 @@ export default async function AnalysisPage({
           ) : null}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {ev.areas.filter((a) => !RETIRED_AREAS.includes(a.code) && a.score !== null).map((a) => {
-              // Si PuntoLab ha revisado el apartado viendo el vídeo, solo se enseña esa revisión
+              // Si GNOHUB ha revisado el apartado viendo el vídeo, solo se enseña esa revisión
               const inds = a.ai ? [] : (ev.indicators ?? []).filter((i) => i.area === a.code && i.score !== null);
               return (
                 <div key={a.code} id={`area-${a.code}`} className="rounded-xl bg-mist p-3">
@@ -403,14 +398,6 @@ export default async function AnalysisPage({
 
       {aiOn && ev ? <AiStrokeComplement analysisId={id} initial={aiText("complement")} /> : null}
 
-      {video.stroke && canAddPosition ? (
-        <div className="mt-4" data-testid="position-option">
-          <Link href={withPosition ? `/vision/analysis/${id}` : `/vision/analysis/${id}?posicion=1`} className={`${withPosition ? buttonClass.secondary : buttonClass.primary} w-full sm:w-auto`} scroll={false}>
-            {withPosition ? tg("positionRemove") : tg("positionAdd")}
-          </Link>
-        </div>
-      ) : null}
-
       <div className="mt-4" data-testid="global-toggle-wrap">
         <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
       </div>
@@ -442,7 +429,7 @@ export default async function AnalysisPage({
                           </span>
                           <span className="min-w-0 flex-1">
                             {tm(`${m.code}.name` as "knee_flexion_p90.name")}
-                            {m.note ? <span className="block text-xs text-muted">{m.note.replace(/^Revisi[oó]n (visual de la IA|del vídeo por la IA)/, "Revisado por PuntoLab")}</span> : null}
+                            {m.note ? <span className="block text-xs text-muted">{m.note.replace(/^Revisi[oó]n (visual de la IA|del vídeo por la IA)/, "Revisado por GNOHUB")}</span> : null}
                           </span>
                           <span className="text-right">
                             <span className="block font-bold">{m.value === null ? "—" : `${nf.format(Number(m.value))} ${m.unit}`}</span>

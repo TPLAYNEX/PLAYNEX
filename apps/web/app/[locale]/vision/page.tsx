@@ -49,7 +49,7 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
       <section className="relative overflow-hidden rounded-3xl border border-brand/25 bg-paper/40 backdrop-blur-[2px]" data-testid="vision-hero">
         <div className="relative flex flex-col gap-5 p-6 sm:p-10">
           <div>
-            <p className="text-sm font-bold uppercase tracking-wider text-brand-dark">PuntoLab Vision</p>
+            <p className="text-sm font-bold uppercase tracking-wider text-brand-dark">GNOHUB Vision</p>
             <h1 className="text-3xl font-black tracking-tight text-petrol sm:text-4xl">{t("title")}</h1>
             <p className="mt-1 max-w-xl text-ink/85">{t("subtitle")}</p>
           </div>

@@ -1,5 +1,5 @@
 /**
- * PuntoLab Vision · el golpe completo: ANTES, DURANTE y DESPUÉS del impacto.
+ * GNOHUB Vision · el golpe completo: ANTES, DURANTE y DESPUÉS del impacto.
  *
  * Para cada golpe del vídeo (cada impacto encontrado) se mira:
  *  ANTES (desplazamiento y preparación)

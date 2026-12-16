@@ -51,7 +51,7 @@ export function can(role: MemberRole | null | undefined, permission: Organizatio
   return ROLE_PERMISSIONS[role].includes(permission);
 }
 
-/** Acciones reservadas a la administración de PuntoLab. */
+/** Acciones reservadas a la administración de GNOHUB. */
 export const PLATFORM_PERMISSIONS = [
   "platform.organizations.verify",
   "platform.organizations.suspend",

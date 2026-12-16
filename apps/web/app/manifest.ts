@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-// Manifest de la PWA: permite instalar PuntoLab en la pantalla de inicio.
+// Manifest de la PWA: permite instalar GNOHUB en la pantalla de inicio.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "PuntoLab",
-    short_name: "PuntoLab",
+    name: "GNOHUB",
+    short_name: "GNOHUB",
     description: "Reserva, juega y compite.",
     start_url: "/",
     id: "/",

@@ -1,4 +1,4 @@
-# Arquitectura de PuntoLab
+# Arquitectura de GNOHUB
 
 Documento completo (decisiones, base de datos, módulos, costes, fases y riesgos):
 https://claude.ai/artifact/PCEErHLKujmQv53yMjb1Yr

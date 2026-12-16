@@ -1,5 +1,5 @@
 /**
- * PuntoLab Vision · golpes.
+ * GNOHUB Vision · golpes.
  *
  * - Localiza el momento del impacto (pico de velocidad de la muñeca que golpea).
  * - Sugiere qué golpe es con reglas sencillas y explicables sobre el esqueleto.
@@ -10,7 +10,7 @@
 import { angleAt, dist, leanFromVertical, mean, mid, applyHomography, homography, type Point } from "./geometry";
 import { HALF_COURT, LM, type Calibration, type CameraView, type Landmark, type Metric, type PoseFrame } from "./metrics";
 
-/** Familias de golpes de la metodología PuntoLab. */
+/** Familias de golpes de la metodología GNOHUB. */
 export const STROKE_CATEGORIES = ["attack", "defense", "transition"] as const;
 export type StrokeCategory = (typeof STROKE_CATEGORIES)[number];
 

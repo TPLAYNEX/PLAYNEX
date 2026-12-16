@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
-/** Componentes base del sistema de diseño de PuntoLab. */
+/** Componentes base del sistema de diseño de GNOHUB. */
 
 export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");

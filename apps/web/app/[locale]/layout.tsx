@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Omit<LayoutProps, "children">
     alternates: {
       languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])),
     },
-    appleWebApp: { capable: true, title: "PuntoLab", statusBarStyle: "black-translucent" },
+    appleWebApp: { capable: true, title: "GNOHUB", statusBarStyle: "black-translucent" },
   };
 }
 

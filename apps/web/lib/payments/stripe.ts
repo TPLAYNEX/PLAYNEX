@@ -63,7 +63,7 @@ export function createAccountLink(account: string, refreshUrl: string, returnUrl
   });
 }
 
-/** Pago con tarjeta en la página de Stripe; el dinero va al club y PuntoLab se queda la comisión. */
+/** Pago con tarjeta en la página de Stripe; el dinero va al club y GNOHUB se queda la comisión. */
 export function createCheckoutSession(input: {
   amountCents: number;
   currency: string;

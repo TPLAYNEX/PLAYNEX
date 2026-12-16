@@ -1,5 +1,5 @@
 /**
- * PuntoLab Vision · revisión visual de la IA.
+ * GNOHUB Vision · revisión visual de la IA.
  *
  * Las medidas del esqueleto no ven la empuñadura ni la calidad real del gesto. Por eso la IA mira
  * el vídeo del golpe (vista general + cámara lenta) y puntúa, de forma exigente,
@@ -96,7 +96,7 @@ export function visualMetrics(r: VisualReview): Metric[] {
     if (!r.strokeVisible || !it || it.score === null) {
       return { code, value: null, unit: "/10", kind: "not_evaluable", confidence: 0, frames: 0, note: it?.note || "No se ve en el vídeo" };
     }
-    return { code, value: it.score, unit: "/10", kind: "measured", confidence: 0.7, frames: 48, note: `Revisado por PuntoLab: ${it.note}`.slice(0, 300) };
+    return { code, value: it.score, unit: "/10", kind: "measured", confidence: 0.7, frames: 48, note: `Revisado por GNOHUB: ${it.note}`.slice(0, 300) };
   });
 }
 
@@ -144,7 +144,7 @@ export function applyVisualAreas<E extends { overall: number | null; areas: Area
 }
 
 /**
- * Todos los datos del esqueleto los revisa PuntoLab viendo el vídeo:
+ * Todos los datos del esqueleto los revisa GNOHUB viendo el vídeo:
  *  - «ok»: se ve así → cuenta con más confianza;
  *  - «wrong»: no coincide con el vídeo → no se tiene en cuenta (no evaluable);
  *  - «unclear»: no se ve claro → se queda como estaba, con el aviso.
@@ -154,8 +154,8 @@ export function applyMetricChecks<M extends Metric>(metrics: M[], r: VisualRevie
   return metrics.map((m) => {
     const c = r.checks?.[m.code];
     if (!c || m.code.startsWith("ai_") || m.kind === "not_evaluable") return m;
-    if (c.verdict === "wrong") return { ...m, kind: "not_evaluable", value: null, confidence: 0, note: `PuntoLab no lo ve así en el vídeo${c.note ? `: ${c.note}` : ""}`.slice(0, 300) };
-    if (c.verdict === "ok") return { ...m, confidence: Math.max(m.confidence, 0.8), note: `Revisado por PuntoLab${c.note ? `: ${c.note}` : ""}`.slice(0, 300) };
-    return { ...m, note: `PuntoLab no lo ve claro en el vídeo${c.note ? `: ${c.note}` : ""}`.slice(0, 300) };
+    if (c.verdict === "wrong") return { ...m, kind: "not_evaluable", value: null, confidence: 0, note: `GNOHUB no lo ve así en el vídeo${c.note ? `: ${c.note}` : ""}`.slice(0, 300) };
+    if (c.verdict === "ok") return { ...m, confidence: Math.max(m.confidence, 0.8), note: `Revisado por GNOHUB${c.note ? `: ${c.note}` : ""}`.slice(0, 300) };
+    return { ...m, note: `GNOHUB no lo ve claro en el vídeo${c.note ? `: ${c.note}` : ""}`.slice(0, 300) };
   });
 }

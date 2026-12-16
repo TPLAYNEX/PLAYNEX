@@ -1,5 +1,5 @@
 /**
- * PuntoLab Vision · memoria de metodología.
+ * GNOHUB Vision · memoria de metodología.
  *
  * «¿Quieres aprender hoy?» responde SIN inteligencia artificial generativa: busca en la memoria
  * (artículos y guías de golpes) por palabras, sin tildes y con raíces sencillas, y devuelve lo que

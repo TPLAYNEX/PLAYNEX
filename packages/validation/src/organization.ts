@@ -50,7 +50,7 @@ const optionalText = (max: number) =>
 /** Formulario de alta de club: moneda y zona horaria salen del país. */
 export const clubSignupSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  /** Dirección web dentro de PuntoLab: opcional (si no se pone, sale del nombre). */
+  /** Dirección web dentro de GNOHUB: opcional (si no se pone, sale del nombre). */
   slug: z
     .string()
     .trim()

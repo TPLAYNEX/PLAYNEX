@@ -1,6 +1,6 @@
-# Algoritmos propios — PuntoLab Vision
+# Algoritmos propios — GNOHUB Vision
 
-Desarrollo original de PuntoLab. Este documento explica cómo se relacionan los datos de entrada con los resultados, para su estudio técnico y de propiedad intelectual. Nada de lo descrito se afirma patentable ni nuevo sin una búsqueda profesional de anterioridades.
+Desarrollo original de GNOHUB. Este documento explica cómo se relacionan los datos de entrada con los resultados, para su estudio técnico y de propiedad intelectual. Nada de lo descrito se afirma patentable ni nuevo sin una búsqueda profesional de anterioridades.
 
 ## 1. Captura y control de calidad (`metrics.ts › qualityReport`)
 

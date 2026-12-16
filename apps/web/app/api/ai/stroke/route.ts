@@ -4,7 +4,7 @@ import { getUser } from "@/lib/auth";
 import { VISION_MODEL } from "@/lib/vision-visual";
 
 /**
- * PuntoLab identifica el golpe viendo el vídeo (vista general + cámara lenta), con las reglas de
+ * GNOHUB identifica el golpe viendo el vídeo (vista general + cámara lenta), con las reglas de
  * nuestra metodología y las pistas del esqueleto (mano de la pala, lado del cuerpo, por encima de la
  * cabeza). Devuelve el golpe (uno de los de la metodología), si la bola bota antes o va en el aire, y
  * el porqué. El jugador puede corregirlo después.

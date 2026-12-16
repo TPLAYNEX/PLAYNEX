@@ -1,7 +1,7 @@
-# SearXNG de PuntoLab: buscador propio, sin claves ni cuotas. Solo lo usa el servidor de IA.
+# SearXNG de GNOHUB: buscador propio, sin claves ni cuotas. Solo lo usa el servidor de IA.
 use_default_settings: true
 general:
-  instance_name: "PuntoLab buscador"
+  instance_name: "GNOHUB buscador"
 search:
   safe_search: 1
   formats:

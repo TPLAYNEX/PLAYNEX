@@ -1,5 +1,5 @@
 /**
- * PuntoLab Vision · de esqueleto a métricas.
+ * GNOHUB Vision · de esqueleto a métricas.
  *
  * Entrada: fotogramas con los 33 puntos de MediaPipe Pose (coordenadas
  * normalizadas 0–1 y visibilidad), el tamaño del vídeo, el ángulo de cámara

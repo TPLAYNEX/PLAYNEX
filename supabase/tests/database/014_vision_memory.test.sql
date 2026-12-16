@@ -16,7 +16,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000e1003', 'otro-m@test.local');
 insert into public.organizations (id, name, slug, country_code, time_zone, currency, status)
   values ('00000000-0000-0000-0000-0000000e1010', 'Club M', 'club-m-test', 'ES', 'Europe/Madrid', 'EUR', 'active');
--- Al crearse queda pendiente; se aprueba como lo haría el equipo PuntoLab
+-- Al crearse queda pendiente; se aprueba como lo haría el equipo GNOHUB
 update public.organizations set status = 'active' where id = '00000000-0000-0000-0000-0000000e1010';
 insert into public.organization_members (organization_id, user_id, role)
   values ('00000000-0000-0000-0000-0000000e1010', '00000000-0000-0000-0000-0000000e1002', 'coach');

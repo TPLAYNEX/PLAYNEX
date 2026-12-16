@@ -25,7 +25,7 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
       },
       {
         heading: "Clubes",
-        body: "Cuando reservas en un club, ese club accede a los datos necesarios para gestionar tu reserva. Para los datos que cada club gestiona sobre sus clientes, el club es el responsable y PuntoLab actúa como encargado del tratamiento.",
+        body: "Cuando reservas en un club, ese club accede a los datos necesarios para gestionar tu reserva. Para los datos que cada club gestiona sobre sus clientes, el club es el responsable y GNOHUB actúa como encargado del tratamiento.",
       },
       {
         heading: "Inteligencia artificial (Anthropic)",
@@ -36,7 +36,7 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
             medidos de tus análisis y, en el análisis de golpes, la foto del momento del impacto. Según sus condiciones comerciales, Anthropic no usa estos datos para
             entrenar sus modelos y los borra en un máximo de 30 días, salvo que deba conservarlos más tiempo por ley o para hacer cumplir su política de uso. La
             transferencia a Estados Unidos se ampara en las garantías del RGPD recogidas en el acuerdo de tratamiento de datos de Anthropic. Las conversaciones y los
-            comentarios de la IA se guardan en tu cuenta de PuntoLab y solo los ves tú (y tu entrenador, en el caso de tus análisis). Las respuestas de la IA pueden
+            comentarios de la IA se guardan en tu cuenta de GNOHUB y solo los ves tú (y tu entrenador, en el caso de tus análisis). Las respuestas de la IA pueden
             contener errores: no sustituyen a un entrenador ni a un profesional sanitario. No incluyas en tus preguntas datos de salud ni de terceros. Más información
             en{" "}
             <a href="https://privacy.claude.com" target="_blank" rel="noopener noreferrer" className="underline">
@@ -76,7 +76,7 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
       },
       {
         heading: "Clubs",
-        body: "When you book at a club, that club accesses the data needed to manage your booking. For customer data each club manages, the club is the controller and PuntoLab acts as processor.",
+        body: "When you book at a club, that club accesses the data needed to manage your booking. For customer data each club manages, the club is the controller and GNOHUB acts as processor.",
       },
       {
         heading: "Artificial intelligence (Anthropic)",
@@ -86,7 +86,7 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
             Only when you use these features is it sent what it needs to answer: your question and the conversation, your level and dominant hand, the measured data of
             your analyses and, for stroke analysis, the photo of the moment of impact. Under its commercial terms, Anthropic does not use this data to train its models
             and deletes it within 30 days, unless it must keep it longer by law or to enforce its usage policy. The transfer to the United States relies on the GDPR
-            safeguards in Anthropic&apos;s data processing agreement. Conversations and AI comments are stored in your PuntoLab account and only you can see them (and your
+            safeguards in Anthropic&apos;s data processing agreement. Conversations and AI comments are stored in your GNOHUB account and only you can see them (and your
             coach, for your analyses). AI answers may contain mistakes: they do not replace a coach or a healthcare professional. Do not include health data or other
             people&apos;s data in your questions. More information at{" "}
             <a href="https://privacy.claude.com" target="_blank" rel="noopener noreferrer" className="underline">
@@ -112,10 +112,10 @@ export const terms: Record<"es" | "en", LegalDoc> = {
     title: "Condiciones de uso",
     updated: "Borrador · 30/11/2026",
     sections: [
-      { heading: "Titular", body: <>PuntoLab es un servicio de {OWNER}.</> },
+      { heading: "Titular", body: <>GNOHUB es un servicio de {OWNER}.</> },
       {
         heading: "El servicio",
-        body: "PuntoLab conecta a jugadores, clubes y organizadores para reservar pistas, organizar partidos y gestionar competiciones. Las pistas y servicios deportivos los presta cada club, que es responsable de ellos.",
+        body: "GNOHUB conecta a jugadores, clubes y organizadores para reservar pistas, organizar partidos y gestionar competiciones. Las pistas y servicios deportivos los presta cada club, que es responsable de ellos.",
       },
       {
         heading: "Tu cuenta",
@@ -139,10 +139,10 @@ export const terms: Record<"es" | "en", LegalDoc> = {
     title: "Terms of use",
     updated: "Draft · 30/11/2026",
     sections: [
-      { heading: "Provider", body: <>PuntoLab is a service of {OWNER}.</> },
+      { heading: "Provider", body: <>GNOHUB is a service of {OWNER}.</> },
       {
         heading: "The service",
-        body: "PuntoLab connects players, clubs and organizers to book courts, organize matches and run competitions. Courts and sports services are provided by each club, which is responsible for them.",
+        body: "GNOHUB connects players, clubs and organizers to book courts, organize matches and run competitions. Courts and sports services are provided by each club, which is responsible for them.",
       },
       {
         heading: "Your account",
