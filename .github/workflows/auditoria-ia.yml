@@ -1,0 +1,56 @@
+# Auditoría de SOLO LECTURA de un análisis con OpenAI (sin llamadas de pago).
+# El repositorio es público: el resultado se CIFRA con una clave pública (.github/keys/audit.pub);
+# solo quien tiene la clave privada (fuera del repositorio) puede leerlo. En el registro no sale nada.
+name: Auditoría IA
+
+on:
+  workflow_dispatch:
+    inputs:
+      analysis:
+        description: "Primeros caracteres del id del análisis"
+        required: true
+        default: "094d48c4"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PREFIX: ${{ inputs.analysis }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Datos guardados (cifrados)
+        run: |
+          [[ "$PREFIX" =~ ^[0-9a-f-]{4,36}$ ]] || { echo "id no válido"; exit 1; }
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          sql="with a as (select id from public.vision_analyses where id::text like '${PREFIX}%' limit 1)
+          select jsonb_build_object(
+            'analysis', (select to_jsonb(x) - 'pose' from public.vision_analyses x where x.id = (select id from a)),
+            'video', (select to_jsonb(v) from public.vision_videos v join public.vision_analyses x on x.video_id = v.id where x.id = (select id from a)),
+            'evaluation', (select to_jsonb(e) from public.vision_evaluations e where e.analysis_id = (select id from a)),
+            'metrics', (select jsonb_agg(to_jsonb(m) - 'user_id') from public.vision_metrics m where m.analysis_id = (select id from a)),
+            'biomech', (select jsonb_build_object('result', b.result, 'score', b.score, 'confidence', b.confidence) from public.vision_biomech_results b where b.analysis_id = (select id from a)),
+            'reviews', (select jsonb_agg(jsonb_build_object('kind', r.kind, 'model', r.model, 'content', r.content)) from public.ai_analysis_reviews r where r.analysis_id = (select id from a)),
+            'calls', (select jsonb_agg(jsonb_build_object('task', c.task, 'status', c.status, 'created_at', c.created_at, 'usage', jsonb_build_object('in', c.input_tokens, 'cached', c.cached_tokens, 'out', c.output_tokens, 'reasoning', c.reasoning_tokens), 'cost', c.cost_usd, 'latency', c.latency_ms, 'request', c.request, 'response', c.response) order by c.created_at) from public.ai_calls c where c.analysis_id = (select id from a)),
+            'job', (select to_jsonb(j) - 'payload' from public.vision_ai_jobs j where j.analysis_id = (select id from a)),
+            'diagnosis_reviews', (select jsonb_agg(to_jsonb(d) - 'reviewer_id' - 'player_id') from public.vision_diagnosis_reviews d where d.analysis_id = (select id from a))
+          ) as audit"
+          jq -n --arg q "$sql" '{query: $q, read_only: true}' > body.json
+          curl -sS -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @body.json > audit.json
+          echo "Tamaño: $(wc -c < audit.json) bytes (cifrado, no se muestra)"
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in audit.json -out audit.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey .github/keys/audit.pub -pkeyopt rsa_padding_mode:oaep -in k.txt -out k.enc
+          rm -f audit.json k.txt body.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auditoria
+          path: |
+            audit.enc
+            k.enc
+          retention-days: 1
