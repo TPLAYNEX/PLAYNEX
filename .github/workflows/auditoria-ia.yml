@@ -1,6 +1,6 @@
-# Auditoría de SOLO LECTURA de un análisis con OpenAI (sin llamadas de pago).
-# El repositorio es público: el resultado se CIFRA con una clave pública (.github/keys/audit.pub);
-# solo quien tiene la clave privada (fuera del repositorio) puede leerlo. En el registro no sale nada.
+# Auditoría ESTRUCTURAL de solo lectura de un análisis con OpenAI (sin llamadas de pago).
+# El repositorio es público: solo se imprimen números, estados, códigos y recuentos; ningún texto
+# de la evaluación ni datos personales. Los textos completos se ven en el Debug Lab (administración).
 name: Auditoría IA
 
 on:
@@ -22,35 +22,31 @@ jobs:
       PREFIX: ${{ inputs.analysis }}
     steps:
       - uses: actions/checkout@v5
-      - name: Datos guardados (cifrados)
+      - name: Auditoría estructural
         run: |
           [[ "$PREFIX" =~ ^[0-9a-f-]{4,36}$ ]] || { echo "id no válido"; exit 1; }
           url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
           ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
-          sql="with a as (select id from public.vision_analyses where id::text like '${PREFIX}%' limit 1)
-          select jsonb_build_object(
-            'analysis', (select to_jsonb(x) - 'pose' from public.vision_analyses x where x.id = (select id from a)),
-            'video', (select to_jsonb(v) from public.vision_videos v join public.vision_analyses x on x.video_id = v.id where x.id = (select id from a)),
-            'evaluation', (select to_jsonb(e) from public.vision_evaluations e where e.analysis_id = (select id from a)),
-            'metrics', (select jsonb_agg(to_jsonb(m) - 'user_id') from public.vision_metrics m where m.analysis_id = (select id from a)),
-            'biomech', (select jsonb_build_object('result', b.result, 'score', b.score, 'confidence', b.confidence) from public.vision_biomech_results b where b.analysis_id = (select id from a)),
-            'reviews', (select jsonb_agg(jsonb_build_object('kind', r.kind, 'model', r.model, 'content', r.content)) from public.ai_analysis_reviews r where r.analysis_id = (select id from a)),
-            'calls', (select jsonb_agg(jsonb_build_object('task', c.task, 'status', c.status, 'created_at', c.created_at, 'usage', jsonb_build_object('in', c.input_tokens, 'cached', c.cached_tokens, 'out', c.output_tokens, 'reasoning', c.reasoning_tokens), 'cost', c.cost_usd, 'latency', c.latency_ms, 'request', c.request, 'response', c.response) order by c.created_at) from public.ai_calls c where c.analysis_id = (select id from a)),
-            'job', (select to_jsonb(j) - 'payload' from public.vision_ai_jobs j where j.analysis_id = (select id from a)),
-            'diagnosis_reviews', (select jsonb_agg(to_jsonb(d) - 'reviewer_id' - 'player_id') from public.vision_diagnosis_reviews d where d.analysis_id = (select id from a))
-          ) as audit"
-          jq -n --arg q "$sql" '{query: $q, read_only: true}' > body.json
-          curl -sS -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @body.json > audit.json
-          echo "Tamaño: $(wc -c < audit.json) bytes (cifrado, no se muestra)"
-          openssl rand -hex 32 > k.txt
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in audit.json -out audit.enc -pass file:k.txt
-          openssl pkeyutl -encrypt -pubin -inkey .github/keys/audit.pub -pkeyopt rsa_padding_mode:oaep -in k.txt -out k.enc
-          rm -f audit.json k.txt body.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: auditoria
-          path: |
-            audit.enc
-            k.enc
-          retention-days: 1
+          q() {
+            echo "=== $1 ==="
+            jq -n --arg q "$2" '{query: $q, read_only: true}' > body.json
+            curl -sS -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @body.json | jq -c '.[]?'
+          }
+          A="(select id from public.vision_analyses where id::text like '${PREFIX}%' limit 1)"
+          R="(select c.response from public.ai_calls c where c.analysis_id = $A and c.task = 'vision_review' and c.status = 'ok' order by c.created_at desc limit 1)"
+          Q="(select c.request from public.ai_calls c where c.analysis_id = $A and c.task = 'vision_review' and c.status = 'ok' order by c.created_at desc limit 1)"
+          q "Puntos por apartado (respuesta original de OpenAI)" "select k as apartado, ($R->'points'->k->>'points') as puntos, ($R->'points'->k->>'confidence') as confianza, jsonb_array_length($R->'points'->k->'evidence') as evidencias, length($R->'points'->k->>'justification') as long_justificacion from jsonb_object_keys($R->'points') k"
+          q "Comprobación de golpe, mano, perspectiva, captura" "select $R->'stroke_check'->>'verdict' as golpe, jsonb_array_length($R->'stroke_check'->'evidence') as evidencias, $R->>'laterality_seen' as mano, $R->>'perspective_seen' as perspectiva, $R->'capture'->>'quality' as captura, $R->'capture'->>'optimal' as optima, jsonb_array_length($R->'capture'->'issues') as problemas_captura, $R->>'ball_visible' as pelota_visible, $R->>'overall_confidence' as confianza_global, jsonb_array_length($R->'not_evaluable') as no_evaluables"
+          q "Fases" "select k as fase, $R->'phases'->k->>'status' as estado, $R->'phases'->k->>'confidence' as confianza from jsonb_object_keys($R->'phases') k"
+          q "Segmentos" "select k as segmento, $R->'segments'->k->>'status' as estado, $R->'segments'->k->>'confidence' as confianza from jsonb_object_keys($R->'segments') k"
+          q "Errores registrados (sin texto)" "select ordinality as n, e->>'phase' as fase, e->>'segment' as segmento, e->>'influence' as influencia, e->>'confidence' as confianza, e->>'at' as instante, jsonb_array_length(e->'causes') as causas, (length(e->>'hypothesis') > 0) as hipotesis from jsonb_array_elements($R->'errors') with ordinality e"
+          q "Puntos fuertes" "select count(*) as n from jsonb_array_elements($R->'strengths')"
+          q "Comprobación de medidas (checks)" "select c->>'verdict' as veredicto, count(*) as n from jsonb_array_elements($R->'checks') c group by 1"
+          q "Suma del servidor guardada" "select (r.content::jsonb->'total') as total, (r.content::jsonb->>'overall_confidence') as confianza from public.ai_analysis_reviews r where r.analysis_id = $A and r.kind = 'visual'"
+          q "Evaluación guardada (nota, confianza, apartados)" "select e.overall, e.confidence, (select jsonb_agg(jsonb_build_object('code', a->>'code', 'score', a->>'score', 'conf', a->>'confidence')) from jsonb_array_elements(e.areas) a) as areas, jsonb_array_length(e.issues) as mejoras, jsonb_array_length(e.strengths) as fuertes, (select count(*) from jsonb_array_elements(e.indicators) i where i->>'value' is not null) as indicadores_medidos, jsonb_array_length(e.indicators) as indicadores from public.vision_evaluations e where e.analysis_id = $A"
+          q "Motor biomecánico (no usado en la nota OpenAI)" "select b.score, b.confidence, b.result->'confidenceFactors' as factores, b.result->>'classification' as clasificacion, (select count(*) from jsonb_array_elements(b.result->'variables') v where v->>'kind' <> 'not_evaluable') as variables_medidas, jsonb_array_length(b.result->'variables') as variables from public.vision_biomech_results b where b.analysis_id = $A"
+          q "Medidas guardadas" "select kind, count(*) from public.vision_metrics where analysis_id = $A group by kind"
+          q "Lo que se envió (petición)" "select $Q->'memory' as memoria, ($Q->'vision_instructions'->>'chars_sent') as instr_vision_enviadas, ($Q->'vision_instructions'->>'chars_saved') as instr_vision_guardadas, ($Q->'vision_instructions'->>'intact') as integras, ($Q->'vision_instructions'->>'version') as version, jsonb_array_length($Q->'measurements') as medidas_enviadas, $Q->>'frames' as fotogramas, $Q->'context' as contexto, length($Q->>'instructions') as long_instrucciones"
+          q "Instrucciones permanentes ACTUALES" "select key, char_length(value #>> '{}') as caracteres from public.ai_settings where key in ('instructions','vision_instructions') union all select key, (value->>'version')::int from public.ai_settings where key like '%_meta'"
+          q "Correcciones de entrenadores en el análisis" "select verdict, count(*) from public.vision_diagnosis_reviews where analysis_id = $A group by verdict"
