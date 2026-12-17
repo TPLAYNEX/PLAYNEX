@@ -64,3 +64,28 @@ jobs:
           echo "HTTP $code"
           jq '{status, model, usage, error, puntos: ([.output[]? | select(.type=="message") | .content[]? | select(.type=="output_text") | .text] | join("") | (try fromjson catch null) | .points? | map_values(.points?))}' r3.json
           [ "$code" = "200" ] || exit 1
+
+      # Parámetros para el trabajo en segundo plano: background (se consulta después), caché del
+      # prompt y verbosidad baja. Prueba de texto mínima.
+      - name: Modo en segundo plano + caché + verbosidad
+        run: |
+          body=$(jq -n --arg m "$MODEL" '{model: $m, input: "Responde exactamente: OK", max_output_tokens: 300, reasoning: {effort: "low"}, background: true, store: true, prompt_cache_key: "gnohub-check", text: {verbosity: "low"}}')
+          code=$(curl -sS -o b1.json -w '%{http_code}' https://api.openai.com/v1/responses -H "Authorization: Bearer $OPENAI_API_KEY" -H 'content-type: application/json' -d "$body")
+          echo "Creación HTTP $code"; jq '{id: (.id|tostring|.[0:8]), status, error}' b1.json
+          id=$(jq -r '.id // empty' b1.json)
+          if [ -z "$id" ]; then
+            echo "Sin background; pruebo sin verbosity"
+            body=$(jq -n --arg m "$MODEL" '{model: $m, input: "Responde exactamente: OK", max_output_tokens: 300, reasoning: {effort: "low"}, background: true, store: true, prompt_cache_key: "gnohub-check"}')
+            code=$(curl -sS -o b1.json -w '%{http_code}' https://api.openai.com/v1/responses -H "Authorization: Bearer $OPENAI_API_KEY" -H 'content-type: application/json' -d "$body")
+            echo "Creación HTTP $code"; jq '{status, error}' b1.json
+            id=$(jq -r '.id // empty' b1.json)
+          fi
+          [ -n "$id" ] || exit 1
+          for i in $(seq 1 30); do
+            sleep 2
+            curl -sS -o b2.json "https://api.openai.com/v1/responses/$id" -H "Authorization: Bearer $OPENAI_API_KEY"
+            st=$(jq -r .status b2.json); echo "consulta $i: $st"
+            [ "$st" = "queued" ] || [ "$st" = "in_progress" ] || break
+          done
+          jq '{status, output_text: ([.output[]? | select(.type=="message") | .content[]? | select(.type=="output_text") | .text] | join("")), usage, error}' b2.json
+          curl -sS -o /dev/null -w 'Borrado del servidor de OpenAI: HTTP %{http_code}\n' -X DELETE "https://api.openai.com/v1/responses/$id" -H "Authorization: Bearer $OPENAI_API_KEY"
