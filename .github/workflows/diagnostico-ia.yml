@@ -1,0 +1,59 @@
+# Diagnóstico de SOLO LECTURA de los últimos análisis con OpenAI en producción.
+# El repositorio es público: solo se imprimen datos técnicos (tiempos, tokens, estados, recuentos),
+# nunca textos, nombres, emails ni identificadores de usuario.
+name: Diagnóstico IA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    name: Últimas llamadas y análisis
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Consultas de solo lectura
+        run: |
+          url=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' apps/web/.env.production | cut -d= -f2-)
+          ref=$(echo "$url" | sed -E 's#https://([a-z0-9]+)\.supabase\.co/?#\1#')
+          q() {
+            jq -n --arg q "$1" '{query: $q, read_only: true}' > body.json
+            curl -sS -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @body.json | jq -c '.[]?' 2>/dev/null || cat body.json >/dev/null
+          }
+          echo "=== Llamadas a OpenAI (últimas 12) ==="
+          q "select to_char(c.created_at at time zone 'Europe/Madrid','DD HH24:MI:SS') as hora, c.task, c.status, left(c.analysis_id::text,8) as analisis,
+                    c.input_tokens as ent, c.cached_tokens as cache, c.output_tokens as sal, c.reasoning_tokens as razon, c.images as img,
+                    c.cost_usd as usd, c.latency_ms as ms, left(coalesce(c.error,''),160) as error,
+                    (c.request->>'frames') as fotogramas, length(c.request::text) as bytes_pedido,
+                    (c.user_id = (select a.user_id from public.vision_analyses a where a.id = c.analysis_id)) as mismo_usuario_que_analisis
+             from public.ai_calls c order by c.created_at desc limit 12"
+          echo "=== Llamadas sin análisis: ¿mismo usuario que el último análisis? ==="
+          q "select to_char(c.created_at at time zone 'Europe/Madrid','DD HH24:MI:SS') as hora, c.task,
+                    (c.user_id = (select a.user_id from public.vision_analyses a order by a.created_at desc limit 1)) as mismo_usuario
+             from public.ai_calls c where c.analysis_id is null order by c.created_at desc limit 5"
+          echo "=== Análisis recientes y qué se guardó ==="
+          q "select left(a.id::text,8) as analisis, to_char(a.created_at at time zone 'Europe/Madrid','DD HH24:MI:SS') as creado,
+                    v.stroke, v.laterality, v.perspective_deg, (a.keyframes_path is not null) as hojas,
+                    (select string_agg(r.kind, ',') from public.ai_analysis_reviews r where r.analysis_id = a.id) as revisiones,
+                    (select count(*) from public.vision_metrics m where m.analysis_id = a.id) as metricas,
+                    (select count(*) from public.vision_evaluations e where e.analysis_id = a.id) as evaluaciones,
+                    (select e.overall from public.vision_evaluations e where e.analysis_id = a.id limit 1) as nota,
+                    (select jsonb_array_length(e.areas) from public.vision_evaluations e where e.analysis_id = a.id limit 1) as areas,
+                    (select jsonb_array_length(e.issues) from public.vision_evaluations e where e.analysis_id = a.id limit 1) as mejoras,
+                    (select count(*) from public.vision_biomech_results b where b.analysis_id = a.id) as motor,
+                    (select (r.content::jsonb->'total')::text from public.ai_analysis_reviews r where r.analysis_id = a.id and r.kind = 'visual' and r.content like '{%') as total_puntos,
+                    (select r.content::jsonb->>'source' from public.ai_analysis_reviews r where r.analysis_id = a.id and r.kind = 'visual' and r.content like '{%') as fuente
+             from public.vision_analyses a join public.vision_videos v on v.id = a.video_id
+             order by a.created_at desc limit 5"
+          echo "=== Respuesta de OpenAI guardada en el registro (solo estructura) ==="
+          q "select left(c.analysis_id::text,8) as analisis, (c.response ? 'points') as tiene_puntos,
+                    (select string_agg(k || '=' || coalesce(c.response->'points'->k->>'points','null'), ' ') from jsonb_object_keys(c.response->'points') k) as puntos,
+                    c.response->'stroke_check'->>'verdict' as golpe, c.response->>'laterality_seen' as mano, c.response->>'perspective_seen' as perspectiva,
+                    jsonb_array_length(c.response->'errors') as errores, c.response->>'overall_confidence' as confianza
+             from public.ai_calls c where c.task = 'vision_review' order by c.created_at desc limit 3"
