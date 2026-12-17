@@ -119,3 +119,13 @@ jobs:
                     (select j.status || '/' || coalesce(j.stage,'') || '/' || j.attempts from public.vision_ai_jobs j where j.analysis_id = c.analysis_id) as trabajo
              from public.ai_calls c where c.task = 'vision_review' and c.status = 'ok' order by c.created_at desc limit 4"
           q "select pg_get_constraintdef(oid) as restriccion from pg_constraint where conrelid = 'public.ai_analysis_reviews'::regclass and contype = 'c'"
+          echo "=== Análisis b2c33034: datos reutilizables para corregir el golpe ==="
+          q "select left(a.id::text,8) as analisis, a.stroke as golpe_analisis, a.superseded_by is not null as corregido, v.stroke as golpe_video, v.stroke_source, v.laterality,
+                    (a.keyframes_path is not null) as hojas_fotogramas, (a.pose is not null) as esqueleto, a.contact_t as impacto_s, (v.storage_path is not null) as video_original,
+                    (select count(*) from public.vision_metrics m where m.analysis_id = a.id and m.code not like 'ai\_%') as mediciones,
+                    (select count(*) from public.vision_evaluations e where e.analysis_id = a.id) as evaluaciones,
+                    (select j.status || '/' || coalesce(j.stage,'') || '/' || j.attempts from public.vision_ai_jobs j where j.analysis_id = a.id) as trabajo,
+                    (select count(*) from public.ai_calls c where c.analysis_id = a.id and c.task='vision_review' and c.status='ok') as llamadas_pagadas,
+                    (select coalesce(sum(cost_usd),0) from public.ai_calls c where c.analysis_id = a.id) as usd_total
+             from public.vision_analyses a join public.vision_videos v on v.id = a.video_id where a.id::text like 'b2c33034%'"
+
