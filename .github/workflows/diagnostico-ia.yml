@@ -83,3 +83,12 @@ jobs:
                     position('Metodología del entrenador' in c.request->>'text') as inicio_entrenador,
                     jsonb_array_length(c.request->'images') as imagenes, length(c.request->>'layout') as formato
              from public.ai_calls c where c.task = 'lab_request' order by c.created_at desc limit 1"
+          echo "=== Comprobación tras publicar (fase 1 y laboratorio) ==="
+          q "select (select count(*) from information_schema.columns where table_schema='public' and table_name='ai_calls' and column_name='cache_write_tokens') as columna_escrituras_cache,
+                    (select count(*) from information_schema.tables where table_schema='public' and table_name='vision_lab_framesets') as tabla_fotogramas,
+                    (select relrowsecurity from pg_class where oid = 'public.vision_lab_framesets'::regclass) as rls_fotogramas,
+                    (select char_length(value #>> '{}') from public.ai_settings where key='vision_instructions') as v1_caracteres,
+                    ((select value #>> '{}' from public.ai_settings where key='vision_instructions') ~* 'no regales') as v1_intacta_con_no_regales,
+                    (select char_length(value #>> '{}') from public.ai_settings where key='vision_instructions_v2') as v2_caracteres,
+                    (select value from public.ai_settings where key='vision_eval') as versiones,
+                    (select count(*) from public.vision_lab_runs) as pruebas_lab"
