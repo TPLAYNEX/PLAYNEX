@@ -99,14 +99,23 @@ async function fail(supabase: DB, j: JobRow, code: string, message: string, extr
  * de una nueva evaluación, para que lo estimado sea exactamente lo que se enviaría.
  * Golpe evaluado: el del análisis (si se corrigió) o el del vídeo.
  */
-export async function jobRequest(supabase: DB, userId: string, analysisId: string, p: Pick<AnalysisPayload, "evaluationMetrics" | "metrics">, strokeOverride?: string) {
+export async function jobRequest(
+  supabase: DB,
+  userId: string,
+  analysisId: string,
+  p: Pick<AnalysisPayload, "evaluationMetrics" | "metrics">,
+  override?: { stroke?: string; laterality?: "right" | "left" | null; perspectiveDeg?: number | null },
+) {
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("keyframes_path, stroke, vision_videos(stroke, camera_view, laterality, perspective_deg)")
+    .select("keyframes_path, stroke, laterality, perspective_deg, vision_videos(stroke, camera_view, laterality, perspective_deg)")
     .eq("id", analysisId)
     .maybeSingle();
   const vid = (analysis?.vision_videos ?? null) as unknown as { stroke: string | null; camera_view: string | null; laterality: "right" | "left" | null; perspective_deg: number | null } | null;
-  const stroke = strokeOverride ?? (analysis?.stroke as string | null) ?? vid?.stroke ?? "";
+  const stroke = override?.stroke ?? (analysis?.stroke as string | null) ?? vid?.stroke ?? "";
+  // Mano y perspectiva: las corregidas, las del análisis o las del vídeo
+  const laterality = override && "laterality" in override ? (override.laterality ?? null) : ((analysis?.laterality as "right" | "left" | null) ?? vid?.laterality ?? null);
+  const perspectiveDeg = override && "perspectiveDeg" in override ? (override.perspectiveDeg ?? null) : ((analysis?.perspective_deg as number | null) ?? vid?.perspective_deg ?? null);
   if (!analysis?.keyframes_path) return null;
   const metrics: Metric[] = (p.evaluationMetrics ?? p.metrics ?? [])
     .filter((m) => m && /^[a-z0-9_]{2,60}$/.test(m.code) && m.value !== null && Number.isFinite(Number(m.value)) && m.kind !== "not_evaluable" && !m.code.startsWith("ai_"))
@@ -127,8 +136,8 @@ export async function jobRequest(supabase: DB, userId: string, analysisId: strin
     guide,
     coachText: coach?.text ?? null,
     metrics,
-    perspectiveDeg: vid?.perspective_deg ?? null,
-    laterality: vid?.laterality ?? null,
+    perspectiveDeg,
+    laterality,
     view: vid?.camera_view ?? null,
     version,
     bands: parseScoreBands(settings.vision_score_bands),
@@ -329,12 +338,12 @@ async function finish(supabase: DB, userId: string, j: JobRow, paid: PaidResult,
     const v2 = (request as { version?: string } | null)?.version === "v2" || (paid.json as { card?: unknown } | null)?.card !== undefined;
     const base = v2 ? toStoredReviewV2(paid.json as OpenAiEvalV2) : toStoredReview(paid.json as OpenAiEval);
     // Identificación del golpe (seleccionado ≠ visto): se guarda para avisar ANTES de la nota
-    const { data: analysis } = await supabase.from("vision_analyses").select("pose, stroke, vision_videos(stroke, laterality)").eq("id", analysisId).maybeSingle();
+    const { data: analysis } = await supabase.from("vision_analyses").select("pose, stroke, laterality, vision_videos(stroke, laterality)").eq("id", analysisId).maybeSingle();
     const vid = (analysis?.vision_videos ?? null) as unknown as { stroke: string | null; laterality: "right" | "left" | null } | null;
     const stroke = (analysis?.stroke as string | null) ?? vid?.stroke ?? "";
     const identification = strokeIdentity({
       selected: stroke || null,
-      laterality: vid?.laterality ?? null,
+      laterality: (analysis?.laterality as "right" | "left" | null) ?? vid?.laterality ?? null,
       review: paid.json as Parameters<typeof strokeIdentity>[0]["review"],
       profile: (request as { memory?: { profile?: string | null } } | null)?.memory?.profile ?? null,
     });

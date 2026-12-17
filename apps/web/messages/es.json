@@ -1749,11 +1749,11 @@
       "phaseDetails": "Detalle por fases y segmentos",
       "debugLab": "Abrir en Debug Lab (administración)",
       "superseded": {
-        "title": "Golpe corregido",
-        "text": "Este análisis se evaluó con un golpe que después se corrigió. Se conserva como estaba y no cuenta en tu progreso.",
-        "open": "Ver el análisis con el golpe correcto"
+        "title": "Análisis sustituido",
+        "text": "Se corrigieron sus datos o se volvió a evaluar. Este análisis se conserva como estaba y ya no cuenta en tu progreso.",
+        "open": "Ver el análisis nuevo"
       },
-      "reusedNote": "Evaluado de nuevo con el golpe corregido, reutilizando el vídeo, el esqueleto, los fotogramas y las mediciones del análisis anterior."
+      "reusedNote": "Evaluado de nuevo reutilizando el vídeo, el esqueleto, los fotogramas y las mediciones del análisis anterior."
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -2750,29 +2750,43 @@
         "stroke_unclear": "No se distingue con claridad el golpe."
       },
       "notChanged": "No hemos cambiado el golpe que elegiste.",
-      "repeat": "Analizar de nuevo eligiendo el golpe",
-      "continue": "Ver la evaluación igualmente",
-      "fix": {
-        "title": "Corregir el golpe y evaluarlo de nuevo (sin volver a subir el vídeo)",
-        "choose": "Golpe correcto",
-        "reuseHint": "Se reutilizan el vídeo, el esqueleto, el instante del impacto, los fotogramas y las mediciones corporales. Se rehacen con el golpe correcto el perfil biomecánico y la evaluación. Este análisis se conserva tal cual.",
-        "estimate": "Ver qué se reutiliza y el coste",
-        "reused": "Se reutilizan: {frames} hojas de fotogramas, {metrics} mediciones, el esqueleto y el impacto.",
-        "redone": "Nueva evaluación GNOHUB {v} con el perfil del golpe correcto.",
-        "cost": "Coste estimado: hasta {max} USD (probable {probable} USD con caché) · {model} · salida ≈ {out} tokens (media de {measured} evaluaciones reales)",
-        "newEvaluation": "Se hará una nueva evaluación con OpenAI.",
-        "independent": "La nueva evaluación es independiente: no recibe la nota ni el texto de la anterior.",
-        "confirm": "Confirmar y evaluar",
-        "errors": {
-          "generic": "No se ha podido completar. Inténtalo de nuevo.",
-          "not_found": "No se encuentra el análisis.",
-          "invalid_stroke": "Ese golpe no existe.",
-          "same_stroke": "Es el mismo golpe que ya tiene el análisis.",
-          "busy": "La evaluación anterior todavía está en marcha. Espera a que termine.",
-          "no_frames": "Este análisis no tiene fotogramas guardados: hay que volver a subir el vídeo.",
-          "already_corrected": "Ya se corrigió.",
-          "job_insert": "No se ha podido preparar la evaluación."
-        }
+      "continue": "Ver la evaluación igualmente"
+    },
+    "correction": {
+      "title": "Corregir datos o volver a evaluar (sin volver a subir el vídeo)",
+      "hint": "Puedes corregir el golpe, la mano dominante o la perspectiva, o simplemente volver a evaluar. Se reutilizan el vídeo, el esqueleto, el instante del impacto, los fotogramas y las mediciones corporales. Este análisis se conserva tal cual; se crea uno nuevo.",
+      "stroke": "Golpe",
+      "handLabel": "Mano dominante",
+      "perspective": "Perspectiva de la cámara",
+      "unset": "sin indicar",
+      "hand": {
+        "right": "diestro",
+        "left": "zurdo"
+      },
+      "now": "Ahora: {stroke} · {hand} · {deg}",
+      "estimate": "Ver qué se reutiliza y el coste",
+      "changes": "Se corrige: {list}",
+      "noChanges": "Sin correcciones: nueva evaluación con los mismos datos.",
+      "field": {
+        "stroke": "golpe",
+        "laterality": "mano dominante",
+        "perspectiveDeg": "perspectiva"
+      },
+      "reused": "Se reutilizan: {frames} hojas de fotogramas, {metrics} mediciones, el esqueleto y el impacto.",
+      "redone": "Nueva evaluación GNOHUB {v}, con el perfil biomecánico del golpe indicado.",
+      "cost": "Coste estimado: hasta {max} USD (probable {probable} USD con caché) · {model} · salida ≈ {out} tokens (media de {measured} evaluaciones reales)",
+      "newEvaluation": "Se hará una nueva evaluación con OpenAI.",
+      "independent": "La nueva evaluación es independiente: no recibe la nota ni el texto de la anterior. La metodología no cambia.",
+      "confirm": "Confirmar y evaluar",
+      "errors": {
+        "generic": "No se ha podido completar. Inténtalo de nuevo.",
+        "not_found": "No se encuentra el análisis.",
+        "invalid_stroke": "Ese golpe no existe.",
+        "invalid_value": "Valor no válido.",
+        "busy": "La evaluación anterior todavía está en marcha. Espera a que termine.",
+        "no_frames": "Este análisis no tiene fotogramas guardados: hay que volver a subir el vídeo.",
+        "already_corrected": "Ya se corrigió.",
+        "job_insert": "No se ha podido preparar la evaluación."
       }
     }
   },

@@ -17,6 +17,7 @@ import { aiConfig } from "@/lib/ai-openai";
 import { recoverFromStoredReview } from "@/lib/vision-finish";
 import { AnalysisProgress } from "@/components/vision/analysis-progress";
 import { StrokeCheckGate } from "@/components/vision/stroke-check-gate";
+import { AnalysisCorrection } from "@/components/vision/analysis-correction";
 import { StrokeGuidePanel, type ExplainedCheck, type Movement, type Skeleton } from "@/components/vision/stroke-guide";
 import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
@@ -42,7 +43,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, video_id, stroke, superseded_by, reused_from, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, impact_frame_path, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, laterality, stroke_source, stroke_confidence, take_group, in_global, width, height)")
+    .select("id, video_id, stroke, laterality, perspective_deg, superseded_by, reused_from, keyframes_path, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, impact_frame_path, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, laterality, perspective_deg, stroke_source, stroke_confidence, take_group, in_global, width, height)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
@@ -65,6 +66,31 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   // Golpe con el que se evaluó ESTE análisis (si después se corrigió, el del vídeo es el nuevo)
   if (analysis.stroke) video.stroke = analysis.stroke as string;
   const supersededBy = (analysis.superseded_by as string | null) ?? null;
+  // Corregir datos (golpe, mano, perspectiva) o volver a evaluar: en TODOS los análisis del propio
+  // jugador que conserven los fotogramas, haya o no aviso de la IA. El original se conserva.
+  const vx = video as unknown as { laterality: "right" | "left" | null; perspective_deg: number | null };
+  const correction =
+    !supersededBy && video.user_id === user.id && analysis.keyframes_path && video.stroke
+      ? {
+          analysisId: id,
+          strokes: STROKES.map((c) => ({ code: c, name: ts(c as "derecha") })),
+          current: {
+            stroke: video.stroke,
+            laterality: ((analysis.laterality as "right" | "left" | null) ?? vx.laterality ?? null),
+            perspectiveDeg: ((analysis.perspective_deg as number | null) ?? vx.perspective_deg ?? null),
+          },
+          suggestedStroke: null as string | null,
+        }
+      : null;
+  const supersededBox = supersededBy ? (
+    <div className="mb-4 rounded-2xl border border-brand/40 bg-brand/10 p-4 text-sm" data-testid="analysis-superseded">
+      <p className="font-bold">{t("superseded.title")}</p>
+      <p>{t("superseded.text")}</p>
+      <Link href={`/vision/analysis/${supersededBy}`} className={`${buttonClass.primary} mt-2 inline-block`}>
+        {t("superseded.open")}
+      </Link>
+    </div>
+  ) : null;
 
   // Golpe: guía, otras tomas del mismo golpe y posición en el impacto
   const baseGuide = video.stroke ? (await strokeGuides(supabase)).find((g) => g.stroke === video.stroke) : undefined;
@@ -247,15 +273,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       const result = <AnalysisResult d={data} />;
       return (
         <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-          {supersededBy ? (
-            <div className="mb-4 rounded-2xl border border-brand/40 bg-brand/10 p-4 text-sm" data-testid="analysis-superseded">
-              <p className="font-bold">{t("superseded.title")}</p>
-              <p>{t("superseded.text")}</p>
-              <Link href={`/vision/analysis/${supersededBy}`} className={`${buttonClass.primary} mt-2 inline-block`}>
-                {t("superseded.open")}
-              </Link>
-            </div>
-          ) : null}
+          {supersededBox}
           {analysis.reused_from ? (
             <p className="mb-3 text-xs text-muted" data-testid="analysis-reused">
               {t("reusedNote")}
@@ -264,13 +282,11 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
           {needsStrokeWarning(ident) ? (
             <StrokeCheckGate
               correction={
-                supersededBy || video.user_id !== user.id
-                  ? null
-                  : {
-                      analysisId: id,
-                      strokes: STROKES.map((c) => ({ code: c, name: ts(c as "derecha") })),
-                      suggested: video.stroke ? (/(^|_)reves($|_)/.test(video.stroke) ? video.stroke.replace(/reves/, "derecha") : /(^|_)derecha($|_)/.test(video.stroke) ? video.stroke.replace(/derecha/, "reves") : null) : null,
-                    }
+                correction && {
+                  ...correction,
+                  // Si la IA no reconoce el golpe: se sugiere el mismo golpe del otro lado (derecha ⇄ revés)
+                  suggestedStroke: /(^|_)reves($|_)/.test(correction.current.stroke) ? correction.current.stroke.replace(/reves/, "derecha") : /(^|_)derecha($|_)/.test(correction.current.stroke) ? correction.current.stroke.replace(/derecha/, "reves") : null,
+                }
               }
               id={{
                 selectedName: video.stroke ? ts(video.stroke as "derecha") : t("title"),
@@ -288,7 +304,14 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
               {result}
             </StrokeCheckGate>
           ) : (
-            result
+            <>
+              {result}
+              {correction ? (
+                <div className="mt-6">
+                  <AnalysisCorrection {...correction} />
+                </div>
+              ) : null}
+            </>
           )}
           {guide ? (
             <details className="group mt-6 rounded-3xl border border-brand/25 bg-surface" data-testid="stroke-howto">
@@ -335,6 +358,12 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
+      {supersededBox}
+      {correction ? (
+        <div className="mb-6" data-testid="analysis-correction-old">
+          <AnalysisCorrection {...correction} />
+        </div>
+      ) : null}
       {/* De fondo, en toda la página: un fotograma de tu golpe (o la pista si no hay fotograma) */}
       <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element -- fotograma privado con enlace temporal o ilustración propia */}
