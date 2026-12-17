@@ -113,3 +113,9 @@ jobs:
              from public.vision_analyses a join public.vision_videos v on v.id = a.video_id
              left join public.ai_calls c on c.analysis_id = a.id and c.task = 'vision_review'
              order by a.created_at desc limit 3"
+          echo "=== Tamaño de las respuestas de evaluación (límite de ai_analysis_reviews: 20000) ==="
+          q "select to_char(c.created_at at time zone 'Europe/Madrid','HH24:MI:SS') as hora, left(c.analysis_id::text,8) as analisis, length(c.response::text) as caracteres_respuesta,
+                    (select length(r.content) from public.ai_analysis_reviews r where r.analysis_id = c.analysis_id and r.kind='visual') as caracteres_guardados,
+                    (select j.status || '/' || coalesce(j.stage,'') || '/' || j.attempts from public.vision_ai_jobs j where j.analysis_id = c.analysis_id) as trabajo
+             from public.ai_calls c where c.task = 'vision_review' and c.status = 'ok' order by c.created_at desc limit 4"
+          q "select pg_get_constraintdef(oid) as restriccion from pg_constraint where conrelid = 'public.ai_analysis_reviews'::regclass and contype = 'c'"
