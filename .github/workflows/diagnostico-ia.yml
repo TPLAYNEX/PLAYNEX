@@ -92,3 +92,24 @@ jobs:
                     (select char_length(value #>> '{}') from public.ai_settings where key='vision_instructions_v2') as v2_caracteres,
                     (select value from public.ai_settings where key='vision_eval') as versiones,
                     (select count(*) from public.vision_lab_runs) as pruebas_lab"
+          echo "=== Trabajos de evaluación recientes (estado, etapas y tiempos) ==="
+          q "select left(j.analysis_id::text,8) as analisis, j.status, j.stage, j.attempts, j.error_code, left(coalesce(j.error_message,''),120) as error,
+                    (j.openai_response_id is not null) as tiene_respuesta_openai,
+                    to_char(j.created_at at time zone 'Europe/Madrid','HH24:MI:SS') as creado, to_char(j.started_at at time zone 'Europe/Madrid','HH24:MI:SS') as iniciado,
+                    to_char(j.updated_at at time zone 'Europe/Madrid','HH24:MI:SS') as actualizado, to_char(j.completed_at at time zone 'Europe/Madrid','HH24:MI:SS') as completado,
+                    j.perf->'server'->>'version' as version, j.perf->'server'->>'cache_mode' as cache_mode, j.perf::text as perf
+             from public.vision_ai_jobs j order by j.created_at desc limit 4"
+          echo "=== Llamadas vision_review recientes con su trabajo ==="
+          q "select to_char(c.created_at at time zone 'Europe/Madrid','HH24:MI:SS') as hora, left(c.analysis_id::text,8) as analisis, c.status, c.input_tokens as ent, c.cached_tokens as cache, c.cache_write_tokens as escritos,
+                    c.output_tokens as sal, c.cost_usd as usd, c.latency_ms as ms, (c.response is not null) as respuesta_guardada, (c.response ? 'points') as json_con_puntos,
+                    (select j.status from public.vision_ai_jobs j where j.analysis_id = c.analysis_id) as estado_trabajo,
+                    (select count(*) from public.vision_evaluations e where e.analysis_id = c.analysis_id) as evaluaciones,
+                    (select count(*) from public.ai_analysis_reviews r where r.analysis_id = c.analysis_id and r.kind='visual') as revision_visual
+             from public.ai_calls c where c.task in ('vision_review','analysis_complement') order by c.created_at desc limit 5"
+          echo "=== Golpe: seleccionado, visto y mano (último análisis) ==="
+          q "select left(a.id::text,8) as analisis, v.stroke as seleccionado, v.laterality as mano_indicada, v.perspective_deg,
+                    c.response->'stroke_check'->>'verdict' as golpe_visto, c.response->>'laterality_seen' as mano_vista, c.response->>'perspective_seen' as persp_vista,
+                    jsonb_array_length(c.response->'stroke_check'->'evidence') as evidencias_golpe
+             from public.vision_analyses a join public.vision_videos v on v.id = a.video_id
+             left join public.ai_calls c on c.analysis_id = a.id and c.task = 'vision_review'
+             order by a.created_at desc limit 3"
