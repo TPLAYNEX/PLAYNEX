@@ -7,6 +7,10 @@
 --     entrenadores, separadas de lo que recibe el modelo. Presupuesto de la sesión: 2 USD.
 create extension if not exists pgcrypto with schema extensions;
 
+-- Los nombres de ajustes pueden llevar números (p. ej. «vision_instructions_v2»)
+alter table public.ai_settings drop constraint ai_settings_key_check;
+alter table public.ai_settings add constraint ai_settings_key_check check (key ~ '^[a-z][a-z0-9_]{1,59}$');
+
 alter table public.ai_settings drop constraint ai_settings_instructions_size;
 alter table public.ai_settings
   add constraint ai_settings_instructions_size check (
