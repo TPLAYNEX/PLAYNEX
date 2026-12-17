@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AiPlayerProposal, PlayerNotesForm } from "@/components/academy/forms";
 import { Card, PageShell } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { claudeConfig } from "@/lib/ai-claude";
+import { aiConfig } from "@/lib/ai-openai";
 import { requireUser } from "@/lib/auth";
 
 type EvalRow = { analysis_id: string; created_at: string; stroke: string | null; overall: number | null; strengths: { label: string }[]; issues: { label: string }[] };
@@ -144,7 +144,7 @@ export default async function AcademyPlayerPage({ params, searchParams }: { para
         <Card>
           <h2 className="text-lg font-bold">{t("aiTitle")}</h2>
           <div className="mt-3">
-            {claudeConfig() ? (
+            {aiConfig() ? (
               <AiPlayerProposal
                 academyId={a}
                 playerId={id}

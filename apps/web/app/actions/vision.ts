@@ -1,7 +1,7 @@
 "use server";
 
 import { decompressPose, evaluateBiomech, GNO_MIN_CONFIDENCE, measureStroke, parsePerspective, type Perspective, type AreaResult, type BiomechConfig, type BiomechResult, type Finding, type Measurement } from "@playnex/core";
-import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, searchKnowledge, gnoEvaluation, todayIn, visualCap, visualMetrics, type Focus, type GnoReview, type VisualReview } from "@playnex/core";
+import { addDays, applyMetricChecks, applyVisualAreas, buildPlan, evaluate, MIN_ANSWER_SCORE, pointsEvaluation, searchKnowledge, gnoEvaluation, todayIn, visualCap, visualMetrics, type Focus, type GnoReview, type VisualReview } from "@playnex/core";
 import {
   exerciseSchema,
   fieldsWithErrors,
@@ -19,7 +19,7 @@ import { redirect } from "@/i18n/navigation";
 import { getUser } from "@/lib/auth";
 import { formToObject, keepValues, type FormState } from "@/lib/forms";
 import { activeMethodology, coachMethodology, exerciseLibrary, knowledgeDocs, playerContext, POSE_MODEL } from "@/lib/vision";
-import { claudeConfig } from "@/lib/ai-claude";
+import { aiConfig } from "@/lib/ai-openai";
 import { parseStoredReview, strokeProfile } from "@/lib/vision-visual";
 import { aiAnswer, aiEnabled } from "@/lib/vision-ai";
 import type { AiSource } from "@/lib/ai-types";
@@ -193,7 +193,7 @@ export async function saveAnalysis(payload: AnalysisPayload): Promise<{ id?: str
   // La toma principal con vídeo para revisar: GNOHUB lo revisa aparte (puede tardar más de un
   // minuto y Cloudflare corta a los 100 s sin respuesta). El navegador llama luego a /api/ai/visual
   // y después a finishAnalysis, que termina la evaluación con esa revisión.
-  if (p.video.primary && p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg` && claudeConfig()) {
+  if (p.video.primary && p.keyframesPath && p.keyframesPath === `${user.id}/${p.video.videoId}-keys.jpg` && aiConfig()) {
     return { id: analysis.id, review: true };
   }
   return completeAnalysis(supabase, user.id, p, analysis.id, stroke, methodology, null, null);
@@ -217,8 +217,8 @@ export async function finishAnalysis(payload: AnalysisPayload, analysisId: strin
   const methodology = await activeMethodology(supabase);
   if (!methodology) return { error: "vision.no_methodology" };
   const { data: row } = await supabase.from("ai_analysis_reviews").select("content").eq("analysis_id", analysisId).eq("kind", "visual").maybeSingle();
-  const { visual, gno } = parseStoredReview(row?.content);
-  return completeAnalysis(supabase, user.id, p, analysisId, stroke, methodology, visual, gno);
+  const { visual, gno, points } = parseStoredReview(row?.content);
+  return completeAnalysis(supabase, user.id, p, analysisId, stroke, methodology, visual, gno, points);
 }
 
 /**
@@ -296,11 +296,13 @@ async function completeAnalysis(
   methodology: NonNullable<Awaited<ReturnType<typeof activeMethodology>>>,
   visual: VisualReview | null,
   gno: GnoReview | null,
+  points: ReturnType<typeof parseStoredReview>["points"] = null,
 ): Promise<{ id?: string; error?: string }> {
   const user = { id: userId };
   const analysis = { id: analysisId };
   const config = methodology.config;
-  const vm = visual ? visualMetrics(visual) : [];
+  // Con la evaluación de OpenAI (puntos por apartado) ya no hay aspectos «ai_» sueltos que guardar
+  const vm = visual && !points ? visualMetrics(visual) : [];
   if (vm.length) {
     await supabase.from("vision_metrics").insert(vm.map((m) => ({ analysis_id: analysis.id, user_id: user.id, code: m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence, frames: m.frames, note: m.note ?? null })));
   }
@@ -348,7 +350,22 @@ async function completeAnalysis(
   const warnings = ev.issues.filter((i) => i.indicator === "ai_visible" || i.indicator === "ai_match");
   const bio = await runBiomech(supabase, user.id, analysis.id, p, stroke, gno);
   let stored: { overall: number | null; confidence: number; areas: AreaResult[]; strengths: Finding[]; issues: Finding[] };
-  if (bio) {
+  if (points && gno) {
+    // EVALUACIÓN OPENAI: la nota es la SUMA DEL SERVIDOR de los 6 apartados (100 puntos). El motor
+    // biomecánico sigue midiendo (se guarda para el Debug Lab) pero no decide la nota.
+    const pe = pointsEvaluation({ points: points.points, total: points.total, overall_confidence: points.overall_confidence, gno: { errors: [], strengths: gno.strengths.map((x) => ({ note: x.note, at: null, confidence: x.confidence })) } });
+    stored = {
+      overall: pe.overall,
+      confidence: pe.confidence,
+      areas: pe.areas,
+      strengths: pe.strengths,
+      issues: [
+        ...warnings,
+        ...(g?.issues ?? []),
+        ...(pe.overall === null ? [{ indicator: "pts_no_score", label: "Sin nota global: en este vídeo no se pueden evaluar suficientes apartados. Repite el vídeo desde la perspectiva recomendada y con el cuerpo entero visible.", score: 0, priority: 9 }] : []),
+      ],
+    };
+  } else if (bio) {
     const r = bio.result;
     const names: Record<string, string> = { chain: "Cadena cinética", impact: "Impacto (estimado)", ranges: "Rangos articulares", prep: "Preparación", finish: "Terminación" };
     const areas: AreaResult[] = (Object.keys(names) as (keyof typeof names)[]).map((k) => {
@@ -744,7 +761,7 @@ export async function askVision(question: string): Promise<LearnAnswer> {
   // Con IA (si el propietario la activa): la IA desarrolla la respuesta y usa como complemento la
   // metodología del entrenador y la base de GNOHUB
   const ai = (await aiEnabled(supabase))
-    ? await aiAnswer(q, {
+    ? await aiAnswer(supabase, user.id, q, {
         coach: await coachMethodology(supabase, user.id),
         base: out,
         player: mine.map((m) => `${m.stroke}: ${m.overall ?? "sin nota"} /10 (${m.date.slice(0, 10)})`).join("\n"),

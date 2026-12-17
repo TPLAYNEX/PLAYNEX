@@ -80,6 +80,7 @@ export async function saveAiSettings(_prev: FormState, formData: FormData): Prom
   const supabase = await staff();
   if (!supabase) return { error: "notLoggedIn" };
   const instructions = String(formData.get("instructions") ?? "").slice(0, 8000);
+  const visionInstructions = String(formData.get("vision_instructions") ?? "").slice(0, 8000);
   const topics = String(formData.get("topics") ?? "")
     .split("\n")
     .map((x) => x.trim())
@@ -88,6 +89,7 @@ export async function saveAiSettings(_prev: FormState, formData: FormData): Prom
   const hours = Math.max(0, Math.min(24 * 90, Number(formData.get("every") ?? 168) || 0));
   const rows = [
     { key: "instructions", value: instructions },
+    { key: "vision_instructions", value: visionInstructions },
     { key: "research_topics", value: topics },
     { key: "research_every_hours", value: hours },
   ];

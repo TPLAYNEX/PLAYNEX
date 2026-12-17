@@ -24,4 +24,5 @@ export * from "./vision/capture";
 export * from "./vision/gnohub";
 export * from "./vision/biomech";
 export * from "./vision/capture-plan";
+export * from "./vision/openai-eval";
 export * from "./academy/training";

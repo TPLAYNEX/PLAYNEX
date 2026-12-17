@@ -25,7 +25,9 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       AI_GATEWAY_URL_SECRET: ${{ secrets.AI_GATEWAY_URL }}
       AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6.3-astra' }}
+      AI_MONTHLY_BUDGET_USD: ${{ vars.AI_MONTHLY_BUDGET_USD || '20' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -99,10 +101,15 @@ jobs:
           printf '%s' "$AI_GATEWAY_URL" | pnpm exec wrangler secret put AI_GATEWAY_URL
           printf '%s' "$AI_GATEWAY_TOKEN" | pnpm exec wrangler secret put AI_GATEWAY_TOKEN
 
-      - name: IA con Claude — clave de la API de Anthropic (servicio de pago aprobado por el propietario)
-        if: steps.check.outputs.ready == 'true' && env.ANTHROPIC_API_KEY != ''
+      # OpenAI es la ÚNICA IA de GNOHUB (aprobada por el propietario, límite de 20 USD/mes para las
+      # pruebas). La clave pasa de GitHub Secrets a Cloudflare sin imprimirse nunca.
+      - name: IA con OpenAI — clave, modelo y presupuesto mensual
+        if: steps.check.outputs.ready == 'true' && env.OPENAI_API_KEY != ''
         working-directory: apps/web
-        run: printf '%s' "$ANTHROPIC_API_KEY" | pnpm exec wrangler secret put ANTHROPIC_API_KEY
+        run: |
+          printf '%s' "$OPENAI_API_KEY" | pnpm exec wrangler secret put OPENAI_API_KEY
+          printf '%s' "$OPENAI_MODEL" | pnpm exec wrangler secret put OPENAI_MODEL
+          printf '%s' "$AI_MONTHLY_BUDGET_USD" | pnpm exec wrangler secret put AI_MONTHLY_BUDGET_USD
 
       - name: Supabase — direcciones permitidas para los emails
         if: steps.check.outputs.ready == 'true' && steps.publish.outputs.url != ''

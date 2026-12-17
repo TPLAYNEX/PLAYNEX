@@ -43,7 +43,7 @@ export function KnowledgeForm({ item }: { item?: { id: string; title: string; bo
 }
 
 /** Instrucciones de la IA y temas de investigación periódica. */
-export function SettingsForm({ instructions, topics, every }: { instructions: string; topics: string[]; every: number }) {
+export function SettingsForm({ instructions, visionInstructions, topics, every }: { instructions: string; visionInstructions: string; topics: string[]; every: number }) {
   const t = useTranslations("AdminAi");
   const [state, action] = useActionState(saveAiSettings, initialFormState);
   return (
@@ -51,6 +51,9 @@ export function SettingsForm({ instructions, topics, every }: { instructions: st
       <FormMessage state={state} />
       <Field label={t("fInstructions")} htmlFor="ai-instructions" hint={t("fInstructionsHint")}>
         <Textarea id="ai-instructions" name="instructions" rows={6} defaultValue={instructions} />
+      </Field>
+      <Field label={t("fVisionInstructions")} htmlFor="ai-vision-instructions" hint={t("fVisionInstructionsHint")}>
+        <Textarea id="ai-vision-instructions" name="vision_instructions" rows={6} defaultValue={visionInstructions} />
       </Field>
       <Field label={t("fTopics")} htmlFor="ai-topics" hint={t("fTopicsHint")}>
         <Textarea id="ai-topics" name="topics" rows={5} defaultValue={topics.join("\n")} />

@@ -1,20 +1,18 @@
 import "server-only";
 
 /**
- * IA para «¿Quieres aprender hoy?» — PREPARADA Y APAGADA.
- *
- * Solo se usa si el propietario lo aprueba (es un servicio de pago): hace falta
- *  1) el secreto ANTHROPIC_API_KEY en Cloudflare, y
- *  2) platform_settings.vision_ai = {"enabled": true}.
- * La IA redacta la respuesta; la metodología del entrenador (si la hay) y la base de GNOHUB
- * se le pasan como complemento y referencia, junto con los datos del jugador.
+ * IA para «¿Quieres aprender hoy?» (respuesta escrita, sin directo).
+ * Se usa solo si OpenAI está configurado (OPENAI_API_KEY) y el propietario la tiene activada
+ * (platform_settings.vision_ai = {"enabled": true}). La IA redacta la respuesta; la metodología del
+ * entrenador (si la hay) y la base de GNOHUB se le pasan como complemento y referencia.
  */
+import { aiConfig, aiOnce, NAMING } from "@/lib/ai-openai";
 import type { createClient } from "@/lib/supabase/server";
 
 type DB = Awaited<ReturnType<typeof createClient>>;
 
 export async function aiEnabled(supabase: DB): Promise<boolean> {
-  if (!process.env.ANTHROPIC_API_KEY) return false;
+  if (!aiConfig()) return false;
   const { data } = await supabase.from("platform_settings").select("value").eq("key", "vision_ai").maybeSingle();
   return Boolean((data?.value as { enabled?: boolean } | null)?.enabled);
 }
@@ -28,37 +26,20 @@ export type AiContext = {
   player: string;
 };
 
-/**
- * La IA desarrolla la respuesta con su conocimiento de pádel. La metodología del entrenador y la
- * base de GNOHUB sirven de complemento y referencia: si hablan del tema, la respuesta las sigue
- * (primero la del entrenador). No se inventan datos del jugador.
- */
-export async function aiAnswer(question: string, ctx: AiContext): Promise<string | null> {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return null;
+export async function aiAnswer(supabase: DB, userId: string, question: string, ctx: AiContext): Promise<string | null> {
   const base = ctx.base.map((c) => `## ${c.title}\n${c.body}`).join("\n\n");
   const coach = ctx.coach ? `Metodología del entrenador «${ctx.coach.name}»:\n${ctx.coach.text}` : "(no hay metodología de entrenador)";
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({
-      model: process.env.VISION_AI_MODEL ?? "claude-haiku-5-5",
-      max_tokens: 900,
-      system:
-        "Eres el entrenador virtual de GNOHUB Vision (pádel). Responde en el idioma de la pregunta, de forma sencilla, práctica y bien explicada. " +
-        "Desarrolla tú la respuesta con tu conocimiento de pádel. Usa como complemento y referencia la metodología que se te da: " +
-        "si hay metodología del entrenador y trata el tema, síguela y menciónala; si no, apóyate en nuestra metodología (la memoria base). Llámala siempre «nuestra metodología», nunca «metodología GNOHUB». " +
-        "Si lo que sabes contradice la metodología del entrenador, prevalece la del entrenador. " +
-        "No inventes datos del jugador: usa solo los que se te dan. No des consejos médicos.",
-      messages: [
-        {
-          role: "user",
-          content: `${coach}\n\nNuestra metodología (memoria base):\n${base || "(nada relacionado)"}\n\nDatos del jugador:\n${ctx.player || "(sin datos)"}\n\nPregunta: ${question}`,
-        },
-      ],
-    }),
-  }).catch(() => null);
-  if (!res?.ok) return null;
-  const json = (await res.json().catch(() => null)) as { content?: { type: string; text?: string }[] } | null;
-  return json?.content?.find((c) => c.type === "text")?.text ?? null;
+  const res = await aiOnce({
+    system: [
+      "Eres el entrenador virtual de GNOHUB Vision (pádel). Responde en el idioma de la pregunta, de forma sencilla, práctica y bien explicada.",
+      "Desarrolla tú la respuesta con tu conocimiento de pádel. Usa como complemento y referencia la metodología que se te da: si hay metodología del entrenador y trata el tema, síguela; si no, apóyate en nuestra metodología. Si lo que sabes contradice la metodología del entrenador, prevalece la del entrenador.",
+      NAMING,
+      "No inventes datos del jugador: usa solo los que se te dan. No des consejos médicos.",
+    ].join("\n"),
+    content: `${coach}\n\nNuestra metodología (memoria base):\n${base || "(nada relacionado)"}\n\nDatos del jugador:\n${ctx.player || "(sin datos)"}\n\nPregunta: ${question}`,
+    maxTokens: 3000,
+    effort: "low",
+    log: { supabase, userId, task: "learn_answer", debug: { memory: ctx.base.map((b) => b.title) } },
+  });
+  return res?.text ?? null;
 }

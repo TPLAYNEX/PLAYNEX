@@ -2420,7 +2420,28 @@
       "labelVerified": "Verificada por un entrenador: {stroke}",
       "labelNotVerified": "Sin verificar por un entrenador",
       "labelNoSample": "Este vídeo no tiene permiso para entrenar (no hay muestra).",
-      "verify": "Verificar golpe"
+      "verify": "Verificar golpe",
+      "openai": {
+        "title": "OpenAI · Debug Lab",
+        "month": "Consumo del mes: {cost} de {budget} USD ({calls} llamadas)",
+        "none": "Este análisis no tiene llamadas a OpenAI registradas (puede ser anterior a la migración).",
+        "analysisCost": "Coste de este análisis: {cost} ({n} llamadas)",
+        "tokens": "tokens: {input} entrada ({cached} en caché) · {output} salida ({reasoning} de razonamiento)",
+        "images": "{n} imágenes",
+        "frames": "Fotogramas enviados ({n})",
+        "sheet": "Hoja {n}",
+        "measurements": "Mediciones corporales enviadas ({n})",
+        "memory": "Memoria recuperada",
+        "memProfile": "Perfil del golpe: {v}",
+        "memEngine": "Regla del motor: {v}",
+        "memKnowledge": "Conocimientos: {v}",
+        "memInstructions": "Instrucciones del propietario: generales {owner} · Vision {vision}",
+        "memCorrections": "Correcciones de entrenadores usadas: {n}",
+        "prompt": "Instrucciones y texto enviados",
+        "points": "Puntos: {sum} de {max} evaluables → nota {score}/100",
+        "confidence": "confianza {pct} %",
+        "notEvaluable": "no evaluable"
+      }
     },
     "setup": {
       "title": "1. ¿Qué golpe vas a grabar?",
@@ -2781,6 +2802,8 @@
     "fTopics": "Temas que investigar",
     "fTopicsHint": "Uno por línea. La IA busca estudios sobre ellos y te deja propuestas.",
     "fEvery": "Investigar cada (horas)",
-    "fEveryHint": "168 = una vez por semana. 0 = solo cuando pulses «Investigar ahora»."
+    "fEveryHint": "168 = una vez por semana. 0 = solo cuando pulses «Investigar ahora».",
+    "fVisionInstructions": "Instrucciones permanentes para evaluar golpes (Vision)",
+    "fVisionInstructionsHint": "OpenAI las aplica en cada análisis de golpe, junto con la memoria biomecánica y las correcciones de los entrenadores. No hace falta tocar código."
   }
 }

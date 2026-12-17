@@ -1,4 +1,4 @@
-import { claudeConfig, claudeStream, NAMING } from "@/lib/ai-claude";
+import { aiConfig, aiStream, NAMING } from "@/lib/ai-openai";
 import { getUser } from "@/lib/auth";
 
 type EvalRow = { created_at: string; stroke: string | null; overall: number | null; strengths: { label: string }[]; issues: { label: string }[] };
@@ -9,7 +9,7 @@ type EvalRow = { created_at: string; stroke: string | null; overall: number | nu
  * observaciones del entrenador. Solo para el equipo técnico de la academia. Se guarda la última.
  */
 export async function POST(request: Request) {
-  if (!claudeConfig()) return Response.json({ error: "ai_offline" }, { status: 503 });
+  if (!aiConfig()) return Response.json({ error: "ai_offline" }, { status: 503 });
   const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
   const body = (await request.json().catch(() => ({}))) as { academyId?: unknown; playerId?: unknown };
@@ -60,12 +60,14 @@ export async function POST(request: Request) {
     "No des diagnósticos médicos. Usa listas cortas y negritas solo en lo importante.",
   ].join("\n");
 
-  const stream = await claudeStream({
+  const stream = await aiStream({
     system,
     messages: [{ role: "user", content: `${lines.join("\n")}\n\n¿Qué mejorarías de este jugador y qué entrenamiento le pondrías?` }],
     webSearch: false,
-    maxTokens: 1800,
+    maxTokens: 5000,
     status: "thinking",
+    effort: "low",
+    log: { supabase, userId: user.id, task: "academy_player" },
     onDone: async (text) => {
       await supabase
         .from("academy_player_notes")

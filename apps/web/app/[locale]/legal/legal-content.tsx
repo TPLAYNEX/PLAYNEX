@@ -28,19 +28,18 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
         body: "Cuando reservas en un club, ese club accede a los datos necesarios para gestionar tu reserva. Para los datos que cada club gestiona sobre sus clientes, el club es el responsable y GNOHUB actúa como encargado del tratamiento.",
       },
       {
-        heading: "Inteligencia artificial (Anthropic)",
+        heading: "Inteligencia artificial (OpenAI)",
         body: (
           <>
-            El asistente «¿Qué quieres aprender hoy?» y el análisis con IA de Vision usan Claude, un modelo de Anthropic PBC (Estados Unidos), que actúa como encargado del
-            tratamiento. Solo cuando usas estas funciones se le envía lo necesario para responder: tu pregunta y la conversación, tu nivel y mano dominante, los datos
-            medidos de tus análisis y, en el análisis de golpes, la foto del momento del impacto. Según sus condiciones comerciales, Anthropic no usa estos datos para
-            entrenar sus modelos y los borra en un máximo de 30 días, salvo que deba conservarlos más tiempo por ley o para hacer cumplir su política de uso. La
-            transferencia a Estados Unidos se ampara en las garantías del RGPD recogidas en el acuerdo de tratamiento de datos de Anthropic. Las conversaciones y los
-            comentarios de la IA se guardan en tu cuenta de GNOHUB y solo los ves tú (y tu entrenador, en el caso de tus análisis). Las respuestas de la IA pueden
-            contener errores: no sustituyen a un entrenador ni a un profesional sanitario. No incluyas en tus preguntas datos de salud ni de terceros. Más información
-            en{" "}
-            <a href="https://privacy.claude.com" target="_blank" rel="noopener noreferrer" className="underline">
-              privacy.claude.com
+            El asistente «¿Qué quieres aprender hoy?» y el análisis con IA de Vision usan un modelo de OpenAI (Estados Unidos), a través de su API, que actúa como encargado
+            del tratamiento. Solo cuando usas estas funciones se le envía lo necesario para responder: tu pregunta y la conversación, tu nivel, los datos medidos de tus
+            análisis y, en el análisis de golpes, fotogramas del vídeo del golpe. Según las condiciones de su API, OpenAI no usa estos datos para entrenar sus modelos
+            y solo los conserva temporalmente para vigilar abusos, salvo que la ley le obligue a conservarlos más tiempo. La transferencia a Estados Unidos se ampara en
+            las garantías del RGPD recogidas en el acuerdo de tratamiento de datos de OpenAI. Las conversaciones y los comentarios de la IA se guardan en tu cuenta de
+            GNOHUB y solo los ves tú (y tu entrenador, en el caso de tus análisis). Las respuestas de la IA pueden contener errores: no sustituyen a un entrenador ni a
+            un profesional sanitario. No incluyas en tus preguntas datos de salud ni de terceros. Más información en{" "}
+            <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline">
+              openai.com/policies
             </a>
             .
           </>
@@ -79,18 +78,18 @@ export const privacy: Record<"es" | "en", LegalDoc> = {
         body: "When you book at a club, that club accesses the data needed to manage your booking. For customer data each club manages, the club is the controller and GNOHUB acts as processor.",
       },
       {
-        heading: "Artificial intelligence (Anthropic)",
+        heading: "Artificial intelligence (OpenAI)",
         body: (
           <>
-            The «What do you want to learn today?» assistant and Vision's AI analysis use Claude, a model by Anthropic PBC (United States), acting as data processor.
-            Only when you use these features is it sent what it needs to answer: your question and the conversation, your level and dominant hand, the measured data of
-            your analyses and, for stroke analysis, the photo of the moment of impact. Under its commercial terms, Anthropic does not use this data to train its models
-            and deletes it within 30 days, unless it must keep it longer by law or to enforce its usage policy. The transfer to the United States relies on the GDPR
-            safeguards in Anthropic&apos;s data processing agreement. Conversations and AI comments are stored in your GNOHUB account and only you can see them (and your
-            coach, for your analyses). AI answers may contain mistakes: they do not replace a coach or a healthcare professional. Do not include health data or other
-            people&apos;s data in your questions. More information at{" "}
-            <a href="https://privacy.claude.com" target="_blank" rel="noopener noreferrer" className="underline">
-              privacy.claude.com
+            The «What do you want to learn today?» assistant and Vision&apos;s AI analysis use a model by OpenAI (United States), through its API, acting as data processor.
+            Only when you use these features is it sent what it needs to answer: your question and the conversation, your level, the measured data of your analyses
+            and, for stroke analysis, frames of the stroke video. Under its API terms, OpenAI does not use this data to train its models and only keeps it temporarily
+            for abuse monitoring, unless the law requires it to keep it longer. The transfer to the United States relies on the GDPR safeguards in OpenAI&apos;s data
+            processing agreement. Conversations and AI comments are stored in your GNOHUB account and only you can see them (and your coach, for your analyses). AI
+            answers may contain mistakes: they do not replace a coach or a healthcare professional. Do not include health data or other people&apos;s data in your
+            questions. More information at{" "}
+            <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline">
+              openai.com/policies
             </a>
             .
           </>

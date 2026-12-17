@@ -5,7 +5,11 @@ import {
   parseGnoReview,
   parsePerspective,
   PERSPECTIVES,
+  POINTS_KEYS,
+  POINTS_MAX,
+  POINTS_NAMES,
   sortGnoErrors,
+  type StoredOpenAiReview,
   type BiomechConfig,
   type BiomechResult,
   type Measurement,
@@ -15,6 +19,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { DiagnosisReviewForm, VerifyStrokeForm } from "@/components/vision/diagnosis-review-form";
+import { OpenAiDebug } from "@/components/vision/openai-debug";
 import { ValidationViewer } from "@/components/vision/validation-viewer";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/lib/admin";
@@ -39,7 +44,7 @@ export default async function ValidatePage({
   const tb = await getTranslations("Vision.biomech");
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, user_id, pose, vision_videos(id, stroke, storage_path, width, height, laterality, perspective_deg, camera_side, stroke_check, stroke_source)")
+    .select("id, user_id, pose, keyframes_path, vision_videos(id, stroke, storage_path, width, height, laterality, perspective_deg, camera_side, stroke_check, stroke_source)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
@@ -67,9 +72,11 @@ export default async function ValidatePage({
   const m = (bioRow?.measurement ?? null) as Measurement | null;
   const r = (bioRow?.result ?? null) as BiomechResult | null;
   let gno = null;
+  let oa: StoredOpenAiReview | null = null;
   try {
-    const j = visual?.content ? (JSON.parse(visual.content) as { gno?: unknown }) : null;
+    const j = visual?.content ? (JSON.parse(visual.content) as { gno?: unknown; source?: string }) : null;
     gno = j?.gno ? parseGnoReview(JSON.stringify(j.gno)) : null;
+    oa = j?.source === "openai" ? (j as unknown as StoredOpenAiReview) : null;
   } catch {
     gno = null;
   }
@@ -109,6 +116,14 @@ export default async function ValidatePage({
   const mine = new Map(((reviews ?? []) as { item_key: string; verdict: string; modified_text: string | null; comment: string | null; reviewer_id: string }[]).filter((x) => x.reviewer_id === user.id).map((x) => [x.item_key, x]));
   const others = ((reviews ?? []) as { item_key: string; verdict: string }[]).length;
   const items: { key: string; label: string; detail: string[] }[] = [
+    // Puntos de OpenAI por apartado: corregirlos aquí alimenta la memoria de los próximos análisis
+    ...(oa
+      ? POINTS_KEYS.map((k) => ({
+          key: `pts:${k}`,
+          label: `${POINTS_NAMES[k]}: ${oa!.total.byKey[k] === null ? "—" : `${oa!.total.byKey[k]}/${POINTS_MAX[k]}`}`,
+          detail: [oa!.points[k]?.justification ?? ""].filter(Boolean),
+        }))
+      : []),
     ...(r?.rules ?? []).map((x) => ({
       key: `rule:${x.code}`,
       label: `${x.label} — ${tb(`ruleStatus.${x.status}`)}`,
@@ -129,6 +144,7 @@ export default async function ValidatePage({
       </Link>
       <h2 className="text-xl font-bold">{(video?.stroke ?? "—").replace(/_/g, " ")}</h2>
       <ValidationViewer src={signed.data?.signedUrl ?? null} frames={frames} series={series} markers={markers} bands={bands} aspect={w / h} />
+      <OpenAiDebug supabase={supabase} analysisId={id} keyframesPath={(analysis.keyframes_path as string | null) ?? null} review={oa} />
 
       {r && m ? (
         <Card>

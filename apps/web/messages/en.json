@@ -2420,7 +2420,28 @@
       "labelVerified": "Verified by a coach: {stroke}",
       "labelNotVerified": "Not verified by a coach",
       "labelNoSample": "This video has no training permission (no sample).",
-      "verify": "Verify stroke"
+      "verify": "Verify stroke",
+      "openai": {
+        "title": "OpenAI · Debug Lab",
+        "month": "Usage this month: {cost} of {budget} USD ({calls} calls)",
+        "none": "This analysis has no recorded OpenAI calls (it may predate the migration).",
+        "analysisCost": "Cost of this analysis: {cost} ({n} calls)",
+        "tokens": "tokens: {input} input ({cached} cached) · {output} output ({reasoning} reasoning)",
+        "images": "{n} images",
+        "frames": "Frames sent ({n})",
+        "sheet": "Sheet {n}",
+        "measurements": "Body measurements sent ({n})",
+        "memory": "Memory retrieved",
+        "memProfile": "Stroke profile: {v}",
+        "memEngine": "Engine rule: {v}",
+        "memKnowledge": "Knowledge: {v}",
+        "memInstructions": "Owner instructions: general {owner} · Vision {vision}",
+        "memCorrections": "Coach corrections used: {n}",
+        "prompt": "Instructions and text sent",
+        "points": "Points: {sum} of {max} evaluable → score {score}/100",
+        "confidence": "confidence {pct} %",
+        "notEvaluable": "not evaluable"
+      }
     },
     "setup": {
       "title": "1. Which stroke are you recording?",
@@ -2781,6 +2802,8 @@
     "fTopics": "Topics to research",
     "fTopicsHint": "One per line. The AI looks for studies on them and leaves you proposals.",
     "fEvery": "Research every (hours)",
-    "fEveryHint": "168 = once a week. 0 = only when you press “Research now”."
+    "fEveryHint": "168 = once a week. 0 = only when you press “Research now”.",
+    "fVisionInstructions": "Permanent instructions for stroke evaluation (Vision)",
+    "fVisionInstructionsHint": "OpenAI applies them in every stroke analysis, together with the biomechanical memory and coach corrections. No code changes needed."
   }
 }

@@ -1,6 +1,6 @@
 import { MIN_ANSWER_SCORE, searchKnowledge } from "@playnex/core";
-import { aiGateway, type AiSource } from "@/lib/ai-gateway";
-import { claudeChatStream, claudeConfig } from "@/lib/ai-claude";
+import type { AiSource } from "@/lib/ai-types";
+import { aiChatStream, aiConfig } from "@/lib/ai-openai";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, knowledgeDocs, playerContext } from "@/lib/vision";
 
@@ -9,13 +9,12 @@ const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 40;
 
 /**
  * Chat con la IA: guarda la conversación (solo la ve su dueño), añade los datos del jugador
- * (perfil y análisis de Vision) y reenvía la respuesta según se genera. Responde el servidor
- * propio (Qwen) o Claude (API de Anthropic) según lo que esté configurado.
+ * (perfil y análisis de Vision) y reenvía la respuesta según se genera. Responde OpenAI (la única IA
+ * de GNOHUB), con la memoria base y las instrucciones del propietario. Sin respaldo de otra IA.
  */
 export async function POST(request: Request) {
-  const gw = aiGateway();
-  const useClaude = Boolean(claudeConfig()) && process.env.AI_PROVIDER !== "own";
-  if (!gw && !useClaude) return Response.json({ error: "ai_offline" }, { status: 503 });
+  const useAi = Boolean(aiConfig());
+  if (!useAi) return Response.json({ error: "ai_offline" }, { status: 503 });
   const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
 
@@ -24,7 +23,7 @@ export async function POST(request: Request) {
   if (message.length < 2) return Response.json({ error: "vision_question_short" }, { status: 400 });
   const web = body.web === "on" || body.web === "off" ? body.web : "auto";
 
-  if (useClaude) {
+  if (useAi) {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const { count } = await supabase
       .from("ai_messages")
@@ -81,9 +80,9 @@ export async function POST(request: Request) {
   }
 
   let upstreamBody: ReadableStream<Uint8Array> | null = null;
-  if (useClaude) {
+  if (useAi) {
     // Memoria base: metodología de GNOHUB y conocimientos aprobados desde el panel de admin
-    const knowledge: Parameters<typeof claudeChatStream>[0]["knowledge"] = [];
+    const knowledge: Parameters<typeof aiChatStream>[0]["knowledge"] = [];
     let instructions = "";
     try {
       const docs = await knowledgeDocs(supabase);
@@ -101,16 +100,10 @@ export async function POST(request: Request) {
       /* sin memoria: responde igualmente */
     }
     const coach = await coachMethodology(supabase, user.id).catch(() => null);
-    upstreamBody = await claudeChatStream({ message, history, instructions, knowledge, coach, player: context.join("\n"), web });
-  }
-  // Servidor propio: si es el elegido, o como respaldo si Claude no responde
-  if (!upstreamBody && gw) {
-    const upstream = await fetch(`${gw.url}/v1/chat`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${gw.token}`, "content-type": "application/json" },
-      body: JSON.stringify({ user_id: user.id, message, history, player_context: context.join("\n"), web }),
-    }).catch(() => null);
-    upstreamBody = upstream?.ok ? upstream.body : null;
+    upstreamBody = await aiChatStream(
+      { message, history, instructions, knowledge, coach, player: context.join("\n"), web },
+      { supabase, userId: user.id, task: "chat", debug: { conversation: conversationId } },
+    );
   }
   if (!upstreamBody) return Response.json({ error: "ai_offline" }, { status: 503 });
 

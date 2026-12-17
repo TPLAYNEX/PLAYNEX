@@ -1,11 +1,11 @@
-import { checkPositions, positionScore, sortGnoErrors, type BiomechResult, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
-import { claudeConfig, claudeStream, NAMING, type ClaudeContent } from "@/lib/ai-claude";
+import { checkPositions, POINTS_KEYS, POINTS_MAX, POINTS_NAMES, positionScore, sortGnoErrors, type BiomechResult, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
+import { aiConfig, aiStream, NAMING, type AiContent } from "@/lib/ai-openai";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } from "@/lib/vision";
-import { parseStoredReview, videoSheets, VISION_MODEL } from "@/lib/vision-visual";
+import { parseStoredReview, videoSheets } from "@/lib/vision-visual";
 
 /**
- * La IA (Claude) y un análisis de Vision. Recibe el vídeo del golpe (vista general + cámara lenta) y los datos REALES medidos
+ * La IA (OpenAI) y un análisis de Vision. Recibe el vídeo del golpe (vista general + cámara lenta) y los datos REALES medidos
  * (notas, posiciones, puntos fuertes y a mejorar), según la metodología del entrenador o la nuestra.
  *   mode "complement" → se pide solo al abrir el informe: completa el análisis y da ejercicios.
  *   mode "summary"    → botón «Análisis con IA»: resume el análisis realizado.
@@ -18,7 +18,7 @@ const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.str
 const streamHeaders = { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", "x-accel-buffering": "no" };
 
 export async function POST(request: Request) {
-  if (!claudeConfig()) return Response.json({ error: "ai_offline" }, { status: 503 });
+  if (!aiConfig()) return Response.json({ error: "ai_offline" }, { status: 503 });
   const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
   const body = (await request.json().catch(() => ({}))) as { analysisId?: unknown; mode?: unknown; withPosition?: unknown };
@@ -86,24 +86,30 @@ export async function POST(request: Request) {
   const notEval = checks.filter((c) => c.status === "not_evaluable").length;
   if (notEval) lines.push(`${notEval} posiciones no se pudieron medir en este vídeo (no las valores).`);
 
-  // Motor biomecánico (MEDIDO, determinista): lo que la IA tiene que explicar sin contradecirlo
+  // Mediciones corporales del motor (solo valores medidos; su antigua nota matemática ya no cuenta)
   const { data: bioRow } = await supabase.from("vision_biomech_results").select("result").eq("analysis_id", id).maybeSingle();
   const bio = (bioRow?.result ?? null) as BiomechResult | null;
   if (bio) {
     const vars = bio.variables
-      .filter((v) => v.preferred || v.kind !== "not_evaluable")
-      .map((v) => `- ${v.code}: ${v.value === null ? "no evaluable" : `${v.value}${v.unit}`} [${v.kind}] zona ${v.zone}${v.preferred ? ` (preferente provisional ${v.preferred[0]}–${v.preferred[1]}${v.unit} ± ${v.margin})` : ""}`)
+      .filter((v) => v.kind !== "not_evaluable" && v.value !== null)
+      .map((v) => `- ${v.code}: ${v.value}${v.unit} [${v.kind === "measured" ? "medido" : "estimado"}]`)
       .join("\n");
-    const rules = bio.rules.map((r) => `- ${r.label}: ${r.status === "confirmed" ? "CONFIRMADO" : "solo revisión (1 evidencia)"} → ${r.evidence.map((e) => e.text).join("; ")}`).join("\n");
-    lines.push(
-      `MOTOR BIOMECÁNICO GNOHUB (configuración ${bio.configVersion}, provisional): clasificación ${bio.classification}; compatibilidad ${bio.score === null ? "sin nota (faltan datos esenciales)" : `${bio.score}/100`}; confianza ${Math.round(bio.confidence * 100)} %.\nVariables:\n${vars}\nReglas:\n${rules || "ninguna"}`,
-    );
+    if (vars) lines.push(`Mediciones corporales (proyección 2D):\n${vars}`);
   }
 
   // Análisis GNOHUB (manual biomecánico + guía de grabación): errores observados, causas, hipótesis y confianza
   // Lo que la IA vio al revisar el vídeo a cámara lenta (empuñadura, tronco, hombros, pala, cadena cinética, terminación)
   const visualText = savedOf("visual");
-  const { visual, gno } = parseStoredReview(visualText);
+  const { visual, gno, points } = parseStoredReview(visualText);
+  if (points) {
+    lines.push(
+      `EVALUACIÓN GNOHUB (puntos por apartado; la nota global es su suma):\n${POINTS_KEYS.map((k) => {
+        const e = points.points[k];
+        const v = points.total.byKey[k];
+        return `- ${POINTS_NAMES[k]}: ${v === null ? "no evaluable" : `${v}/${POINTS_MAX[k]}`}${e ? ` — ${e.justification}` : ""}`;
+      }).join("\n")}`,
+    );
+  }
   if (gno) {
     const errs = sortGnoErrors(gno.errors)
       .map((e, i) => `${i + 1}. [${e.phase ?? "—"} · influencia ${e.influence} · confianza ${Math.round(e.confidence * 100)} %] OBSERVADO: ${e.observed}${e.causes.length ? ` | POSIBLES CAUSAS: ${e.causes.join("; ")}` : ""}${e.hypothesis ? ` | HIPÓTESIS: ${e.hypothesis}` : ""}${e.correction ? ` | CORRECCIÓN: ${e.correction}` : ""}${e.exercise ? ` | EJERCICIO: ${e.exercise}` : ""}`)
@@ -112,7 +118,7 @@ export async function POST(request: Request) {
       `Análisis GNOHUB (referencia principal):\nLateralidad vista: ${gno.laterality === "left" ? "zurdo" : gno.laterality === "right" ? "diestro" : "—"} · captura ${gno.capture.quality}${gno.capture.optimal === false ? " (perspectiva no óptima)" : ""} · pelota visible: ${gno.ballVisible ? "sí" : "NO (no se valora el objetivo táctico)"}\nErrores por prioridad:\n${errs || "—"}\nPuntos fuertes: ${gno.strengths.map((x) => x.note).join("; ") || "—"}\nNo evaluable: ${gno.notEvaluable.join("; ") || "—"}`,
     );
   }
-  if (visual) {
+  if (visual && !points) {
     const items = VISUAL_ITEMS.map((c) => (visual.items[c] ? `- ${c}: ${visual.items[c]!.score ?? "no visible"}/10 · ${visual.items[c]!.note}` : null)).filter(Boolean);
     lines.push(
       `Revisión del vídeo a cámara lenta (técnica vista; es lo MÁS FIABLE para la técnica): nota visual ${visual.overall ?? "—"}/10${visual.hand ? ` · juega con la mano ${visual.hand === "left" ? "izquierda" : "derecha"} (según el vídeo)` : ""}\n${items.join("\n")}${visual.summary ? `\nResumen: ${visual.summary}` : ""}`,
@@ -130,14 +136,14 @@ export async function POST(request: Request) {
   const coach = await coachMethodology(supabase, video.user_id).catch(() => null);
 
   // El vídeo (vista general + golpe a cámara lenta); en análisis antiguos, la foto del impacto
-  const content: Exclude<ClaudeContent, string> = [];
+  const content: Exclude<AiContent, string> = [];
   const sheets = await videoSheets(supabase, (analysis.keyframes_path as string | null) ?? null);
-  for (const data of sheets) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
+  for (const sh of sheets) content.push({ type: "image", data: sh.data, path: sh.path });
   if (!sheets.length && analysis.impact_frame_path) {
     const { data: blob } = await supabase.storage.from("vision-frames").download(analysis.impact_frame_path as string);
     if (blob && blob.size < 1_800_000) {
       const b64 = Buffer.from(await blob.arrayBuffer()).toString("base64");
-      content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } });
+      content.push({ type: "image", data: b64, path: analysis.impact_frame_path as string });
     }
   }
   const complement = savedOf("complement");
@@ -190,7 +196,7 @@ export async function POST(request: Request) {
     task,
     STRENGTHS_AND_ISSUES,
     "Sé exigente: un 9–10 es de profesional, casi perfecto; no infles la valoración.",
-    "Lo que da el MOTOR BIOMECÁNICO está medido: no lo contradigas ni inventes otros números; distingue siempre lo MEDIDO, lo ESTIMADO, tu INTERPRETACIÓN del vídeo y lo NO EVALUABLE. Una regla con una sola evidencia NO es un error confirmado. Una desviación de rango con un gesto coordinado es una posible variante técnica válida. Los rangos son provisionales.",
+    "La EVALUACIÓN GNOHUB (puntos por apartado y su justificación) es la valoración oficial: no la cambies ni inventes otras notas. Las mediciones corporales están medidas: no inventes otros números; distingue siempre lo MEDIDO, lo ESTIMADO, la INTERPRETACIÓN del vídeo y lo NO EVALUABLE.",
     "Sigue el análisis GNOHUB: distingue el ERROR OBSERVADO de sus POSIBLES CAUSAS y de las HIPÓTESIS, y di la confianza cuando sea baja. No inventes ángulos, velocidades, fuerzas ni medidas (solo valen los números calculados que se te dan) ni uses rangos biomecánicos como referencia universal. No digas que se cumple el objetivo táctico si no se ha visto la pelota. No valores lo que es no evaluable.",
     "Mano de la pala: la que se ve en el vídeo (puede ser diestro o zurdo); no supongas la del perfil.",
     "Al situar algo en el golpe, nombra el momento (en la espera, al acercarte a la bola, en el armado, en el impacto, en la terminación…), no rangos de tiempo.",
@@ -203,14 +209,15 @@ export async function POST(request: Request) {
     .filter(Boolean)
     .join("\n");
 
-  const model = VISION_MODEL;
-  const stream = await claudeStream({
+  const model = aiConfig()!.model;
+  const stream = await aiStream({
     system,
     messages: [{ role: "user", content }],
     webSearch: false,
-    model: VISION_MODEL,
-    maxTokens: mode === "complement" ? 1400 : 1200,
+    maxTokens: 4000,
     status: "thinking",
+    effort: "low",
+    log: { supabase, userId: user.id, task: `analysis_${kind}`, analysisId: id, debug: { frames: sheets.length * 12 } },
     onDone: async (text) => {
       // El del chat no se guarda: se rehace cada vez con los datos al día
       if (kind !== "intro") await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, kind, content: text.slice(0, 20000), model });

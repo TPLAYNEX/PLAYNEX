@@ -1,0 +1,345 @@
+import "server-only";
+
+import type { AiSource } from "./ai-types";
+import type { createClient } from "./supabase/server";
+
+/**
+ * OpenAI (Responses API) — la ÚNICA IA de GNOHUB.
+ *  - Clave: secreto del servidor OPENAI_API_KEY (Cloudflare). Nunca llega al navegador ni a los
+ *    registros: no se imprime en ningún sitio.
+ *  - Modelo: OPENAI_MODEL (por defecto gpt-6.3-astra).
+ *  - Salidas estructuradas con JSON Schema estricto (text.format = json_schema).
+ *  - Cada llamada se registra en ai_calls (tokens, coste, tiempo, lo enviado y lo recibido) para el
+ *    Debug Lab, y se corta al llegar al presupuesto mensual (AI_MONTHLY_BUDGET_USD, 20 por defecto).
+ *  - Sin respaldo de otra IA: si OpenAI no responde, la función devuelve null y la web lo dice.
+ */
+type DB = Awaited<ReturnType<typeof createClient>>;
+
+export function aiConfig(): { key: string; model: string } | null {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return null;
+  return { key, model: process.env.OPENAI_MODEL || "gpt-6.3-astra" };
+}
+
+/** Precio por millón de tokens (USD). Se puede cambiar con OPENAI_PRICE_INPUT/CACHED/OUTPUT. */
+const PRICES: Record<string, { input: number; cached: number; output: number }> = {
+  "gpt-6.3-astra": { input: 8, cached: 0.4, output: 40 },
+  "gpt-6.2-astra": { input: 8, cached: 0.4, output: 40 },
+  "gpt-6-astra": { input: 10, cached: 1, output: 50 },
+};
+export function priceOf(model: string) {
+  const base = PRICES[model] ?? PRICES["gpt-6.3-astra"]!;
+  const n = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
+  return { input: n(process.env.OPENAI_PRICE_INPUT, base.input), cached: n(process.env.OPENAI_PRICE_CACHED, base.cached), output: n(process.env.OPENAI_PRICE_OUTPUT, base.output) };
+}
+export const MONTHLY_BUDGET_USD = Number(process.env.AI_MONTHLY_BUDGET_USD) || 20;
+
+export type Usage = { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number }; output_tokens_details?: { reasoning_tokens?: number } };
+export function costOf(model: string, u: Usage | null | undefined): number {
+  if (!u) return 0;
+  const p = priceOf(model);
+  const cached = u.input_tokens_details?.cached_tokens ?? 0;
+  const input = Math.max(0, (u.input_tokens ?? 0) - cached);
+  return (input * p.input + cached * p.cached + (u.output_tokens ?? 0) * p.output) / 1_000_000;
+}
+
+/** Consumo del mes (todas las llamadas). */
+export async function monthUsage(supabase: DB): Promise<{ cost: number; calls: number }> {
+  const { data } = await supabase.rpc("ai_month_usage");
+  const j = (data ?? {}) as { cost_usd?: number | string; calls?: number };
+  return { cost: Number(j.cost_usd ?? 0), calls: Number(j.calls ?? 0) };
+}
+
+/** Lo que se registra en el Debug Lab de cada llamada. */
+export type CallLog = {
+  supabase: DB;
+  userId: string;
+  task: string;
+  analysisId?: string | null;
+  /** Lo enviado, para el Debug Lab (sin la clave): fotogramas (rutas), memoria recuperada… */
+  debug?: Record<string, unknown>;
+};
+
+async function logCall(log: CallLog | undefined, row: { model: string; status: "ok" | "error" | "budget"; error?: string; usage?: Usage | null; images: number; latency: number; request: unknown; response: unknown }) {
+  if (!log) return;
+  const u = row.usage ?? {};
+  await log.supabase
+    .from("ai_calls")
+    .insert({
+      user_id: log.userId,
+      analysis_id: log.analysisId ?? null,
+      task: log.task,
+      model: row.model,
+      status: row.status,
+      error: row.error?.slice(0, 1000) ?? null,
+      input_tokens: u.input_tokens ?? 0,
+      cached_tokens: u.input_tokens_details?.cached_tokens ?? 0,
+      output_tokens: u.output_tokens ?? 0,
+      reasoning_tokens: u.output_tokens_details?.reasoning_tokens ?? 0,
+      images: row.images,
+      cost_usd: Math.round(costOf(row.model, row.usage) * 1e6) / 1e6,
+      latency_ms: row.latency,
+      request: row.request,
+      response: row.response,
+    })
+    .then(
+      () => null,
+      () => null,
+    );
+}
+
+/** ¿Queda presupuesto este mes? */
+async function withinBudget(log: CallLog | undefined): Promise<boolean> {
+  if (!log) return true;
+  const { cost } = await monthUsage(log.supabase).catch(() => ({ cost: 0 }));
+  return cost < MONTHLY_BUDGET_USD;
+}
+
+/** Contenido de entrada: texto e imágenes (JPEG en base64, con su ruta para el Debug Lab). */
+export type AiContent = string | ({ type: "text"; text: string } | { type: "image"; data: string; path?: string })[];
+
+const toInput = (c: AiContent) =>
+  typeof c === "string"
+    ? [{ type: "input_text", text: c }]
+    : c.map((p) => (p.type === "text" ? { type: "input_text", text: p.text } : { type: "input_image", image_url: `data:image/jpeg;base64,${p.data}`, detail: "high" }));
+
+const imagesOf = (c: AiContent) => (typeof c === "string" ? [] : c.filter((p): p is { type: "image"; data: string; path?: string } => p.type === "image"));
+const textOf = (c: AiContent) => (typeof c === "string" ? c : c.filter((p): p is { type: "text"; text: string } => p.type === "text").map((p) => p.text).join("\n"));
+
+type ResponseJson = {
+  status?: string;
+  model?: string;
+  output?: { type: string; content?: { type: string; text?: string }[] }[];
+  usage?: Usage;
+  error?: { message?: string } | null;
+  incomplete_details?: { reason?: string } | null;
+};
+const outputText = (j: ResponseJson) =>
+  (j.output ?? [])
+    .filter((o) => o.type === "message")
+    .flatMap((o) => o.content ?? [])
+    .filter((c) => c.type === "output_text")
+    .map((c) => c.text ?? "")
+    .join("");
+
+/**
+ * Llamada sin respuesta en directo. Con `schema`, la salida es JSON que cumple el esquema
+ * (Structured Outputs); se devuelve ya interpretada en `json`.
+ */
+export async function aiOnce(opts: {
+  system: string;
+  content: AiContent;
+  maxTokens: number;
+  schema?: { name: string; schema: Record<string, unknown> };
+  effort?: "low" | "medium" | "high";
+  log?: CallLog;
+}): Promise<{ text: string; json: unknown; model: string; cost: number } | null> {
+  const cfg = aiConfig();
+  if (!cfg) return null;
+  const imgs = imagesOf(opts.content);
+  const request = { instructions: opts.system, text: textOf(opts.content), images: imgs.map((i) => i.path ?? "(imagen)"), schema: opts.schema?.name ?? null, ...(opts.log?.debug ?? {}) };
+  if (!(await withinBudget(opts.log))) {
+    await logCall(opts.log, { model: cfg.model, status: "budget", error: `presupuesto mensual de ${MONTHLY_BUDGET_USD} USD alcanzado`, images: imgs.length, latency: 0, request, response: null });
+    return null;
+  }
+  const t0 = Date.now();
+  const res = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}` },
+    body: JSON.stringify({
+      model: cfg.model,
+      instructions: opts.system,
+      input: [{ role: "user", content: toInput(opts.content) }],
+      max_output_tokens: opts.maxTokens,
+      reasoning: { effort: opts.effort ?? "medium" },
+      store: false,
+      ...(opts.schema ? { text: { format: { type: "json_schema", name: opts.schema.name, schema: opts.schema.schema, strict: true } } } : {}),
+    }),
+  }).catch((e: unknown) => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e) } }) }) as unknown as Response);
+  const j = ((await res.json().catch(() => null)) ?? {}) as ResponseJson;
+  const latency = Date.now() - t0;
+  const text = outputText(j);
+  if (!res.ok || j.status === "failed" || !text) {
+    const err = j.error?.message ?? j.incomplete_details?.reason ?? `HTTP ${res.status}`;
+    console.error("openai_once", opts.log?.task ?? "", res.status, String(err).slice(0, 300));
+    await logCall(opts.log, { model: cfg.model, status: "error", error: err, usage: j.usage, images: imgs.length, latency, request, response: { status: j.status ?? null, error: err } });
+    return null;
+  }
+  let json: unknown = null;
+  if (opts.schema) {
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
+  }
+  const cost = costOf(cfg.model, j.usage);
+  await logCall(opts.log, { model: j.model ?? cfg.model, status: "ok", usage: j.usage, images: imgs.length, latency, request, response: opts.schema ? json : { text: text.slice(0, 20000) } });
+  return { text, json, model: j.model ?? cfg.model, cost };
+}
+
+const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+/**
+ * Llamada con respuesta en directo (texto). Emite los mismos eventos que usa la web:
+ * status, sources, token, done y error. onDone recibe el texto completo (para guardarlo).
+ */
+export async function aiStream(opts: {
+  system: string;
+  messages: { role: "user" | "assistant"; content: AiContent }[];
+  webSearch: boolean;
+  maxTokens: number;
+  sources?: AiSource[];
+  status?: string;
+  effort?: "low" | "medium" | "high";
+  onDone?: (text: string) => Promise<void>;
+  log?: CallLog;
+}): Promise<ReadableStream<Uint8Array> | null> {
+  const cfg = aiConfig();
+  if (!cfg) return null;
+  const last = opts.messages[opts.messages.length - 1]?.content ?? "";
+  const imgs = opts.messages.flatMap((m) => imagesOf(m.content));
+  const request = { instructions: opts.system, text: textOf(last), history: opts.messages.length - 1, images: imgs.map((i) => i.path ?? "(imagen)"), web: opts.webSearch, ...(opts.log?.debug ?? {}) };
+  if (!(await withinBudget(opts.log))) {
+    await logCall(opts.log, { model: cfg.model, status: "budget", error: `presupuesto mensual de ${MONTHLY_BUDGET_USD} USD alcanzado`, images: imgs.length, latency: 0, request, response: null });
+    return null;
+  }
+  const t0 = Date.now();
+  const res = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}` },
+    body: JSON.stringify({
+      model: cfg.model,
+      instructions: opts.system,
+      input: opts.messages.map((m) =>
+        m.role === "assistant" ? { role: "assistant", content: [{ type: "output_text", text: textOf(m.content) }] } : { role: "user", content: toInput(m.content) },
+      ),
+      max_output_tokens: opts.maxTokens,
+      reasoning: { effort: opts.effort ?? "low" },
+      store: false,
+      stream: true,
+      ...(opts.webSearch ? { tools: [{ type: "web_search" }] } : {}),
+    }),
+  }).catch(() => null);
+  if (!res?.ok || !res.body) {
+    const err = res ? (await res.text().catch(() => "")).slice(0, 500) : "sin conexión";
+    console.error("openai_stream", opts.log?.task ?? "", res?.status ?? 0, err.slice(0, 300));
+    await logCall(opts.log, { model: cfg.model, status: "error", error: err, images: imgs.length, latency: Date.now() - t0, request, response: null });
+    return null;
+  }
+  const base = opts.sources ?? [];
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const reader = res.body.getReader();
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: string, data: unknown) => controller.enqueue(encoder.encode(sse(event, data)));
+      if (base.length) send("sources", base);
+      send("status", opts.status ?? "thinking");
+      let buffer = "";
+      let text = "";
+      let usage: Usage | null = null;
+      let model = cfg.model;
+      let failed: string | null = null;
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let n: number;
+          while ((n = buffer.indexOf("\n\n")) >= 0) {
+            const block = buffer.slice(0, n);
+            buffer = buffer.slice(n + 2);
+            const data = /^data: (.*)$/m.exec(block)?.[1];
+            if (!data) continue;
+            let ev: { type?: string; delta?: string; response?: { usage?: Usage; model?: string; error?: { message?: string } }; message?: string };
+            try {
+              ev = JSON.parse(data);
+            } catch {
+              continue;
+            }
+            if (ev.type === "response.output_text.delta" && ev.delta) {
+              text += ev.delta;
+              send("token", ev.delta);
+            } else if (ev.type?.startsWith("response.web_search_call")) {
+              send("status", "web");
+            } else if (ev.type === "response.completed") {
+              usage = ev.response?.usage ?? null;
+              model = ev.response?.model ?? model;
+            } else if (ev.type === "response.failed" || ev.type === "error") {
+              failed = ev.response?.error?.message ?? ev.message ?? "openai";
+              send("error", { message: "openai" });
+            }
+          }
+        }
+        if (opts.onDone && text) await opts.onDone(text).catch(() => undefined);
+        send("done", { provider: "openai", model });
+      } catch {
+        failed = failed ?? "stream";
+        send("error", { message: "stream" });
+      } finally {
+        await logCall(opts.log, { model, status: failed && !text ? "error" : "ok", error: failed ?? undefined, usage, images: imgs.length, latency: Date.now() - t0, request, response: { text: text.slice(0, 20000) } });
+        controller.close();
+      }
+    },
+  });
+}
+
+/** Cómo se nombra la metodología: siempre «nuestra metodología», nunca con la marca. */
+export const NAMING =
+  "Cuando uses la memoria base, llámala siempre «nuestra metodología» (por ejemplo: «Según nuestra metodología…»). No digas nunca «metodología GNOHUB», «metodología de GNOHUB» ni «memoria base».";
+
+export type ChatInput = {
+  message: string;
+  history: { role: string; content: string }[];
+  /** Instrucciones del propietario (panel Admin → IA). */
+  instructions: string;
+  /** Memoria base («nuestra metodología») y conocimientos aprobados relacionados. */
+  knowledge: { title: string; body: string; kind: AiSource["kind"]; ref: string; url: string | null }[];
+  /** Metodología del entrenador del jugador, si la hay. */
+  coach: { name: string; text: string } | null;
+  /** Datos del jugador y sus últimos análisis de Vision. */
+  player: string;
+  web: "auto" | "on" | "off";
+};
+
+const CHAT_RULES = [
+  "Eres el entrenador virtual de GNOHUB, plataforma de pádel. Responde en el idioma del usuario, claro, práctico y bien ordenado (pasos o listas cortas cuando ayuden).",
+  "Sé DIRECTO: ve al grano desde la primera frase, sin introducciones ni repetir la pregunta. Por norma general, que la respuesta no pase de 15-20 líneas; alárgala solo si la pregunta de verdad lo necesita.",
+  "Puedes responder cualquier duda (técnica, táctica, preparación física, coordinación, prevención de lesiones, reglamento, material…).",
+  "PRIORIDAD: 1) la metodología del entrenador del jugador, si la hay; 2) nuestra metodología (la memoria base que se te da); 3) tu conocimiento y la búsqueda en internet como complemento. Si algo de fuera contradice nuestra metodología, manda nuestra metodología y dilo.",
+  NAMING,
+  "Puedes consultar internet para responder mejor, pero NO menciones ni enlaces las fuentes en la respuesta: responde directamente. Si no hay evidencia clara de algo, dilo.",
+  "Relaciona la respuesta con los datos y análisis del jugador cuando venga al caso. No inventes datos del jugador ni mediciones.",
+  "No des diagnósticos médicos: ante dolor o lesión, recomienda acudir a un profesional sanitario.",
+].join("\n");
+
+/** Chat del entrenador virtual (respuesta en directo, con búsqueda en internet si procede). */
+export async function aiChatStream(i: ChatInput, log?: CallLog): Promise<ReadableStream<Uint8Array> | null> {
+  const parts = [CHAT_RULES];
+  if (i.instructions.trim()) parts.push(`Instrucciones del propietario de GNOHUB:\n${i.instructions.trim()}`);
+  if (i.coach) parts.push(`Metodología del entrenador «${i.coach.name}»:\n${i.coach.text}`);
+  parts.push(
+    i.knowledge.length
+      ? `Nuestra metodología (memoria base) relacionada con la pregunta:\n${i.knowledge.map((k) => `## ${k.title}\n${k.body}`).join("\n\n")}`
+      : "Nuestra metodología (memoria base): no hay nada guardado sobre esta pregunta.",
+  );
+  parts.push(`Datos del jugador:\n${i.player || "(sin datos)"}`);
+  if (i.web === "on") parts.push("El usuario ha pedido buscar también en internet: haz al menos una búsqueda.");
+  const msgs = [
+    ...i.history
+      .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.trim())
+      .map((m) => ({ role: m.role as "user" | "assistant", content: m.content.slice(0, 8000) as AiContent })),
+    { role: "user" as const, content: i.message as AiContent },
+  ];
+  return aiStream({
+    system: parts.join("\n\n"),
+    messages: msgs,
+    webSearch: i.web !== "off",
+    maxTokens: 2500,
+    sources: i.knowledge.map((k) => ({ kind: k.kind, ref: k.ref, title: k.title, url: k.url })),
+    status: i.knowledge.length ? "memory" : "thinking",
+    effort: "low",
+    log: log ? { ...log, debug: { ...(log.debug ?? {}), memory: i.knowledge.map((k) => k.title) } } : undefined,
+  });
+}

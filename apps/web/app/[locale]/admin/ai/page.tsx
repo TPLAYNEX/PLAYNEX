@@ -210,6 +210,7 @@ export default async function AdminAiPage({
             <div className="mt-3">
               <SettingsForm
                 instructions={typeof set.get("instructions") === "string" ? (set.get("instructions") as string) : ""}
+                visionInstructions={typeof set.get("vision_instructions") === "string" ? (set.get("vision_instructions") as string) : ""}
                 topics={Array.isArray(set.get("research_topics")) ? (set.get("research_topics") as string[]) : []}
                 every={Number(set.get("research_every_hours") ?? 168)}
               />

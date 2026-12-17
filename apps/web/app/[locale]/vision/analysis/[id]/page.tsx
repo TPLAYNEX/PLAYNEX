@@ -10,7 +10,7 @@ import { BiomechCard } from "@/components/vision/biomech-card";
 import { GnoReport } from "@/components/vision/gno-report";
 import { parseStoredReview, strokeProfile } from "@/lib/vision-visual";
 import { AiStrokeComplement, AiStrokeSummary } from "@/components/vision/ai-stroke-review";
-import { claudeConfig } from "@/lib/ai-claude";
+import { aiConfig } from "@/lib/ai-openai";
 import { StrokeGuidePanel, type ExplainedCheck, type Movement, type Skeleton } from "@/components/vision/stroke-guide";
 import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
@@ -185,7 +185,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   }
   // IA (Claude), si está activada: el complemento se genera solo y el resumen con el botón.
   // Lo ya generado se muestra guardado.
-  const aiOn = Boolean(claudeConfig());
+  const aiOn = Boolean(aiConfig());
   const { data: aiRows } = aiOn ? await supabase.from("ai_analysis_reviews").select("kind, content").eq("analysis_id", id) : { data: null };
   const aiText = (k: string) => ((aiRows ?? []) as { kind: string; content: string }[]).find((r) => r.kind === k)?.content ?? null;
   // Revisión GNOHUB (fases, segmentos, errores con confianza) y el perfil del golpe

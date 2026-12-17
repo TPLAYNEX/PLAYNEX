@@ -1,7 +1,23 @@
 import { STROKE_CODES } from "@playnex/core";
-import { claudeConfig, claudeOnce } from "@/lib/ai-claude";
+import { aiConfig, aiOnce } from "@/lib/ai-openai";
 import { getUser } from "@/lib/auth";
-import { VISION_MODEL } from "@/lib/vision-visual";
+
+/** Respuesta estructurada (JSON Schema estricto) de la comprobación del golpe. */
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["verdict", "evidence", "stroke", "hand", "perspective", "bounce", "alternatives", "reason"],
+  properties: {
+    verdict: { type: "string", enum: ["compatible", "incompatible", "unclear"] },
+    evidence: { type: "array", items: { type: "string" } },
+    stroke: { type: ["string", "null"] },
+    hand: { type: "string", enum: ["right", "left", "unclear"] },
+    perspective: { type: "string", enum: ["0", "45", "90", "135", "180", "unclear"] },
+    bounce: { type: "string", enum: ["air", "bounce", "unclear"] },
+    alternatives: { type: "array", items: { type: "string" } },
+    reason: { type: "string" },
+  },
+};
 
 /**
  * GNOHUB identifica el golpe viendo el vídeo (vista general + cámara lenta), con las reglas de
@@ -20,9 +36,9 @@ const RULES = [
 ].join("\n");
 
 export async function POST(req: Request) {
-  const { user } = await getUser();
+  const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "notLoggedIn" }, { status: 401 });
-  if (!claudeConfig()) return Response.json({ error: "disabled" }, { status: 503 });
+  if (!aiConfig()) return Response.json({ error: "disabled" }, { status: 503 });
   const body = (await req.json().catch(() => null)) as {
     images?: string[];
     hints?: { hand?: string | null; side?: string | null; overhead?: boolean | null; view?: string | null; impactAt?: number | null };
@@ -47,9 +63,11 @@ export async function POST(req: Request) {
     .filter(Boolean)
     .join("\n");
 
-  const text = await claudeOnce({
-    model: VISION_MODEL,
-    maxTokens: 700,
+  const res = await aiOnce({
+    maxTokens: 4000,
+    effort: "medium",
+    schema: { name: "gnohub_stroke_check", schema: SCHEMA },
+    log: { supabase, userId: user.id, task: "stroke_check", debug: { frames: images.length * 12, selected, laterality: lat, hints } },
     system: [
       "Eres un entrenador de pádel de élite. Identificas QUÉ GOLPE hace el jugador en un vídeo, que recibes como hojas de 12 fotogramas en orden (izquierda a derecha, arriba abajo): la 1.ª es el vídeo completo; las siguientes, el golpe a cámara lenta (cada 1/18 s, tiempo respecto al impacto; «IMPACTO» en verde).",
       RULES,
@@ -59,21 +77,15 @@ export async function POST(req: Request) {
       selected
         ? `El USUARIO ha elegido el golpe «${selected}» (${names[selected] ?? selected})${lat ? ` y dice que es ${lat === "left" ? "zurdo" : "diestro"}` : ""}. Tu tarea es COMPROBAR si lo que ves es compatible con esa elección, no sustituirla. verdict: «compatible» si lo que ves encaja; «incompatible» SOLO si hay evidencias claras y concretas en contra (indícalas); «unclear» si no se puede saber (p. ej. no se ve si la bola bota). No des probabilidades.`
         : "",
-      'Responde SOLO con JSON: {"verdict": "compatible"|"incompatible"|"unclear", "evidence": ["evidencia concreta"], "stroke": "codigo", "hand": "right"|"left", "bounce": "air"|"bounce"|"unclear", "alternatives": ["codigo"], "reason": "1-2 frases"}. stroke = el golpe que ves (null si no se ve claro).',
+      "Responde con el JSON del esquema: verdict, evidence (evidencias concretas), stroke (el código del golpe que ves; null si no se ve claro), hand (mano de la pala que ves), perspective (ángulo real de la cámara respecto al jugador: 0 de frente, 90 de lado, 180 desde atrás, 45/135 oblicuos), bounce, alternatives (códigos) y reason (1-2 frases en español).",
     ].join("\n"),
     content: [
-      ...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
+      ...images.map((data, i) => ({ type: "image" as const, data, path: `hoja ${i + 1}` })),
       { type: "text" as const, text: `${hints ? `Pistas del esqueleto:\n${hints}\n` : ""}¿Qué golpe es? Responde con el JSON.` },
     ],
   }).catch(() => null);
-  if (!text) return Response.json({ error: "failed" }, { status: 502 });
-  const m = /\{[\s\S]*\}/.exec(text);
-  let j: Record<string, unknown> = {};
-  try {
-    j = m ? (JSON.parse(m[0]) as Record<string, unknown>) : {};
-  } catch {
-    j = {};
-  }
+  if (!res?.json) return Response.json({ error: "failed" }, { status: 502 });
+  const j = res.json as Record<string, unknown>;
   const stroke = typeof j.stroke === "string" && STROKE_CODES.includes(j.stroke) ? j.stroke : null;
   const alternatives = (Array.isArray(j.alternatives) ? j.alternatives : []).filter((s): s is string => typeof s === "string" && STROKE_CODES.includes(s) && s !== stroke).slice(0, 3);
   const verdict = j.verdict === "compatible" || j.verdict === "incompatible" ? j.verdict : "unclear";
@@ -83,6 +95,7 @@ export async function POST(req: Request) {
     evidence,
     stroke,
     hand: j.hand === "left" || j.hand === "right" ? j.hand : null,
+    perspective: ["0", "45", "90", "135", "180"].includes(String(j.perspective)) ? Number(j.perspective) : null,
     bounce: j.bounce === "air" || j.bounce === "bounce" ? j.bounce : "unclear",
     alternatives,
     reason: typeof j.reason === "string" ? j.reason.slice(0, 400) : "",
