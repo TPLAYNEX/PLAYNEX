@@ -55,12 +55,6 @@ export default async function AdminAiPage({
     supabase.from("ai_settings").select("key, value"),
   ]);
   const { data: history } = await supabase.from("ai_settings_history").select("id, key, value, meta, saved_at").order("saved_at", { ascending: false }).limit(20);
-  // Detector de sesgos por procedencia: reglas internas y cada texto de instrucciones guardado
-  const sources: { source: string; text: string }[] = [
-    ...internalRules(),
-    ...(["vision_instructions", "vision_instructions_v2", "instructions"] as const).filter((k) => typeof set.get(k) === "string").map((k) => ({ source: k, text: set.get(k) as string })),
-  ];
-  const biasHits = sources.flatMap((x) => scanBias(x.text).map((h) => ({ ...h, where: x.source })));
   const { data: corrections } = await supabase
     .from("vision_diagnosis_reviews")
     .select("id, item_label, verdict, modified_text, comment, active, created_at, vision_analyses(vision_videos(stroke))")
@@ -75,6 +69,12 @@ export default async function AdminAiPage({
     rejected: all.filter((x) => x.status === "rejected").length,
   };
   const set = new Map(((settings ?? []) as { key: string; value: unknown }[]).map((s) => [s.key, s.value]));
+  // Detector de sesgos por procedencia: reglas internas y cada texto de instrucciones guardado
+  const sources: { source: string; text: string }[] = [
+    ...internalRules(),
+    ...(["vision_instructions", "vision_instructions_v2", "instructions"] as const).filter((k) => typeof set.get(k) === "string").map((k) => ({ source: k, text: set.get(k) as string })),
+  ];
+  const biasHits = sources.flatMap((x) => scanBias(x.text).map((h) => ({ ...h, where: x.source })));
   const editing = sp.edit ? list.find((k) => k.id === sp.edit) : undefined;
 
   // Estado del servidor de IA
