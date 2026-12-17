@@ -1747,7 +1747,13 @@
         "all": "all"
       },
       "phaseDetails": "Detail by phases and segments",
-      "debugLab": "Open in Debug Lab (admin)"
+      "debugLab": "Open in Debug Lab (admin)",
+      "superseded": {
+        "title": "Stroke corrected",
+        "text": "This analysis was evaluated with a stroke that was later corrected. It is kept as it was and does not count in your progress.",
+        "open": "View the analysis with the correct stroke"
+      },
+      "reusedNote": "Evaluated again with the corrected stroke, reusing the video, skeleton, frames and measurements of the previous analysis."
     },
     "plan": {
       "title": "Your training plan",
@@ -2745,7 +2751,29 @@
       },
       "notChanged": "We have not changed the stroke you chose.",
       "repeat": "Analyse again choosing the stroke",
-      "continue": "View the evaluation anyway"
+      "continue": "View the evaluation anyway",
+      "fix": {
+        "title": "Correct the stroke and evaluate again (no new upload)",
+        "choose": "Correct stroke",
+        "reuseHint": "The video, skeleton, impact moment, frames and body measurements are reused. The biomechanical profile and the evaluation are redone with the correct stroke. This analysis is kept as is.",
+        "estimate": "See what is reused and the cost",
+        "reused": "Reused: {frames} frame sheets, {metrics} measurements, the skeleton and the impact.",
+        "redone": "New GNOHUB {v} evaluation with the correct stroke profile.",
+        "cost": "Estimated cost: up to {max} USD (likely {probable} USD with cache) · {model} · output ≈ {out} tokens (average of {measured} real evaluations)",
+        "newEvaluation": "A new OpenAI evaluation will be made.",
+        "independent": "The new evaluation is independent: it does not receive the previous score or text.",
+        "confirm": "Confirm and evaluate",
+        "errors": {
+          "generic": "Could not complete. Try again.",
+          "not_found": "Analysis not found.",
+          "invalid_stroke": "That stroke does not exist.",
+          "same_stroke": "It is the same stroke the analysis already has.",
+          "busy": "The previous evaluation is still running. Wait for it to finish.",
+          "no_frames": "This analysis has no saved frames: the video must be uploaded again.",
+          "already_corrected": "Already corrected.",
+          "job_insert": "The evaluation could not be prepared."
+        }
+      }
     }
   },
   "Competitions": {

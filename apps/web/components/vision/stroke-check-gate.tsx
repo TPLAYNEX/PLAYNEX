@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui";
-import { Link } from "@/i18n/navigation";
+import { StrokeCorrection } from "./stroke-correction";
 
 type Identity = {
   selectedName: string;
@@ -23,7 +23,7 @@ type Identity = {
  * evaluación (que se hizo con el perfil del golpe seleccionado). La selección no se cambia nunca:
  * el jugador decide si la ve igualmente o repite el análisis eligiendo el golpe correcto.
  */
-export function StrokeCheckGate({ id, children }: { id: Identity; children: ReactNode }) {
+export function StrokeCheckGate({ id, correction, children }: { id: Identity; correction: { analysisId: string; strokes: { code: string; name: string }[]; suggested: string | null } | null; children: ReactNode }) {
   const t = useTranslations("Vision.strokeCheck");
   const [open, setOpen] = useState(false);
   const hand = (h: "right" | "left" | null) => (h ? t(`hand.${h}`) : t("unknown"));
@@ -55,10 +55,8 @@ export function StrokeCheckGate({ id, children }: { id: Identity; children: Reac
         ))}
       </ul>
       <p className="text-xs">{t("notChanged")}</p>
+      {correction ? <StrokeCorrection {...correction} /> : null}
       <div className="flex flex-wrap gap-2">
-        <Link href="/vision/new" className={buttonClass.primary}>
-          {t("repeat")}
-        </Link>
         <button type="button" className={buttonClass.secondary} onClick={() => setOpen(true)} data-testid="stroke-check-continue">
           {t("continue")}
         </button>

@@ -1,4 +1,5 @@
 import { needsStrokeWarning, strokeIdentity, RETIRED_AREAS, SCORE_BANDS, evaluate, type BiomechResult, type Measurement, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { STROKES } from "@playnex/validation";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -41,7 +42,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, impact_frame_path, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, laterality, stroke_source, stroke_confidence, take_group, in_global, width, height)")
+    .select("id, video_id, stroke, superseded_by, reused_from, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, impact_frame_path, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, laterality, stroke_source, stroke_confidence, take_group, in_global, width, height)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
@@ -61,6 +62,9 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     stroke: string | null; stroke_source: "user" | "detected" | "corrected" | null; stroke_confidence: number | null;
     take_group: string | null; in_global: boolean; width: number | null; height: number | null;
   };
+  // Golpe con el que se evaluó ESTE análisis (si después se corrigió, el del vídeo es el nuevo)
+  if (analysis.stroke) video.stroke = analysis.stroke as string;
+  const supersededBy = (analysis.superseded_by as string | null) ?? null;
 
   // Golpe: guía, otras tomas del mismo golpe y posición en el impacto
   const baseGuide = video.stroke ? (await strokeGuides(supabase)).find((g) => g.stroke === video.stroke) : undefined;
@@ -243,8 +247,31 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       const result = <AnalysisResult d={data} />;
       return (
         <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+          {supersededBy ? (
+            <div className="mb-4 rounded-2xl border border-brand/40 bg-brand/10 p-4 text-sm" data-testid="analysis-superseded">
+              <p className="font-bold">{t("superseded.title")}</p>
+              <p>{t("superseded.text")}</p>
+              <Link href={`/vision/analysis/${supersededBy}`} className={`${buttonClass.primary} mt-2 inline-block`}>
+                {t("superseded.open")}
+              </Link>
+            </div>
+          ) : null}
+          {analysis.reused_from ? (
+            <p className="mb-3 text-xs text-muted" data-testid="analysis-reused">
+              {t("reusedNote")}
+            </p>
+          ) : null}
           {needsStrokeWarning(ident) ? (
             <StrokeCheckGate
+              correction={
+                supersededBy || video.user_id !== user.id
+                  ? null
+                  : {
+                      analysisId: id,
+                      strokes: STROKES.map((c) => ({ code: c, name: ts(c as "derecha") })),
+                      suggested: video.stroke ? (/(^|_)reves($|_)/.test(video.stroke) ? video.stroke.replace(/reves/, "derecha") : /(^|_)derecha($|_)/.test(video.stroke) ? video.stroke.replace(/derecha/, "reves") : null) : null,
+                    }
+              }
               id={{
                 selectedName: video.stroke ? ts(video.stroke as "derecha") : t("title"),
                 selectedSide: ident.selectedSide,

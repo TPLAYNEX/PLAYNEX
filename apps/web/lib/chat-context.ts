@@ -34,8 +34,9 @@ export async function playerMemory(supabase: DB, userId: string): Promise<string
     );
     const { data: evals } = await supabase
       .from("vision_evaluations")
-      .select("overall, issues, strengths, areas, created_at, vision_analyses(vision_videos(stroke))")
+      .select("overall, issues, strengths, areas, created_at, vision_analyses!inner(superseded_by, stroke, vision_videos(stroke))")
       .eq("user_id", userId)
+      .is("vision_analyses.superseded_by", null)
       .order("created_at", { ascending: false })
       .limit(10);
     for (const e of (evals ?? []) as unknown as {
@@ -44,9 +45,9 @@ export async function playerMemory(supabase: DB, userId: string): Promise<string
       strengths: { label: string }[];
       areas: { code: string; name: string; score: number | null }[];
       created_at: string;
-      vision_analyses: { vision_videos: { stroke: string | null } | null } | null;
+      vision_analyses: { stroke: string | null; vision_videos: { stroke: string | null } | null } | null;
     }[]) {
-      const stroke = e.vision_analyses?.vision_videos?.stroke ?? "golpe";
+      const stroke = e.vision_analyses?.stroke ?? e.vision_analyses?.vision_videos?.stroke ?? "golpe";
       const pts = e.areas.filter((a) => a.code.startsWith("pts_") && a.score !== null).map((a) => `${a.name.replace(/\s*\(.*$/, "")} ${a.score}/10`);
       context.push(
         `Análisis ${e.created_at.slice(0, 10)} · ${stroke}: nota ${e.overall ?? "—"}/10${pts.length ? ` (${pts.join(", ")})` : ""}. A mejorar: ${e.issues.map((i) => i.label).slice(0, 4).join("; ") || "—"}. Puntos fuertes: ${e.strengths.map((i) => i.label).slice(0, 3).join("; ") || "—"}.`,

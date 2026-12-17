@@ -18,8 +18,10 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
   const [{ data: evals }, { data: plan }] = await Promise.all([
     supabase
       .from("vision_evaluations")
-      .select("id, analysis_id, overall, confidence, areas, created_at")
+      .select("id, analysis_id, overall, confidence, areas, created_at, vision_analyses!inner(superseded_by)")
       .eq("user_id", user.id)
+      // Una evaluación hecha con el golpe equivocado y ya corregida no cuenta en el progreso
+      .is("vision_analyses.superseded_by", null)
       .order("created_at", { ascending: false })
       .limit(12),
     supabase.from("vision_plans").select("id, focus, reevaluate_on, status").eq("user_id", user.id).eq("status", "active").maybeSingle(),

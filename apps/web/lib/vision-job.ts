@@ -94,6 +94,49 @@ async function fail(supabase: DB, j: JobRow, code: string, message: string, extr
 }
 
 /** Lanza la evaluación (o no hace nada si ya está en marcha o terminada). */
+/**
+ * Petición de evaluación de un análisis (sin enviarla). La usan el trabajo y el cálculo del coste
+ * de una nueva evaluación, para que lo estimado sea exactamente lo que se enviaría.
+ * Golpe evaluado: el del análisis (si se corrigió) o el del vídeo.
+ */
+export async function jobRequest(supabase: DB, userId: string, analysisId: string, p: Pick<AnalysisPayload, "evaluationMetrics" | "metrics">, strokeOverride?: string) {
+  const { data: analysis } = await supabase
+    .from("vision_analyses")
+    .select("keyframes_path, stroke, vision_videos(stroke, camera_view, laterality, perspective_deg)")
+    .eq("id", analysisId)
+    .maybeSingle();
+  const vid = (analysis?.vision_videos ?? null) as unknown as { stroke: string | null; camera_view: string | null; laterality: "right" | "left" | null; perspective_deg: number | null } | null;
+  const stroke = strokeOverride ?? (analysis?.stroke as string | null) ?? vid?.stroke ?? "";
+  if (!analysis?.keyframes_path) return null;
+  const metrics: Metric[] = (p.evaluationMetrics ?? p.metrics ?? [])
+    .filter((m) => m && /^[a-z0-9_]{2,60}$/.test(m.code) && m.value !== null && Number.isFinite(Number(m.value)) && m.kind !== "not_evaluable" && !m.code.startsWith("ai_"))
+    .slice(0, 80)
+    .map((m) => ({ code: m.code, value: Number(m.value), unit: String(m.unit ?? "").slice(0, 10), kind: m.kind, confidence: Number(m.confidence) || 0, frames: Number(m.frames) || 0 }));
+  const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
+  const coach = await coachMethodology(supabase, userId).catch(() => null);
+  // Versión de la evaluación: la v2 (trazable) solo para administración hasta validarla con vídeos reales
+  const { data: pub } = await supabase.rpc("ai_public_settings");
+  const settings = (pub ?? {}) as { vision_eval?: { players?: string; staff?: string }; vision_score_bands?: unknown };
+  const staff = Boolean(await getPlatformRole(supabase, userId).catch(() => null));
+  const chosen = staff ? settings.vision_eval?.staff : settings.vision_eval?.players;
+  const version: "v1" | "v2" = chosen === "v2" ? "v2" : "v1";
+  const req = await buildVisionRequest(supabase, {
+    keyframesPath: analysis.keyframes_path as string,
+    stroke,
+    strokeName: guide?.name ?? stroke.replace(/_/g, " "),
+    guide,
+    coachText: coach?.text ?? null,
+    metrics,
+    perspectiveDeg: vid?.perspective_deg ?? null,
+    laterality: vid?.laterality ?? null,
+    view: vid?.camera_view ?? null,
+    version,
+    bands: parseScoreBands(settings.vision_score_bands),
+  });
+  if (!req) return null;
+  return { req, version, stroke, staff, keyframesPath: analysis.keyframes_path as string };
+}
+
 export async function startJob(supabase: DB, userId: string, analysisId: string): Promise<JobView> {
   let j = await load(supabase, analysisId);
   if (!j || j.user_id !== userId) return view(j);
@@ -152,47 +195,13 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
     return view(await load(supabase, analysisId));
   }
 
-  const { data: analysis } = await supabase
-    .from("vision_analyses")
-    .select("keyframes_path, vision_videos(stroke, camera_view, laterality, perspective_deg)")
-    .eq("id", analysisId)
-    .maybeSingle();
-  const vid = (analysis?.vision_videos ?? null) as unknown as { stroke: string | null; camera_view: string | null; laterality: "right" | "left" | null; perspective_deg: number | null } | null;
-  const stroke = vid?.stroke ?? "";
   const p = j.payload;
-  if (!analysis?.keyframes_path || !p) {
+  const built = p ? await jobRequest(supabase, userId, analysisId, p) : null;
+  if (!built || !p) {
     await fail(supabase, j, "no_frames", "No se encuentran los fotogramas del vídeo. Vuelve a analizar el golpe.");
     return view(await load(supabase, analysisId));
   }
-  const metrics: Metric[] = (p.evaluationMetrics ?? p.metrics ?? [])
-    .filter((m) => m && /^[a-z0-9_]{2,60}$/.test(m.code) && m.value !== null && Number.isFinite(Number(m.value)) && m.kind !== "not_evaluable" && !m.code.startsWith("ai_"))
-    .slice(0, 80)
-    .map((m) => ({ code: m.code, value: Number(m.value), unit: String(m.unit ?? "").slice(0, 10), kind: m.kind, confidence: Number(m.confidence) || 0, frames: Number(m.frames) || 0 }));
-  const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
-  const coach = await coachMethodology(supabase, userId).catch(() => null);
-  // Versión de la evaluación: la v2 (trazable) solo para administración hasta validarla con vídeos reales
-  const { data: pub } = await supabase.rpc("ai_public_settings");
-  const settings = (pub ?? {}) as { vision_eval?: { players?: string; staff?: string }; vision_score_bands?: unknown };
-  const staff = Boolean(await getPlatformRole(supabase, userId).catch(() => null));
-  const chosen = staff ? settings.vision_eval?.staff : settings.vision_eval?.players;
-  const version: "v1" | "v2" = chosen === "v2" ? "v2" : "v1";
-  const req = await buildVisionRequest(supabase, {
-    keyframesPath: analysis.keyframes_path as string,
-    stroke,
-    strokeName: guide?.name ?? stroke.replace(/_/g, " "),
-    guide,
-    coachText: coach?.text ?? null,
-    metrics,
-    perspectiveDeg: vid?.perspective_deg ?? null,
-    laterality: vid?.laterality ?? null,
-    view: vid?.camera_view ?? null,
-    version,
-    bands: parseScoreBands(settings.vision_score_bands),
-  });
-  if (!req) {
-    await fail(supabase, j, "no_frames", "No se encuentran los fotogramas del vídeo. Vuelve a analizar el golpe.");
-    return view(await load(supabase, analysisId));
-  }
+  const { req, version } = built;
   const prepMs = Date.now() - t0;
   const t1 = Date.now();
   const created = await aiBackgroundCreate({
@@ -320,11 +329,11 @@ async function finish(supabase: DB, userId: string, j: JobRow, paid: PaidResult,
     const v2 = (request as { version?: string } | null)?.version === "v2" || (paid.json as { card?: unknown } | null)?.card !== undefined;
     const base = v2 ? toStoredReviewV2(paid.json as OpenAiEvalV2) : toStoredReview(paid.json as OpenAiEval);
     // Identificación del golpe (seleccionado ≠ visto): se guarda para avisar ANTES de la nota
-    const { data: analysis } = await supabase.from("vision_analyses").select("pose, vision_videos(stroke, laterality)").eq("id", analysisId).maybeSingle();
+    const { data: analysis } = await supabase.from("vision_analyses").select("pose, stroke, vision_videos(stroke, laterality)").eq("id", analysisId).maybeSingle();
     const vid = (analysis?.vision_videos ?? null) as unknown as { stroke: string | null; laterality: "right" | "left" | null } | null;
-    const stroke = vid?.stroke ?? "";
+    const stroke = (analysis?.stroke as string | null) ?? vid?.stroke ?? "";
     const identification = strokeIdentity({
-      selected: vid?.stroke ?? null,
+      selected: stroke || null,
       laterality: vid?.laterality ?? null,
       review: paid.json as Parameters<typeof strokeIdentity>[0]["review"],
       profile: (request as { memory?: { profile?: string | null } } | null)?.memory?.profile ?? null,
