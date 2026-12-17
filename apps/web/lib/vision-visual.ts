@@ -7,7 +7,9 @@ import {
   type InstructionsMeta,
   parseVisualReview,
   searchKnowledge,
+  DEFAULT_SCORE_BANDS,
   type BiomechConfig,
+  type ScoreBand,
   type GnoReview,
   type Metric,
   type StoredOpenAiReview,
@@ -112,8 +114,21 @@ export async function visionMemory(supabase: DB, stroke: string, strokeName: str
   const spec = cfg?.strokes?.[stroke] ?? null;
   const rules = (cfg?.rules ?? []).filter((r) => !r.families || (spec && r.families.includes(spec.family))).map((r) => ({ code: r.code, label: r.label, correction: r.correction }));
   const query = [strokeName, stroke.replace(/_/g, " "), objective ?? ""].join(" ");
-  const knowledge = searchKnowledge(query, docs, 4)
+  // Solo conocimientos de ESTE golpe: fuera los que hablan de otro golpe (p. ej. la volea plana
+  // cuando se evalúa una volea cortada) y las guías de otros golpes
+  const guideNames = docs.filter((d) => d.kind === "stroke" && d.id !== stroke).map((d) => d.title.toLowerCase());
+  const own = strokeName.toLowerCase();
+  const knowledge = searchKnowledge(query, docs, 8)
     .filter((h) => h.score > 0)
+    .filter((h) => !(h.kind === "stroke" && h.id !== stroke))
+    .filter((h) => {
+      const tl = h.title.toLowerCase();
+      if (tl.includes(own) || own.includes(tl)) return true;
+      const otherVariant = guideNames.some((g) => g !== own && tl.includes(g));
+      const otherVolley = /volea/.test(stroke) && /volea (plana|bloqueo)|chancletazo|bloqueo/.test(tl) && !new RegExp(stroke.split("_")[1] ?? "~").test(tl);
+      return !otherVariant && !otherVolley;
+    })
+    .slice(0, 4)
     .map((h) => ({ title: h.title, body: (docs.find((d) => d.id === h.id && d.kind === h.kind)?.text ?? h.snippet).slice(0, 2500) }));
   const m = (mem.data ?? {}) as {
     instructions?: string;
@@ -151,6 +166,41 @@ const RULES = [
   "7. Notas cortas y claras en español, nombrando el MOMENTO del golpe («en el armado», «justo antes del impacto»…). summary: 2-3 frases con lo más importante. Los códigos y enumeraciones, en inglés como en el esquema.",
   "8. FORMATO CONCISO (no cambia lo que evalúas, solo cómo lo escribes): notas de fases y segmentos de hasta 20 palabras; cada justificación de hasta 40 palabras; cada evidencia de hasta 15 palabras; en checks, una nota de hasta 10 palabras (vacía si el dato es correcto); sin repetir la misma observación en varios campos.",
   NAMING,
+].join("\n");
+
+/**
+ * Reglas de la evaluación v2 (trazable). Mismos apartados, pesos y suma del servidor; cambia cómo se
+ * justifica y se registra cada descuento. El PROMPT MAESTRO (instrucciones permanentes) va completo
+ * a continuación y MANDA sobre estas reglas en metodología; estas solo fijan el formato trazable.
+ */
+const RULES_V2 = (bands: ScoreBand[]) =>
+  [
+    "Eres el evaluador técnico de GNOHUB: entrenador de pádel de élite y biomecánico. La referencia es la EXCELENCIA TÉCNICA PROFESIONAL en ESTE golpe y el criterio es el mismo para todos: evalúa la ejecución observada, nunca la identidad ni el nivel declarado de la persona.",
+    "Recibes el VÍDEO como fotogramas ORIGINALES (sin repetir), en hojas de hasta 12 (en orden, de izquierda a derecha y de arriba abajo; la segunda hoja continúa a la primera). Cada uno lleva su tiempo respecto al impacto (negativo = antes; «IMPACTO» en verde). Alrededor del impacto van seguidos; en la preparación y en la terminación, más espaciados.",
+    "REFERENCIAS: Volúmenes 01 y 02 y Documento 03 de GNOHUB, a través del perfil del golpe, la regla del motor, los conocimientos, las instrucciones permanentes y las correcciones aprobadas de entrenadores (estas MANDAN sobre tu criterio).",
+    "1. Comprueba el golpe indicado (stroke_check), la mano de la pala (laterality_seen), el ángulo real de la cámara (perspective_seen) y la captura.",
+    "2. FASES (preparation, load, backswing, acceleration, impact, finish) y SEGMENTOS (feet, ankles, knees, hips_pelvis, trunk, shoulder, elbow, forearm_wrist, racket). La secuencia de movimientos no demuestra por sí sola la transferencia de energía.",
+    "3. PUNTÚA 6 APARTADOS con su máximo: preparation_reading 0-10 (espera, anticipación observable, preparación, armado, orientación, adaptación temporal); positioning_distance 0-15 (ajuste de pies, distancia a la pelota, base, estabilidad, espacio para golpear); kinetic_chain 0-25 (tren inferior, apoyos, transferencia, cadera-tronco, hombro, brazo, continuidad, secuencia de aceleración); impact_quality 0-25 (altura funcional, distancia, posición relativa, sincronización, estabilidad, estructura del brazo, control de muñeca, orientación observable de la pala); racket_path 0-15 (dirección de aceleración, componentes horizontal, vertical y transversal, continuidad, adecuación al objetivo táctico); finish_recovery 0-10 (acompañamiento, desaceleración, equilibrio, recuperación de apoyos, preparación del siguiente golpe). Decimales permitidos. NO calcules la suma: la hace el servidor.",
+    `ESCALA ORIENTATIVA sobre 100 (provisional): ${bands.map((b) => `${b.min}+ ${b.label}`).join("; ")}. Las notas altas necesitan EVIDENCIAS POSITIVAS de calidad técnica (positives); la ausencia de un error visible no garantiza una ejecución excelente. No confundas estética con eficiencia, amplitud con calidad, velocidad con coordinación, una posición aislada con la ejecución completa ni un movimiento reconocible con un movimiento correcto.`,
+    "4. ERRORES con identificador único (E1, E2…). Cada uno: name, kind (confirmed = error técnico confirmado; possible = posible error; hypothesis = hipótesis biomecánica; adaptation = adaptación funcional; perspective_limit = limitación de perspectiva; not_evaluable), basis (measured = dato del sistema de medición; observed = visible en los fotogramas; inferred = interpretación razonable), fase y segmento, observed (lo demostrado), frames (etiquetas de los fotogramas), at, cause (causa observada o hipótesis), consequence (consecuencia funcional), severity (critical, important, moderate, minor, aesthetic = diferencia estética sin repercusión funcional), confidence, primary (apartado principal), deducted (puntos que resta en ese apartado), secondary (otros apartados SOLO si hay una consecuencia funcional independiente y demostrable, cada uno con su justificación), justification, correction y exercise.",
+    "UNA deficiencia resta en UN apartado. No la vuelvas a descontar en otros apartados salvo consecuencia independiente justificada en secondary. Una hipótesis, una adaptación funcional, una limitación de perspectiva o algo no evaluable NO restan puntos (deducted 0 o null).",
+    "La FALTA DE VISIBILIDAD baja la confianza o deja el apartado no evaluable (points null); NUNCA baja la calidad técnica. No toda diferencia con el máximo es una penalización: puntos no obtenidos por falta de evidencias positivas no son errores.",
+    "5. Por APARTADO: observed (qué se ha observado), positives (lo ejecutado correctamente, evidencias positivas), deficiencies (ids de los errores que restan aquí), limitations (limitaciones de observación), evidence (1-3 con su instante y su base), missing_for_higher (qué diferencia técnica observable falta para una puntuación superior, con su momento), justification y confidence. Prohibido lo genérico («puede mejorar respecto a la referencia profesional»): nombra la diferencia observable, su momento y su repercusión.",
+    "6. NO inventes ángulos, velocidades, fuerzas, actividad muscular, efectos ni resultados tácticos: los únicos números válidos son las MEDICIONES CORPORALES dadas (revísalas en checks). Una estimación visual no es una medición exacta. Si no se ve la pelota, no afirmes dónde fue.",
+    "7. card (lo que ve el jugador, en español sencillo, cada frase completa de hasta 20 palabras): objective (objetivo táctico del golpe en una frase), strengths (hasta 3, solo si hay evidencia), improvements (hasta 3, cada una ligada a su error confirmado o posible), coach_tip (una consigna técnica breve y fácil de recordar). No inventes fortalezas ni errores para rellenar.",
+    "8. FORMATO CONCISO: notas de fases y segmentos de hasta 20 palabras; justificaciones de hasta 40; evidencias de hasta 15; checks con nota de hasta 10 (vacía si es correcto); sin repetir la misma observación en varios campos. summary: 2-3 frases. Códigos y enumeraciones en inglés como en el esquema.",
+    NAMING,
+  ].join("\n");
+
+/** Reglas propias de la volea cortada de ataque (derecha y revés). */
+const VOLEA_CORTADA_RULES = [
+  "REGLAS ESPECÍFICAS · VOLEA CORTADA DE ATAQUE (derecha o revés):",
+  "- Objetivo táctico habitual: que la pelota bote cerca de la línea de saque contraria y llegue al cristal de fondo con poco rebote, para dificultar la defensa y el globo del rival.",
+  "- El armado puede ser AMPLIO si hay tiempo para organizar la ejecución: no penalices automáticamente un armado largo.",
+  "- Un descenso pronunciado de la pala no es automáticamente un error; en pelotas altas se admite una trayectoria descendente más pronunciada. No penalices la caída de la pala solo por su posición final ni confundas una trayectoria descendente rápida con pérdida de control.",
+  "- Considera juntos: altura del impacto, perspectiva, velocidad observable de entrada, tiempo disponible, intención ofensiva, estabilidad, transferencia corporal, trayectoria completa, orientación de la pala y acompañamiento hacia el objetivo.",
+  "- No afirmes que falta acompañamiento horizontal si la perspectiva no permite evaluarlo con fiabilidad. Una terminación baja puede ser completamente funcional.",
+  "- No afirmes efecto, bote cerca de la línea ni poco rebote en el cristal si no aparece en la grabación.",
 ].join("\n");
 
 const profileText = (p: StrokeProfile) =>
@@ -196,8 +246,12 @@ export async function buildVisionRequest(
     perspectiveDeg?: number | null;
     laterality?: "right" | "left" | null;
     view?: string | null;
+    /** v1 (producción) o v2 (trazable, en pruebas administrativas). */
+    version?: "v1" | "v2";
+    bands?: ScoreBand[];
   },
 ): Promise<VisionRequest | null> {
+  const version = opts.version ?? "v1";
   const t0 = Date.now();
   const [sheets, memory] = await Promise.all([videoSheets(supabase, opts.keyframesPath), visionMemory(supabase, opts.stroke, opts.strokeName, opts.guide?.objective ?? null)]);
   const memoryMs = Date.now() - t0;
@@ -210,7 +264,7 @@ export async function buildVisionRequest(
   const persp = opts.perspectiveDeg ?? null;
 
   const system = [
-    RULES,
+    version === "v2" ? RULES_V2(opts.bands ?? DEFAULT_SCORE_BANDS) : RULES,
     ...(memory.ownerInstructions ? [`INSTRUCCIONES PERMANENTES DEL PROPIETARIO:\n${memory.ownerInstructions}`] : []),
     ...(memory.visionInstructions ? [`INSTRUCCIONES PERMANENTES PARA EVALUAR GOLPES:\n${memory.visionInstructions}`] : []),
   ].join("\n\n");
@@ -232,6 +286,7 @@ export async function buildVisionRequest(
     `Golpe indicado por el jugador: ${opts.strokeName} (${opts.stroke}). Compruébalo en stroke_check.`,
     `Lateralidad indicada por el jugador: ${opts.laterality === "left" ? "zurdo" : opts.laterality === "right" ? "diestro" : "sin indicar"}. Perspectiva elegida: ${persp !== null ? `${persp}°` : opts.view ?? "sin indicar"}. Compruébalas en laterality_seen y perspective_seen.`,
     memory.profile ? profileText(memory.profile) : "Perfil del golpe: no hay perfil importado para este golpe.",
+    ...(version === "v2" && /^volea_cortada/.test(opts.stroke) ? [VOLEA_CORTADA_RULES] : []),
     ...(memory.engine?.spec ? [`REGLA DEL MOTOR (Documento 03, versión ${memory.engine.version}) para este golpe — rangos de referencia, armado esperado y secuencia:\n${JSON.stringify(memory.engine.spec).slice(0, 5000)}`] : []),
     ...(memory.engine?.rules.length ? [`Reglas biomecánicas de su familia:\n${memory.engine.rules.map((r) => `- ${r.label}: ${r.correction}`).join("\n")}`] : []),
     ...(opts.guide?.objective ? [`Objetivo del golpe (nuestra guía): ${opts.guide.objective}`] : []),
@@ -257,6 +312,7 @@ export async function buildVisionRequest(
       measurements,
       vision_instructions: await integrity(memory.visionInstructions, memory.visionMeta),
       owner_instructions: await integrity(memory.ownerInstructions, memory.ownerMeta),
+      version,
       context: { system_chars: countChars(system), text_chars: countChars(text), est_tokens: Math.round((system.length + text.length) / 3.5) + sheets.length * 1500 },
       memory: {
         profile: memory.profile?.title ?? null,

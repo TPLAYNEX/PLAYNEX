@@ -1,6 +1,7 @@
 import "server-only";
 
-import { EVAL_SCHEMA, reportFromEval, toStoredReview, type Metric, type OpenAiEval } from "@playnex/core";
+import { EVAL_SCHEMA, EVAL_SCHEMA_V2, parseScoreBands, reportFromEval, toStoredReview, toStoredReviewV2, type Metric, type OpenAiEval, type OpenAiEvalV2 } from "@playnex/core";
+import { getPlatformRole } from "./auth";
 import { aiBackgroundCancel, aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiConfig, costOf, logCall, MONTHLY_BUDGET_USD, withinBudget } from "./ai-openai";
 import type { createClient } from "./supabase/server";
 import { activeMethodology, coachMethodology, strokeGuides } from "./vision";
@@ -132,6 +133,12 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
     .map((m) => ({ code: m.code, value: Number(m.value), unit: String(m.unit ?? "").slice(0, 10), kind: m.kind, confidence: Number(m.confidence) || 0, frames: Number(m.frames) || 0 }));
   const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
   const coach = await coachMethodology(supabase, userId).catch(() => null);
+  // Versión de la evaluación: la v2 (trazable) solo para administración hasta validarla con vídeos reales
+  const { data: pub } = await supabase.rpc("ai_public_settings");
+  const settings = (pub ?? {}) as { vision_eval?: { players?: string; staff?: string }; vision_score_bands?: unknown };
+  const staff = Boolean(await getPlatformRole(supabase, userId).catch(() => null));
+  const chosen = staff ? settings.vision_eval?.staff : settings.vision_eval?.players;
+  const version: "v1" | "v2" = chosen === "v2" ? "v2" : "v1";
   const req = await buildVisionRequest(supabase, {
     keyframesPath: analysis.keyframes_path as string,
     stroke,
@@ -142,6 +149,8 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
     perspectiveDeg: vid?.perspective_deg ?? null,
     laterality: vid?.laterality ?? null,
     view: vid?.camera_view ?? null,
+    version,
+    bands: parseScoreBands(settings.vision_score_bands),
   });
   if (!req) {
     await fail(supabase, j, "no_frames", "No se encuentran los fotogramas del vídeo. Vuelve a analizar el golpe.");
@@ -154,11 +163,11 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
     content: req.content,
     maxTokens: 16000,
     effort: "high",
-    schema: { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA },
-    cacheKey: "gnohub-vision-review-v2",
+    schema: version === "v2" ? { name: "gnohub_stroke_evaluation_v2", schema: EVAL_SCHEMA_V2 } : { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA },
+    cacheKey: `gnohub-vision-review-${version}`,
   });
   const createMs = Date.now() - t1;
-  const server = { memory_ms: req.memoryMs, prepare_ms: prepMs, create_ms: createMs, sheets: req.frames, request_bytes: JSON.stringify(req.content).length + req.system.length };
+  const server = { version, memory_ms: req.memoryMs, prepare_ms: prepMs, create_ms: createMs, sheets: req.frames, request_bytes: JSON.stringify(req.content).length + req.system.length };
   if (!created.ok) {
     await logCall(log, {
       model: aiConfig()!.model,
@@ -219,7 +228,10 @@ export async function pollJob(supabase: DB, userId: string, analysisId: string):
   const openaiMs = st.createdAt && st.completedAt ? (st.completedAt - st.createdAt) * 1000 : j.started_at ? Date.now() - Date.parse(j.started_at) : null;
   const sheets = Number((j.perf.server as { sheets?: number } | undefined)?.sheets ?? 0);
   try {
-    const stored = toStoredReview(st.json as OpenAiEval);
+    const tVal = Date.now();
+    const v2 = (request as { version?: string } | null)?.version === "v2";
+    const stored = v2 ? toStoredReviewV2(st.json as OpenAiEvalV2) : toStoredReview(st.json as OpenAiEval);
+    const validateMs = Date.now() - tVal;
     // Se registra (y se cuenta su coste) una sola vez, aunque haya que reintentar el guardado
     if (!retry) await logCall(log, { model: st.model, status: "ok", usage: st.usage, images: sheets, latency: openaiMs ?? 0, request, response: st.json });
     const tSave = Date.now();
@@ -257,6 +269,7 @@ export async function pollJob(supabase: DB, userId: string, analysisId: string):
         server: {
           ...((j.perf.server as object) ?? {}),
           openai_ms: openaiMs,
+          validate_ms: validateMs,
           collect_ms: Date.now() - t0 - saveMs,
           save_ms: saveMs,
           total_ms: j.started_at ? Date.now() - Date.parse(j.started_at) : null,

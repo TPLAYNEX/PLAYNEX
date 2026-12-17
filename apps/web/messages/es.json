@@ -563,7 +563,8 @@
     "academy_exercise_invalid": "Revisa los ejercicios: cada uno necesita parte, tipo, minutos (de 1 a 240) y descripción.",
     "academy_exercise_empty": "Añade al menos un ejercicio con su descripción.",
     "instructionsTooLong": "Las instrucciones superan el máximo de 60.000 caracteres. No se ha guardado nada.",
-    "instructionsMismatch": "Se ha guardado, pero lo almacenado NO coincide exactamente con lo escrito. Vuelve a intentarlo."
+    "instructionsMismatch": "Se ha guardado, pero lo almacenado NO coincide exactamente con lo escrito. Vuelve a intentarlo.",
+    "bandsInvalid": "La escala no es válida: una línea por banda con «mínimo etiqueta» y la última en 0."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -1744,7 +1745,9 @@
         "intermediate": "intermedios",
         "beginner": "iniciación",
         "all": "todos"
-      }
+      },
+      "phaseDetails": "Detalle por fases y segmentos",
+      "debugLab": "Abrir en Debug Lab (administración)"
     },
     "plan": {
       "title": "Tu plan de entrenamiento",
@@ -2052,8 +2055,8 @@
       "remove": "Quitar"
     },
     "coach": {
-      "title": "Área entrenador",
-      "subtitle": "Tu metodología personalizada y tus alumnos. Cuando un alumno acepta tu invitación, sus golpes se analizan con tu metodología; los golpes que no cambies siguen la metodología base.",
+      "title": "Entrenador IA",
+      "subtitle": "Pregúntale lo que quieras de pádel: técnica, táctica, físico, entrenamientos o tus análisis.",
       "notCoach": "El Área entrenador es solo para cuentas de entrenador o club.",
       "invite": "Invitar jugador",
       "inviteEmail": "Email del jugador",
@@ -2105,7 +2108,37 @@
       "objectivePh": "Para qué sirve este golpe y qué tiene que conseguir",
       "stepJoints": "Paso {n}: articulaciones y músculos",
       "stepJointsPh": "Qué se activa en este paso (opcional)",
-      "inviteUsername": "Nombre de usuario del jugador"
+      "inviteUsername": "Nombre de usuario del jugador",
+      "welcome": "Hola, soy tu entrenador de GNOHUB. ¿Qué quieres aprender hoy?",
+      "analysisTitle": "Pregunta sobre tu golpe",
+      "analysisWelcome": "Pregúntame lo que quieras sobre este golpe: tu nota, tus errores, el momento del vídeo o qué ejercicio hacer. No hace falta volver a subir el vídeo.",
+      "placeholder": "Escribe tu pregunta…",
+      "analysisPlaceholder": "Pregunta sobre tu golpe…",
+      "send": "Enviar",
+      "stop": "Detener",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "regenerate": "Regenerar",
+      "typing": "El entrenador está respondiendo",
+      "history": "Historial",
+      "newChat": "Nueva conversación",
+      "search": "Buscar conversaciones",
+      "rename": "Renombrar",
+      "delete": "Eliminar",
+      "untitled": "Sin título",
+      "noHistory": "Todavía no hay conversaciones.",
+      "fullScreen": "Pantalla completa",
+      "notInMemory": "Todavía no tengo esto en la memoria de GNOHUB.",
+      "errors": {
+        "generic": "No se ha podido responder. Inténtalo de nuevo.",
+        "limit": "Has llegado al límite de preguntas de hoy. Vuelve mañana.",
+        "offline": "El entrenador IA no está disponible ahora mismo.",
+        "stopped": "Respuesta detenida."
+      },
+      "s1": "¿Cómo puedo mejorar mi bandeja?",
+      "s2": "Prepárame un entrenamiento de 60 minutos para cuatro jugadores de nivel intermedio",
+      "s3": "¿Qué debería trabajar esta semana para mejorar?",
+      "s4": "Explícame la diferencia biomecánica entre una bandeja y una víbora"
     },
     "memory": {
       "title": "Memoria de metodología",
@@ -2473,8 +2506,55 @@
           "requestId": "Id. de solicitud: {v}",
           "bytes": "Tamaño de la petición: {v}",
           "error": "Error {code}: {message}",
-          "labels": "Fotogramas: {v}"
-        }
+          "labels": "Fotogramas: {v}",
+          "validate": "Validación: {v}"
+        },
+        "videoInfo": "Vídeo y versiones",
+        "vi": {
+          "resolution": "Resolución original: {w} × {h}",
+          "cell": "Resolución de cada fotograma enviado: {w} × {h} px",
+          "impact": "Instante estimado de impacto: {v} s",
+          "version": "Evaluación {v} · motor {engine} · instrucciones v{instr}"
+        },
+        "reliability": "Fiabilidad (indicadores separados)",
+        "rel": {
+          "visual": "A · Confianza visual declarada por OpenAI: {v}",
+          "coverage": "B · Cobertura de mediciones: {v} ({valid} válidas, {measured} medidas, de {total})",
+          "recording": "C · Grabación: calidad {q} · perspectiva óptima {opt} · visibilidad del esqueleto {vis}",
+          "observations": "D · Confianza de las observaciones: mínima {min} · media {mean} ({n})",
+          "weighted": "E · Cobertura ponderada de los apartados: {v}",
+          "engine": "F · Confianza del motor biomecánico: {v}",
+          "note": "Ninguno es una probabilidad estadística validada: A y D los declara la IA; B, C, E y F salen de fórmulas documentadas."
+        },
+        "auditTable": "Auditoría de puntuaciones",
+        "at": {
+          "section": "Apartado",
+          "max": "Máx.",
+          "got": "Obtenido",
+          "norm": "Sobre 10",
+          "positives": "Evidencias positivas",
+          "deficiencies": "Errores",
+          "limitations": "Limitaciones",
+          "penalties": "Descuentos explícitos",
+          "gap": "Qué falta / justificación",
+          "conf": "Confianza",
+          "v1": "(v1: sin desglose)",
+          "v1Note": "Evaluación v1: OpenAI no registraba qué error explica cada punto descontado; no se puede reconstruir el descuento exacto."
+        },
+        "errorsTitle": "Errores registrados ({n})",
+        "qcTitle": "Control de calidad ({n})",
+        "qc": {
+          "duplicate_penalty": "Posible penalización repetida",
+          "unconfirmed_deduction": "Descuento por algo no confirmado",
+          "visibility_deduction": "Descuento por falta de visibilidad",
+          "unexplained_gap": "Puntos no obtenidos sin error registrado",
+          "unknown_error_ref": "Referencia a un error inexistente",
+          "no_positive_evidence": "Nota alta sin evidencias positivas"
+        },
+        "qcNone": "Sin incidencias.",
+        "qcV1": "El control de calidad necesita la evaluación v2.",
+        "contradictions": "Mediciones contradichas por el vídeo: {n} · no comprobables: {unclear}",
+        "rawResponse": "Respuesta estructurada original"
       }
     },
     "setup": {
@@ -2596,7 +2676,34 @@
       }
     },
     "jobRunning": "Golpe del {date}: GNOHUB lo está evaluando. Ver progreso",
-    "jobFailed": "Golpe del {date}: la evaluación no terminó. Ver y reintentar"
+    "jobFailed": "Golpe del {date}: la evaluación no terminó. Ver y reintentar",
+    "result": {
+      "photoAlt": "Fotograma de tu golpe",
+      "overall": "Puntuación general",
+      "partial": "Nota sobre los apartados evaluables ({n} de 100 puntos).",
+      "warnings": {
+        "strokeMismatch": "El vídeo podría no corresponder al golpe elegido.",
+        "notEnough": "No se ha podido evaluar lo suficiente para dar una nota global: graba desde la perspectiva recomendada con el cuerpo entero visible.",
+        "partial": "Algunos apartados no se han podido evaluar con este vídeo.",
+        "badRecording": "La grabación no permite evaluar bien el golpe.",
+        "perspective": "La perspectiva o la calidad del vídeo limitan parte de la evaluación.",
+        "lowConfidence": "La evaluación tiene una confianza baja: tómala como orientativa."
+      },
+      "objective": "Objetivo del golpe",
+      "yourEvaluation": "Tu evaluación",
+      "askWhy": "¿Por qué tengo {score} en {name}?",
+      "askNotEvaluable": "¿Por qué no se ha podido evaluar {name}?",
+      "askAria": "Preguntar por {name}",
+      "notEvaluable": "No evaluable",
+      "tapHint": "Pulsa una puntuación para preguntar por ella.",
+      "strengths": "Lo que haces bien",
+      "noStrengths": "No se han registrado fortalezas claras en este vídeo.",
+      "improvements": "Qué puedes mejorar",
+      "noImprovements": "No se han registrado errores confirmados en este vídeo.",
+      "coachTip": "Consejo de tu entrenador",
+      "askExercise": "Recomiéndame un ejercicio para mejorar lo más importante de este golpe",
+      "exerciseButton": "Recomiéndame un ejercicio"
+    }
   },
   "Competitions": {
     "title": "Competición",
@@ -2939,6 +3046,55 @@
     "testCapacity": "Probar capacidad (20.000 y 50.000 caracteres, sin tocar tus instrucciones)",
     "testing": "Probando…",
     "testFailed": "La prueba no se ha podido hacer.",
-    "testLine": "{chars} caracteres: recuperados {stored} · {state}"
+    "testLine": "{chars} caracteres: recuperados {stored} · {state}",
+    "costs": {
+      "title": "Consumo de IA",
+      "alert": "Aviso: llevas el {pct} % del presupuesto del mes (umbral {threshold} %).",
+      "today": "Hoy: {v}",
+      "month": "Este mes: {v} de {budget} USD · quedan {left}",
+      "projection": "Proyección del mes: {v}",
+      "perUser": "Media por usuario: {v} ({n} usuarios)",
+      "analyses": "Análisis evaluados: {n} · coste medio {avg}",
+      "conversations": "Conversaciones: {n} · coste medio {avg} · {messages} mensajes",
+      "type": "Tipo",
+      "calls": "Llamadas",
+      "cost": "Coste",
+      "cat": {
+        "evaluation": "Evaluaciones biomecánicas",
+        "analysisChat": "Chat de cada análisis",
+        "generalChat": "Entrenador IA (chat general)",
+        "other": "Otras funciones"
+      }
+    },
+    "advanced": {
+      "title": "Evaluación y consumo",
+      "hint": "La evaluación v2 (trazable) está en pruebas: actívala para los jugadores cuando la hayas validado con vídeos reales.",
+      "players": "Evaluación para los jugadores",
+      "playersHint": "La que reciben todos los usuarios.",
+      "staff": "Evaluación para administración",
+      "staffHint": "Para probar una versión nueva con tus propios análisis.",
+      "v1": "v1 (actual)",
+      "v2": "v2 trazable (en pruebas)",
+      "bands": "Escala cualitativa (provisional)",
+      "bandsHint": "Una línea por banda: «mínimo etiqueta» sobre 100. La última debe empezar en 0.",
+      "alerts": "Avisos de consumo (% del presupuesto)",
+      "alertsHint": "Por ejemplo: 50, 80, 100.",
+      "chatDaily": "Preguntas al día · Entrenador IA",
+      "analysisChatDaily": "Preguntas al día · chat de cada análisis",
+      "save": "Guardar"
+    },
+    "corrections": {
+      "title": "Correcciones de entrenadores",
+      "hint": "Las correcciones activas se tienen en cuenta en los análisis siguientes de ese golpe. Puedes desactivarlas, editarlas o borrarlas una a una.",
+      "empty": "No hay correcciones todavía.",
+      "deactivate": "Desactivar",
+      "activate": "Activar",
+      "edit": "Editar",
+      "verdict": {
+        "confirm": "Confirmada",
+        "reject": "Rechazada",
+        "modify": "Modificada"
+      }
+    }
   }
 }

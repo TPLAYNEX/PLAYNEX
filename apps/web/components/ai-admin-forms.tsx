@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { checkInstructions, normalizeInstructions, sha256Hex } from "@playnex/core";
 import { useActionState, useEffect, useState } from "react";
-import { registerAiDocument, saveAiKnowledge, saveAiSettings, testInstructionsCapacity, type SettingsState } from "@/app/actions/ai";
+import { registerAiDocument, saveAiAdvanced, saveAiKnowledge, saveAiSettings, testInstructionsCapacity, type SettingsState } from "@/app/actions/ai";
 import { FormMessage, useFieldError } from "@/components/form-errors";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Input, Select, Textarea, buttonClass } from "@/components/ui";
@@ -233,6 +233,46 @@ export function PdfUpload() {
         {busy ? t("uploading") : t("upload")}
       </button>
       {msg ? <p className="w-full text-sm">{msg}</p> : null}
+    </form>
+  );
+}
+
+/** Versión de la evaluación, escala cualitativa, avisos de consumo y límites de chat. */
+export function AdvancedForm({ evalCfg, bands, alerts, limits }: { evalCfg: { players: string; staff: string }; bands: { min: number; label: string }[]; alerts: number[]; limits: { chat_daily: number; analysis_chat_daily: number } }) {
+  const t = useTranslations("AdminAi.advanced");
+  const [state, action] = useActionState(saveAiAdvanced, initialFormState);
+  return (
+    <form action={action} className="space-y-3" data-testid="ai-advanced">
+      <FormMessage state={state} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("players")} htmlFor="adv-players" hint={t("playersHint")}>
+          <Select id="adv-players" name="players" defaultValue={evalCfg.players}>
+            <option value="v1">{t("v1")}</option>
+            <option value="v2">{t("v2")}</option>
+          </Select>
+        </Field>
+        <Field label={t("staff")} htmlFor="adv-staff" hint={t("staffHint")}>
+          <Select id="adv-staff" name="staff" defaultValue={evalCfg.staff}>
+            <option value="v1">{t("v1")}</option>
+            <option value="v2">{t("v2")}</option>
+          </Select>
+        </Field>
+      </div>
+      <Field label={t("bands")} htmlFor="adv-bands" hint={t("bandsHint")}>
+        <Textarea id="adv-bands" name="bands" rows={8} defaultValue={bands.map((b) => `${b.min} ${b.label}`).join("\n")} />
+      </Field>
+      <Field label={t("alerts")} htmlFor="adv-alerts" hint={t("alertsHint")}>
+        <Input id="adv-alerts" name="alerts" defaultValue={alerts.join(", ")} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("chatDaily")} htmlFor="adv-chat">
+          <Input id="adv-chat" name="chat_daily" type="number" min={0} max={1000} defaultValue={limits.chat_daily} />
+        </Field>
+        <Field label={t("analysisChatDaily")} htmlFor="adv-achat">
+          <Input id="adv-achat" name="analysis_chat_daily" type="number" min={0} max={1000} defaultValue={limits.analysis_chat_daily} />
+        </Field>
+      </div>
+      <SubmitButton>{t("save")}</SubmitButton>
     </form>
   );
 }

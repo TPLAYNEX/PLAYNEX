@@ -187,3 +187,50 @@ export async function runAiTask(formData: FormData): Promise<void> {
   if (task === "sync") await gatewayFetch("/v1/sync", { method: "POST", body: "{}" }, 300000);
   done();
 }
+
+/**
+ * Ajustes de la evaluación y del consumo (solo el equipo): versión de la evaluación para jugadores
+ * y para administración, escala cualitativa (provisional), avisos de consumo y límites de chat.
+ */
+export async function saveAiAdvanced(_prev: FormState, formData: FormData): Promise<FormState> {
+  const supabase = await staff();
+  if (!supabase) return { error: "notLoggedIn" };
+  const ver = (k: string) => (formData.get(k) === "v2" ? "v2" : "v1");
+  const bands = String(formData.get("bands") ?? "")
+    .split("\n")
+    .map((l) => /^\s*(\d{1,3})\s*[+:\-–]?\s*(.+?)\s*$/.exec(l))
+    .filter((m): m is RegExpExecArray => Boolean(m))
+    .map((m) => ({ min: Math.min(100, Number(m[1])), label: m[2]!.slice(0, 80) }))
+    .sort((a, b) => b.min - a.min);
+  if (!bands.length || bands[bands.length - 1]!.min !== 0) return { error: "bandsInvalid" };
+  const alerts = String(formData.get("alerts") ?? "")
+    .split(/[,\s]+/)
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n > 0 && n <= 1000)
+    .slice(0, 6);
+  const lim = (k: string, d: number) => Math.max(0, Math.min(1000, Math.round(Number(formData.get(k)) || d)));
+  const { error } = await supabase.from("ai_settings").upsert([
+    { key: "vision_eval", value: { players: ver("players"), staff: ver("staff") } },
+    { key: "vision_score_bands", value: bands },
+    { key: "ai_budget_alerts", value: alerts },
+    { key: "ai_limits", value: { chat_daily: lim("chat_daily", 40), analysis_chat_daily: lim("analysis_chat_daily", 30) } },
+  ]);
+  done();
+  return error ? { error: "generic" } : { success: "saved" };
+}
+
+/** Correcciones de entrenadores: activar/desactivar, editar o borrar una a una (solo el equipo). */
+export async function manageCorrection(formData: FormData): Promise<void> {
+  const supabase = await staff();
+  if (!supabase) return;
+  const id = String(formData.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  const op = String(formData.get("op") ?? "");
+  if (op === "toggle") await supabase.from("vision_diagnosis_reviews").update({ active: formData.get("active") === "true" }).eq("id", id);
+  else if (op === "delete") await supabase.from("vision_diagnosis_reviews").delete().eq("id", id);
+  else if (op === "edit") {
+    const text = String(formData.get("text") ?? "").trim().slice(0, 1000);
+    if (text) await supabase.from("vision_diagnosis_reviews").update({ verdict: "modify", modified_text: text, updated_at: new Date().toISOString() }).eq("id", id);
+  }
+  done();
+}

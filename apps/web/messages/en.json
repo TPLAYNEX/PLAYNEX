@@ -563,7 +563,8 @@
     "academy_exercise_invalid": "Check the drills: each one needs a part, type, minutes (1 to 240) and description.",
     "academy_exercise_empty": "Add at least one drill with its description.",
     "instructionsTooLong": "The instructions exceed the 60,000-character maximum. Nothing was saved.",
-    "instructionsMismatch": "Saved, but the stored text does NOT exactly match what you wrote. Try again."
+    "instructionsMismatch": "Saved, but the stored text does NOT exactly match what you wrote. Try again.",
+    "bandsInvalid": "The scale is not valid: one line per band with «minimum label» and the last at 0."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -1744,7 +1745,9 @@
         "intermediate": "intermediate",
         "beginner": "beginners",
         "all": "all"
-      }
+      },
+      "phaseDetails": "Detail by phases and segments",
+      "debugLab": "Open in Debug Lab (admin)"
     },
     "plan": {
       "title": "Your training plan",
@@ -2052,8 +2055,8 @@
       "remove": "Remove"
     },
     "coach": {
-      "title": "Coach area",
-      "subtitle": "Your personal methodology and your students. Once a student accepts your invitation, their strokes are analysed with your methodology; strokes you don't change follow the base methodology.",
+      "title": "AI Coach",
+      "subtitle": "Ask anything about padel: technique, tactics, fitness, training or your analyses.",
       "notCoach": "The coach area is only for coach or club accounts.",
       "invite": "Invite player",
       "inviteEmail": "Player's email",
@@ -2105,7 +2108,37 @@
       "objectivePh": "What this stroke is for and what it must achieve",
       "stepJoints": "Step {n}: joints and muscles",
       "stepJointsPh": "What activates in this step (optional)",
-      "inviteUsername": "Player's username"
+      "inviteUsername": "Player's username",
+      "welcome": "Hi, I'm your GNOHUB coach. What do you want to learn today?",
+      "analysisTitle": "Ask about your stroke",
+      "analysisWelcome": "Ask me anything about this stroke: your score, your errors, the moment in the video or which drill to do. No need to upload the video again.",
+      "placeholder": "Type your question…",
+      "analysisPlaceholder": "Ask about your stroke…",
+      "send": "Send",
+      "stop": "Stop",
+      "copy": "Copy",
+      "copied": "Copied",
+      "regenerate": "Regenerate",
+      "typing": "The coach is answering",
+      "history": "History",
+      "newChat": "New conversation",
+      "search": "Search conversations",
+      "rename": "Rename",
+      "delete": "Delete",
+      "untitled": "Untitled",
+      "noHistory": "No conversations yet.",
+      "fullScreen": "Full screen",
+      "notInMemory": "I don't have this in GNOHUB's memory yet.",
+      "errors": {
+        "generic": "Could not answer. Try again.",
+        "limit": "You've reached today's question limit. Come back tomorrow.",
+        "offline": "The AI coach is not available right now.",
+        "stopped": "Answer stopped."
+      },
+      "s1": "How can I improve my bandeja?",
+      "s2": "Plan a 60-minute session for four intermediate players",
+      "s3": "What should I work on this week?",
+      "s4": "Explain the biomechanical difference between a bandeja and a víbora"
     },
     "memory": {
       "title": "Methodology memory",
@@ -2473,8 +2506,55 @@
           "requestId": "Request id: {v}",
           "bytes": "Request size: {v}",
           "error": "Error {code}: {message}",
-          "labels": "Frames: {v}"
-        }
+          "labels": "Frames: {v}",
+          "validate": "Validation: {v}"
+        },
+        "videoInfo": "Video and versions",
+        "vi": {
+          "resolution": "Original resolution: {w} × {h}",
+          "cell": "Resolution of each frame sent: {w} × {h} px",
+          "impact": "Estimated impact instant: {v} s",
+          "version": "Evaluation {v} · engine {engine} · instructions v{instr}"
+        },
+        "reliability": "Reliability (separate indicators)",
+        "rel": {
+          "visual": "A · Visual confidence declared by OpenAI: {v}",
+          "coverage": "B · Measurement coverage: {v} ({valid} valid, {measured} measured, of {total})",
+          "recording": "C · Recording: quality {q} · optimal angle {opt} · skeleton visibility {vis}",
+          "observations": "D · Observation confidence: min {min} · mean {mean} ({n})",
+          "weighted": "E · Weighted section coverage: {v}",
+          "engine": "F · Biomechanical engine confidence: {v}",
+          "note": "None is a validated statistical probability: A and D are declared by the AI; B, C, E and F come from documented formulas."
+        },
+        "auditTable": "Score audit",
+        "at": {
+          "section": "Section",
+          "max": "Max",
+          "got": "Scored",
+          "norm": "Out of 10",
+          "positives": "Positive evidence",
+          "deficiencies": "Errors",
+          "limitations": "Limitations",
+          "penalties": "Explicit deductions",
+          "gap": "What's missing / justification",
+          "conf": "Confidence",
+          "v1": "(v1: no breakdown)",
+          "v1Note": "Evaluation v1: OpenAI did not record which error explains each deducted point; the exact deduction cannot be reconstructed."
+        },
+        "errorsTitle": "Recorded errors ({n})",
+        "qcTitle": "Quality control ({n})",
+        "qc": {
+          "duplicate_penalty": "Possible repeated penalty",
+          "unconfirmed_deduction": "Deduction for something unconfirmed",
+          "visibility_deduction": "Deduction for lack of visibility",
+          "unexplained_gap": "Points not scored without a recorded error",
+          "unknown_error_ref": "Reference to a missing error",
+          "no_positive_evidence": "High score without positive evidence"
+        },
+        "qcNone": "No issues.",
+        "qcV1": "Quality control needs evaluation v2.",
+        "contradictions": "Measurements contradicted by the video: {n} · not checkable: {unclear}",
+        "rawResponse": "Original structured response"
       }
     },
     "setup": {
@@ -2596,7 +2676,34 @@
       }
     },
     "jobRunning": "Stroke from {date}: GNOHUB is evaluating it. See progress",
-    "jobFailed": "Stroke from {date}: the evaluation did not finish. See and retry"
+    "jobFailed": "Stroke from {date}: the evaluation did not finish. See and retry",
+    "result": {
+      "photoAlt": "Frame of your stroke",
+      "overall": "Overall score",
+      "partial": "Score over the evaluable sections ({n} of 100 points).",
+      "warnings": {
+        "strokeMismatch": "The video may not match the chosen stroke.",
+        "notEnough": "Not enough could be evaluated for an overall score: record from the recommended angle with your whole body visible.",
+        "partial": "Some sections could not be evaluated with this video.",
+        "badRecording": "The recording does not allow a proper evaluation.",
+        "perspective": "The angle or video quality limit part of the evaluation.",
+        "lowConfidence": "The evaluation has low confidence: take it as a guide."
+      },
+      "objective": "Stroke objective",
+      "yourEvaluation": "Your evaluation",
+      "askWhy": "Why do I have {score} in {name}?",
+      "askNotEvaluable": "Why couldn't {name} be evaluated?",
+      "askAria": "Ask about {name}",
+      "notEvaluable": "Not evaluable",
+      "tapHint": "Tap a score to ask about it.",
+      "strengths": "What you do well",
+      "noStrengths": "No clear strengths were recorded in this video.",
+      "improvements": "What you can improve",
+      "noImprovements": "No confirmed errors were recorded in this video.",
+      "coachTip": "Your coach's tip",
+      "askExercise": "Recommend a drill to improve the most important thing in this stroke",
+      "exerciseButton": "Recommend a drill"
+    }
   },
   "Competitions": {
     "title": "Competitions",
@@ -2939,6 +3046,55 @@
     "testCapacity": "Test capacity (20,000 and 50,000 characters, without touching your instructions)",
     "testing": "Testing…",
     "testFailed": "The test could not run.",
-    "testLine": "{chars} characters: retrieved {stored} · {state}"
+    "testLine": "{chars} characters: retrieved {stored} · {state}",
+    "costs": {
+      "title": "AI usage",
+      "alert": "Warning: you've used {pct}% of this month's budget (threshold {threshold}%).",
+      "today": "Today: {v}",
+      "month": "This month: {v} of {budget} USD · {left} left",
+      "projection": "Month projection: {v}",
+      "perUser": "Average per user: {v} ({n} users)",
+      "analyses": "Evaluated analyses: {n} · average cost {avg}",
+      "conversations": "Conversations: {n} · average cost {avg} · {messages} messages",
+      "type": "Type",
+      "calls": "Calls",
+      "cost": "Cost",
+      "cat": {
+        "evaluation": "Biomechanical evaluations",
+        "analysisChat": "Per-analysis chat",
+        "generalChat": "AI Coach (general chat)",
+        "other": "Other features"
+      }
+    },
+    "advanced": {
+      "title": "Evaluation and usage",
+      "hint": "Evaluation v2 (traceable) is in testing: enable it for players once validated with real videos.",
+      "players": "Evaluation for players",
+      "playersHint": "What all users get.",
+      "staff": "Evaluation for admins",
+      "staffHint": "To test a new version with your own analyses.",
+      "v1": "v1 (current)",
+      "v2": "v2 traceable (testing)",
+      "bands": "Qualitative scale (provisional)",
+      "bandsHint": "One line per band: «minimum label» over 100. The last must start at 0.",
+      "alerts": "Usage alerts (% of budget)",
+      "alertsHint": "For example: 50, 80, 100.",
+      "chatDaily": "Questions per day · AI Coach",
+      "analysisChatDaily": "Questions per day · per-analysis chat",
+      "save": "Save"
+    },
+    "corrections": {
+      "title": "Coach corrections",
+      "hint": "Active corrections are used in later analyses of that stroke. You can deactivate, edit or delete them one by one.",
+      "empty": "No corrections yet.",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "edit": "Edit",
+      "verdict": {
+        "confirm": "Confirmed",
+        "reject": "Rejected",
+        "modify": "Modified"
+      }
+    }
   }
 }

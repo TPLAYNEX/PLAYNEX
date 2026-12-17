@@ -1,4 +1,4 @@
-import { POINTS_KEYS, POINTS_MAX, POINTS_NAMES, type StoredOpenAiReview } from "@playnex/core";
+import { POINTS_KEYS, POINTS_MAX, POINTS_NAMES, qualityControl, reliabilityIndicators, type OpenAiEvalV2, type StoredOpenAiReview } from "@playnex/core";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { MONTHLY_BUDGET_USD, monthUsage } from "@/lib/ai-openai";
@@ -33,11 +33,23 @@ type Integrity = { version: number | null; chars_saved: number; chars_sent: numb
  */
 export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review }: { supabase: DB; analysisId: string; keyframesPath: string | null; review: StoredOpenAiReview | null }) {
   const t = await getTranslations("Vision.validate.openai");
-  const [{ data: callRows }, month, { data: jobRow }] = await Promise.all([
+  const [{ data: callRows }, month, { data: jobRow }, { data: mainResp }, { data: metricRows }, { data: bioRow }, { data: anaRow }] = await Promise.all([
     supabase.from("ai_calls").select("id, task, model, status, error, input_tokens, cached_tokens, output_tokens, reasoning_tokens, images, cost_usd, latency_ms, request, created_at").eq("analysis_id", analysisId).order("created_at"),
     monthUsage(supabase).catch(() => ({ cost: 0, calls: 0 })),
     supabase.from("vision_ai_jobs").select("status, stage, attempts, error_code, error_message, perf, created_at, started_at, completed_at").eq("analysis_id", analysisId).maybeSingle(),
+    supabase.from("ai_calls").select("response, request").eq("analysis_id", analysisId).eq("task", "vision_review").eq("status", "ok").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("vision_metrics").select("kind").eq("analysis_id", analysisId),
+    supabase.from("vision_biomech_results").select("confidence, result").eq("analysis_id", analysisId).maybeSingle(),
+    supabase.from("vision_analyses").select("contact_t, vision_videos(width, height, duration_seconds)").eq("id", analysisId).maybeSingle(),
   ]);
+  const raw = (mainResp?.response ?? null) as Record<string, unknown> | null;
+  const isV2 = Boolean(raw && Array.isArray((raw as { errors?: unknown }).errors) && (raw as { errors: { id?: string }[] }).errors.every((e) => typeof e.id === "string") && (raw as { card?: unknown }).card);
+  const v2 = isV2 ? (raw as unknown as OpenAiEvalV2) : null;
+  const qc = v2 ? qualityControl(v2) : [];
+  const vidInfo = (anaRow?.vision_videos ?? null) as unknown as { width: number | null; height: number | null; duration_seconds: number | null } | null;
+  const engine = bioRow ? { confidence: Number(bioRow.confidence), factors: ((bioRow.result as { confidenceFactors?: Record<string, number> } | null)?.confidenceFactors ?? {}) as Record<string, number> } : null;
+  const rel = review ? reliabilityIndicators({ review: review as never, metrics: (metricRows ?? []) as { kind: string }[], engine }) : null;
+  const pctv = (x: number | null | undefined) => (x === null || x === undefined ? "—" : `${Math.round(x * 100)} %`);
   type Perf = {
     client?: { video_duration_s?: number; fps?: number; original_frames?: number; planned_frames?: number; sent_frames?: number; duplicate_frames?: number; frames_ms?: number; mediapipe_ms?: number; upload_ms?: number; frame_labels?: string[] } | null;
     server?: { memory_ms?: number; prepare_ms?: number; create_ms?: number; openai_ms?: number | null; collect_ms?: number; save_ms?: number; total_ms?: number | null; tokens?: { input: number; cached: number; output: number; reasoning: number }; cost_usd?: number; calls?: number; request_id?: string | null; request_bytes?: number; sheets?: number; last_error?: string };
@@ -96,6 +108,7 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
             <li>{t("perf.frames", { v: secs(pc?.frames_ms) })}</li>
             <li>{t("perf.upload", { v: secs(pc?.upload_ms) })}</li>
             <li>{t("perf.memory", { v: secs(ps?.memory_ms) })}</li>
+            <li>{t("perf.validate", { v: secs((ps as { validate_ms?: number } | null)?.validate_ms) })}</li>
             <li>{t("perf.create", { v: secs(ps?.create_ms) })}</li>
             <li>{t("perf.openai", { v: secs(ps?.openai_ms) })}</li>
             <li>{t("perf.save", { v: secs(ps?.save_ms) })}</li>
@@ -109,6 +122,124 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
           {job.error_code ? <p className="mt-1 text-xs text-red-700">{t("perf.error", { code: job.error_code, message: job.error_message ?? "" })}</p> : null}
           {ps?.last_error ? <p className="mt-1 text-xs text-red-700">{ps.last_error}</p> : null}
           {pc?.frame_labels?.length ? <p className="mt-1 text-[11px] text-muted">{t("perf.labels", { v: pc.frame_labels.join(" · ") })}</p> : null}
+        </details>
+      ) : null}
+
+      <details className="mt-3" data-testid="audit-video">
+        <summary className="cursor-pointer text-sm font-semibold">{t("videoInfo")}</summary>
+        <ul className="mt-1 text-xs">
+          <li>{t("vi.resolution", { w: vidInfo?.width ?? "—", h: vidInfo?.height ?? "—" })}</li>
+          <li>{t("vi.cell", { w: 280, h: vidInfo?.width && vidInfo?.height ? Math.round((280 * vidInfo.height) / vidInfo.width) : "—" })}</li>
+          <li>{t("vi.impact", { v: anaRow?.contact_t ?? "—" })}</li>
+          <li>{t("vi.version", { v: String((mainResp?.request as { version?: string } | null)?.version ?? (review as { schema?: string } | null)?.schema ?? "v1"), engine: (req.memory?.engine?.version ?? "—"), instr: String((req.vision_instructions as { version?: number } | undefined)?.version ?? "—") })}</li>
+        </ul>
+      </details>
+
+      {rel ? (
+        <details className="mt-2" data-testid="audit-reliability">
+          <summary className="cursor-pointer text-sm font-semibold">{t("reliability")}</summary>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            <li>{t("rel.visual", { v: pctv(rel.visual) })}</li>
+            <li>{t("rel.coverage", { v: pctv(rel.coverage), valid: rel.coverageCounts.valid, measured: rel.coverageCounts.measured, total: rel.coverageCounts.total })}</li>
+            <li>{t("rel.recording", { q: rel.recording.quality, opt: String(rel.recording.optimal ?? "—"), vis: pctv(rel.recording.visibility) })}</li>
+            <li>{t("rel.observations", { min: pctv(rel.observations?.min), mean: pctv(rel.observations?.mean), n: rel.observations?.n ?? 0 })}</li>
+            <li>{t("rel.weighted", { v: pctv(rel.weighted) })}</li>
+            <li>{t("rel.engine", { v: pctv(rel.engine) })}</li>
+          </ul>
+          <p className="mt-1 text-[11px] text-muted">{t("rel.note")}</p>
+        </details>
+      ) : null}
+
+      {review ? (
+        <details className="mt-2" open data-testid="audit-table">
+          <summary className="cursor-pointer text-sm font-semibold">{t("auditTable")}</summary>
+          <div className="mt-1 overflow-x-auto">
+            <table className="w-full text-left text-[11px]">
+              <thead>
+                <tr className="border-b border-ink/10">
+                  <th className="p-1">{t("at.section")}</th>
+                  <th className="p-1">{t("at.max")}</th>
+                  <th className="p-1">{t("at.got")}</th>
+                  <th className="p-1">{t("at.norm")}</th>
+                  <th className="p-1">{t("at.positives")}</th>
+                  <th className="p-1">{t("at.deficiencies")}</th>
+                  <th className="p-1">{t("at.limitations")}</th>
+                  <th className="p-1">{t("at.penalties")}</th>
+                  <th className="p-1">{t("at.gap")}</th>
+                  <th className="p-1">{t("at.conf")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {POINTS_KEYS.map((k) => {
+                  const got = review.total.byKey[k];
+                  const sec = v2?.points[k];
+                  const pen = v2 ? v2.errors.filter((e) => e.primary === k && (e.deducted ?? 0) > 0).map((e) => `${e.id} −${e.deducted}`).concat(v2.errors.flatMap((e) => e.secondary.filter((x) => x.section === k && (x.deducted ?? 0) > 0).map((x) => `${e.id} −${x.deducted} (2.º)`))) : [];
+                  return (
+                    <tr key={k} className="border-b border-ink/5 align-top">
+                      <td className="p-1 font-semibold">{POINTS_NAMES[k]}</td>
+                      <td className="p-1">{POINTS_MAX[k]}</td>
+                      <td className="p-1">{got ?? "—"}</td>
+                      <td className="p-1">{got === null ? "—" : `${((got / POINTS_MAX[k]) * 10).toFixed(1)}/10`}</td>
+                      <td className="p-1">{sec ? sec.positives.join(" · ") || "—" : t("at.v1")}</td>
+                      <td className="p-1">{sec ? sec.deficiencies.join(", ") || "—" : "—"}</td>
+                      <td className="p-1">{sec?.limitations || "—"}</td>
+                      <td className="p-1">{pen.join(", ") || "—"}</td>
+                      <td className="p-1">{sec?.missing_for_higher || review.points[k]?.justification || "—"}</td>
+                      <td className="p-1">{pctv(review.points[k]?.confidence)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {!v2 ? <p className="mt-1 text-[11px] text-muted">{t("at.v1Note")}</p> : null}
+        </details>
+      ) : null}
+
+      {v2 ? (
+        <details className="mt-2" data-testid="audit-errors">
+          <summary className="cursor-pointer text-sm font-semibold">{t("errorsTitle", { n: v2.errors.length })}</summary>
+          <ul className="mt-1 space-y-1 text-[11px]">
+            {v2.errors.map((e) => (
+              <li key={e.id} className="rounded bg-mist/60 p-1">
+                <b>{e.id} · {e.name}</b> · {e.kind} · {e.basis} · {e.severity} · {pctv(e.confidence)} · {e.primary} {e.deducted !== null ? `−${e.deducted}` : ""}
+                {e.secondary.length ? ` · ${e.secondary.map((x) => `${x.section} −${x.deducted ?? 0}: ${x.justification}`).join("; ")}` : ""}
+                <br />
+                {e.observed} · {e.frames.join(", ")} · {e.cause} → {e.consequence}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      <details className="mt-2" data-testid="audit-qc">
+        <summary className="cursor-pointer text-sm font-semibold">{t("qcTitle", { n: qc.length })}</summary>
+        {v2 ? (
+          qc.length ? (
+            <ul className="mt-1 text-[11px]">
+              {qc.map((q, i) => (
+                <li key={i}>
+                  {t(`qc.${q.code}`)} · {q.section ?? "—"} · {q.errorId ?? "—"} {q.points !== null ? `· ${q.points}` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-[11px]">{t("qcNone")}</p>
+          )
+        ) : (
+          <p className="mt-1 text-[11px] text-muted">{t("qcV1")}</p>
+        )}
+        {raw ? (
+          <p className="mt-1 text-[11px]">
+            {t("contradictions", { n: ((raw.checks as { verdict: string }[] | undefined) ?? []).filter((c) => c.verdict === "wrong").length, unclear: ((raw.checks as { verdict: string }[] | undefined) ?? []).filter((c) => c.verdict === "unclear").length })}
+          </p>
+        ) : null}
+      </details>
+
+      {raw ? (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-sm font-semibold">{t("rawResponse")}</summary>
+          <pre className="mt-1 max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-mist/60 p-2 text-[10px]">{JSON.stringify(raw, null, 2)}</pre>
         </details>
       ) : null}
 

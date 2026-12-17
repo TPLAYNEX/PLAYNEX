@@ -1,7 +1,10 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteAiDocument, deleteAiKnowledge, runAiTask, setAiKnowledgeStatus } from "@/app/actions/ai";
+import { AiCosts } from "@/components/admin/ai-costs";
 import { OpenAiStatus } from "@/components/admin/openai-status";
-import { CapacityTest, KnowledgeForm, PdfUpload, SettingsForm } from "@/components/ai-admin-forms";
+import { manageCorrection } from "@/app/actions/ai";
+import { DEFAULT_SCORE_BANDS, parseScoreBands } from "@playnex/core";
+import { AdvancedForm, CapacityTest, KnowledgeForm, PdfUpload, SettingsForm } from "@/components/ai-admin-forms";
 import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { aiGateway, gatewayFetch } from "@/lib/ai-gateway";
@@ -50,6 +53,11 @@ export default async function AdminAiPage({
     supabase.from("ai_documents").select("id, title, status, error, pages, created_at").order("created_at", { ascending: false }).limit(30),
     supabase.from("ai_settings").select("key, value"),
   ]);
+  const { data: corrections } = await supabase
+    .from("vision_diagnosis_reviews")
+    .select("id, item_label, verdict, modified_text, comment, active, created_at, vision_analyses(vision_videos(stroke))")
+    .order("created_at", { ascending: false })
+    .limit(50);
   const list = (items ?? []) as Knowledge[];
   const all = (counts ?? []) as { source: string; status: string }[];
   const count = {
@@ -72,6 +80,57 @@ export default async function AdminAiPage({
   return (
     <div className="space-y-6">
       <OpenAiStatus supabase={supabase} locale={locale} />
+      <AiCosts supabase={supabase} alerts={Array.isArray(set.get("ai_budget_alerts")) ? (set.get("ai_budget_alerts") as number[]) : [50, 80, 100]} />
+      <Card>
+        <h2 className="font-bold">{t("advanced.title")}</h2>
+        <p className="text-sm text-muted">{t("advanced.hint")}</p>
+        <div className="mt-3">
+          <AdvancedForm
+            evalCfg={{ players: (set.get("vision_eval") as { players?: string } | undefined)?.players ?? "v1", staff: (set.get("vision_eval") as { staff?: string } | undefined)?.staff ?? "v2" }}
+            bands={set.has("vision_score_bands") ? parseScoreBands(set.get("vision_score_bands")) : DEFAULT_SCORE_BANDS}
+            alerts={Array.isArray(set.get("ai_budget_alerts")) ? (set.get("ai_budget_alerts") as number[]) : [50, 80, 100]}
+            limits={{ chat_daily: Number((set.get("ai_limits") as { chat_daily?: number } | undefined)?.chat_daily ?? 40), analysis_chat_daily: Number((set.get("ai_limits") as { analysis_chat_daily?: number } | undefined)?.analysis_chat_daily ?? 30) }}
+          />
+        </div>
+      </Card>
+      <Card data-testid="ai-corrections">
+        <h2 className="font-bold">{t("corrections.title")}</h2>
+        <p className="text-sm text-muted">{t("corrections.hint")}</p>
+        {(corrections ?? []).length ? (
+          <ul className="mt-3 divide-y divide-ink/10 text-sm">
+            {((corrections ?? []) as unknown as { id: string; item_label: string; verdict: string; modified_text: string | null; comment: string | null; active: boolean; created_at: string; vision_analyses: { vision_videos: { stroke: string | null } | null } | null }[]).map((c) => (
+              <li key={c.id} className={`space-y-1 py-2 ${c.active ? "" : "opacity-60"}`}>
+                <p>
+                  <b>{c.item_label}</b> · {t(`corrections.verdict.${c.verdict}` as "corrections.verdict.modify")} · {(c.vision_analyses?.vision_videos?.stroke ?? "").replace(/_/g, " ")} · {df.format(new Date(c.created_at))}
+                </p>
+                {c.modified_text ? <p className="text-muted">→ {c.modified_text}</p> : null}
+                {c.comment ? <p className="text-xs text-muted">{c.comment}</p> : null}
+                <div className="flex flex-wrap gap-2">
+                  <form action={manageCorrection}>
+                    <input type="hidden" name="id" value={c.id} />
+                    <input type="hidden" name="op" value="toggle" />
+                    <input type="hidden" name="active" value={c.active ? "false" : "true"} />
+                    <button className="text-xs font-semibold text-petrol hover:underline">{c.active ? t("corrections.deactivate") : t("corrections.activate")}</button>
+                  </form>
+                  <form action={manageCorrection} className="flex gap-1">
+                    <input type="hidden" name="id" value={c.id} />
+                    <input type="hidden" name="op" value="edit" />
+                    <input name="text" defaultValue={c.modified_text ?? ""} aria-label={t("corrections.edit")} className="w-48 rounded border border-ink/15 px-2 text-xs" />
+                    <button className="text-xs font-semibold text-petrol hover:underline">{t("corrections.edit")}</button>
+                  </form>
+                  <form action={manageCorrection}>
+                    <input type="hidden" name="id" value={c.id} />
+                    <input type="hidden" name="op" value="delete" />
+                    <button className="text-xs font-semibold text-red-700 hover:underline">{t("delete")}</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted">{t("corrections.empty")}</p>
+        )}
+      </Card>
       {configured ? (
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">

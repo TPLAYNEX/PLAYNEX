@@ -4,7 +4,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
 import { Badge, buttonClass, Card } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { requireUser } from "@/lib/auth";
+import { getPlatformRole, requireUser } from "@/lib/auth";
+import { AnalysisResult } from "@/components/vision/analysis-result";
+import { buildResult } from "@/lib/vision-result";
 import { GlobalToggle } from "@/components/vision/global-toggle";
 import { BiomechCard } from "@/components/vision/biomech-card";
 import { GnoReport } from "@/components/vision/gno-report";
@@ -213,6 +215,70 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
         />
       </main>
     );
+  }
+
+  // PANTALLA NUEVA (análisis evaluados por OpenAI): sencilla, con el chat del análisis
+  const { data: visualRow } = await supabase.from("ai_analysis_reviews").select("content").eq("analysis_id", id).eq("kind", "visual").maybeSingle();
+  if (ev && visualRow?.content && parseStoredReview(visualRow.content).points) {
+    const { data: pub } = await supabase.rpc("ai_public_settings");
+    const staff = Boolean(await getPlatformRole(supabase, user.id).catch(() => null));
+    const data = buildResult({
+      analysisId: id,
+      strokeName: video.stroke ? ts(video.stroke as "derecha") : t("title"),
+      reviewContent: visualRow.content,
+      gno: parseStoredReview(visualRow.content).gno,
+      overall: ev.overall === null ? null : Number(ev.overall),
+      guideObjective: guide?.objective ?? null,
+      bandsSetting: ((pub ?? {}) as { vision_score_bands?: unknown }).vision_score_bands,
+      videoUrl,
+      photoUrl,
+      contactT: analysis.contact_t === null ? null : Number(analysis.contact_t),
+    });
+    if (data) {
+      return (
+        <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+          <AnalysisResult d={data} />
+          {guide ? (
+            <details className="group mt-6 rounded-3xl border border-brand/25 bg-surface" data-testid="stroke-howto">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-black text-petrol">
+                {tg("howTo")}
+                <span className="text-2xl transition group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <div className="px-5 pb-5">
+                <StrokeGuidePanel steps={guide.steps} checks={checks} skeleton={skeleton} draft={guide.status === "draft"} positionEnabled={pos.enabled} objective={null} movement={movement} />
+              </div>
+            </details>
+          ) : null}
+          {gnoReview ? (
+            <details className="group mt-4 rounded-3xl border border-brand/25 bg-surface">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-black text-petrol">
+                {t("phaseDetails")}
+                <span className="text-2xl transition group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <div className="px-2 pb-4">
+                <GnoReport review={gnoReview} optimalView={gnoProfile?.optimal_view ?? null} profileTitle={gnoProfile?.title ?? null} />
+              </div>
+            </details>
+          ) : null}
+          {staff ? (
+            <p className="mt-4 text-sm">
+              <Link href={`/admin/vision/validate/${id}`} className="font-bold text-petrol underline">
+                {t("debugLab")}
+              </Link>
+            </p>
+          ) : null}
+          <div className="mt-4" data-testid="global-toggle-wrap">
+            <GlobalToggle videoId={video.id} inGlobal={video.in_global} />
+          </div>
+          <form action={deleteVideo} className="mt-6">
+            <input type="hidden" name="id" value={video.id} />
+            <button type="submit" className={`${buttonClass.secondary} text-red-700`}>
+              {t("delete")}
+            </button>
+          </form>
+        </main>
+      );
+    }
   }
 
   return (

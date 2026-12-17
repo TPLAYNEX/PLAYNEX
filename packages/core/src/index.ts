@@ -26,5 +26,6 @@ export * from "./vision/biomech";
 export * from "./vision/capture-plan";
 export * from "./vision/openai-eval";
 export * from "./vision/frame-plan";
+export * from "./vision/openai-eval-v2";
 export * from "./academy/training";
 export * from "./ai/instructions";

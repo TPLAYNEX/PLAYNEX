@@ -1,18 +1,18 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { LearnChat } from "@/components/vision/learn-chat";
+import { CoachChat } from "@/components/vision/coach-chat";
 import { requireUser } from "@/lib/auth";
 
+/** ENTRENADOR IA a pantalla completa: chat general con historial, sin necesidad de subir vídeos. */
 export default async function LearnPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { supabase, user } = await requireUser(locale, "/vision/learn");
-  const t = await getTranslations("Vision.learn");
-  const { data } = await supabase.from("vision_questions").select("question").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8);
-  const recent = [...new Set((data ?? []).map((r) => r.question as string))];
+  await requireUser(locale, "/vision/learn");
+  const t = await getTranslations("Vision.coach");
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-6">
+      <h1 className="mb-1 text-2xl font-black text-petrol">{t("title")}</h1>
       <p className="mb-4 text-sm text-muted">{t("subtitle")}</p>
-      <LearnChat recent={recent} />
+      <CoachChat mode="general" fullPage suggestions={[t("s1"), t("s2"), t("s3"), t("s4")]} />
     </main>
   );
 }
