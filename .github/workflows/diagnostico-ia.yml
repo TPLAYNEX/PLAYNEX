@@ -176,4 +176,47 @@ jobs:
                     (select count(*) from regexp_matches(x, 'rúbrica|rubrica|descriptor|niveles de', 'g')) as rubrica, (select count(*) from regexp_matches(x, 'sin errores|ausencia de error', 'g')) as sin_errores,
                     (select count(*) from regexp_matches(x, '100', 'g')) as cien
              from t"
+          echo "=== V3-DIAG A: vídeos de las evaluaciones V2 (dimensiones, duración, datos indicados) ==="
+          q "select left(a.id::text,8) as analisis, coalesce(a.stroke, v.stroke) as golpe, coalesce(a.laterality, v.laterality) as mano, coalesce(a.perspective_deg, v.perspective_deg) as persp, v.camera_view,
+                    v.width, v.height, v.duration_seconds as dur, a.contact_t, a.frames_analyzed, a.frames_with_player, left(coalesce(a.reused_from::text,''),8) as reutiliza, left(coalesce(a.superseded_by::text,''),8) as sustituido_por,
+                    (select count(*) from storage.objects o where o.bucket_id = 'vision-frames' and o.name like replace(a.keyframes_path,'-keys.jpg','') || '%') as hojas_en_almacen,
+                    (select string_agg(coalesce((o.metadata->>'size'),'?'), ',' order by o.name) from storage.objects o where o.bucket_id = 'vision-frames' and o.name like replace(a.keyframes_path,'-keys.jpg','') || '%') as bytes_hojas
+             from public.vision_analyses a join public.vision_videos v on v.id = a.video_id
+             where a.id in (select analysis_id from public.ai_analysis_reviews where kind='visual' and content::jsonb->>'schema'='v2') or a.id in (select analysis_id from public.vision_lab_runs)
+             order by a.created_at"
+          echo "=== V3-DIAG B: peticiones reales a OpenAI (tamaño de cada bloque, mediciones, datos del jugador) ==="
+          q "select left(c.analysis_id::text,8) as analisis, c.task, to_char(c.created_at at time zone 'Europe/Madrid','DD HH24:MI') as hora, c.model, c.images, c.input_tokens as ent, c.output_tokens as sal, c.reasoning_tokens as razon, c.latency_ms,
+                    length(c.request->>'instructions') as reglas_y_prompt, length(coalesce(c.request->>'stroke_context','')) as contexto_golpe, length(c.request->>'text') as texto_variable,
+                    (select count(*) from regexp_matches(coalesce(c.request->>'text',''), '\n- ', 'g')) as lineas_lista_texto,
+                    (c.request->>'text') ~ 'MEDICIONES CORPORALES' as con_mediciones, (c.request->>'text') ~ 'diestro' as dice_diestro, (c.request->>'text') ~ 'zurdo' as dice_zurdo,
+                    substring(c.request->>'text' from 'Perspectiva elegida: ([^.]*)') as persp_enviada, substring(c.request->>'text' from 'Golpe indicado por el jugador: [^(]*\(([a-z_]+)\)') as golpe_enviado,
+                    coalesce(c.request->>'stroke_context', c.request->>'text') ~* 'volea cortada de derecha' as perfil_menciona_derecha, coalesce(c.request->>'stroke_context', c.request->>'text') ~* 'volea cortada de rev' as perfil_menciona_reves,
+                    (select count(*) from regexp_matches(coalesce(c.request->>'stroke_context', c.request->>'text'), '## ', 'g')) as articulos_conocimiento,
+                    c.request->>'version' as version
+             from public.ai_calls c where c.task in ('vision_review','lab_request') and c.status='ok' order by c.created_at"
+          echo "=== V3-DIAG C: respuesta V2 (visibilidad, comprobaciones, estados de fases y segmentos) ==="
+          q "with src as (
+               select 'prod:'||left(rv.analysis_id::text,8) as ej, rv.content::jsonb as s from public.ai_analysis_reviews rv where rv.kind='visual' and rv.content::jsonb->>'schema'='v2'
+               union all select 'lab:'||left(r.analysis_id::text,8), r.result->'stored' from public.vision_lab_runs r where r.status='completed' and r.kind='eval')
+             select ej, s->'capture'->>'quality' as captura, s->>'perspective_seen' as persp_vista, coalesce(s->>'laterality_seen', s->>'hand') as mano_vista, s->'stroke_check'->>'verdict' as golpe_visto,
+                    s->'stroke_check'->>'seen_side' as lado_visto, jsonb_array_length(coalesce(s->'not_evaluable','[]')) as no_evaluables,
+                    (select jsonb_object_agg(v, n) from (select x->>'verdict' as v, count(*) as n from jsonb_array_elements(coalesce(s->'checks','[]')) x group by 1) q) as comprobaciones,
+                    (select jsonb_object_agg(st, n) from (select p.value->>'status' as st, count(*) as n from jsonb_each(coalesce(s->'gno'->'phases', s->'phases','{}')) p group by 1) q) as fases,
+                    (select jsonb_object_agg(st, n) from (select p.value->>'status' as st, count(*) as n from jsonb_each(coalesce(s->'gno'->'segments', s->'segments','{}')) p group by 1) q) as segmentos,
+                    (select round(avg((p.value->>'confidence')::numeric),2) from jsonb_each(coalesce(s->'gno'->'phases', s->'phases','{}')) p) as conf_fases,
+                    s->>'overall_confidence' as conf_global, s->'total'->>'score100' as total
+             from src"
+          echo "=== V3-DIAG D: mediciones reutilizadas tras corregir el golpe (mismas medidas = mismos valores) ==="
+          q "with pairs as (select a.id as nuevo, a.reused_from as viejo from public.vision_analyses a where a.reused_from is not null)
+             select left(nuevo::text,8) as nuevo, left(viejo::text,8) as original,
+                    (select count(*) from public.vision_metrics m where m.analysis_id = nuevo and m.code not like 'ai\_%') as medidas_nuevo,
+                    (select count(*) from public.vision_metrics m where m.analysis_id = viejo and m.code not like 'ai\_%') as medidas_original,
+                    (select count(*) from public.vision_metrics m join public.vision_metrics o on o.code = m.code and o.value is not distinct from m.value where m.analysis_id = nuevo and o.analysis_id = viejo and m.code not like 'ai\_%') as iguales,
+                    (select count(*) from public.vision_biomech_results b where b.analysis_id = nuevo) as motor_nuevo,
+                    (select count(*) from public.vision_biomech_results b where b.analysis_id = viejo) as motor_original
+             from pairs"
+          echo "=== V3-DIAG E: motor biomecánico (resultado guardado) ==="
+          q "select left(b.analysis_id::text,8) as analisis, b.engine, b.score as nota_motor, b.confidence as conf_motor, b.classification,
+                    (select string_agg(k, ',') from jsonb_object_keys(case when jsonb_typeof(b.result)='object' then b.result else '{}' end) k) as claves
+             from public.vision_biomech_results b where b.analysis_id in (select analysis_id from public.ai_analysis_reviews where kind='visual' and content::jsonb->>'schema'='v2') or b.analysis_id in (select analysis_id from public.vision_lab_runs)"
 
