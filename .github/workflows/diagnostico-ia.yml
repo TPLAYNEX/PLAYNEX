@@ -71,5 +71,15 @@ jobs:
                     (select coalesce(sum(estimate_usd),0) from public.vision_lab_runs where status in ('running','finishing') and created_at >= (s.value->>'since')::timestamptz) as reservado,
                     (select coalesce(sum(cost_usd),0) from public.ai_calls where task like 'lab_%' and created_at >= (s.value->>'since')::timestamptz) as ai_calls_lab
              from public.ai_settings s where s.key = 'lab_budget'"
-          echo "=== Gasto del mes en OpenAI ==="
-          q "select public.ai_month_usage() as mes"
+          echo "=== Gasto del mes en OpenAI (suma de ai_calls) ==="
+          q "select count(*) as llamadas, coalesce(sum(cost_usd),0) as usd from public.ai_calls where created_at >= date_trunc('month', now())"
+          echo "=== Tamaño de los bloques de la última petición del laboratorio (caracteres) ==="
+          q "select length(c.request->>'instructions') as instrucciones, length(c.request->>'text') as texto,
+                    position('PERFIL DEL GOLPE' in c.request->>'text') as inicio_perfil,
+                    position('Objetivo del golpe (nuestra guía)' in c.request->>'text') as inicio_guia,
+                    position('Conocimientos relacionados' in c.request->>'text') as inicio_conocimientos,
+                    position('CORRECCIONES DE ENTRENADORES' in c.request->>'text') as inicio_correcciones,
+                    position('MEDICIONES CORPORALES' in c.request->>'text') as inicio_mediciones,
+                    position('Metodología del entrenador' in c.request->>'text') as inicio_entrenador,
+                    jsonb_array_length(c.request->'images') as imagenes, length(c.request->>'layout') as formato
+             from public.ai_calls c where c.task = 'lab_request' order by c.created_at desc limit 1"
