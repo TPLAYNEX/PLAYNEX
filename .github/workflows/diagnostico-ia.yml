@@ -194,18 +194,27 @@ jobs:
                     (select count(*) from regexp_matches(coalesce(c.request->>'stroke_context', c.request->>'text'), '## ', 'g')) as articulos_conocimiento,
                     c.request->>'version' as version
              from public.ai_calls c where c.task in ('vision_review','lab_request') and c.status='ok' order by c.created_at"
-          echo "=== V3-DIAG C: respuesta V2 (visibilidad, comprobaciones, estados de fases y segmentos) ==="
+          echo "=== V3-DIAG C: respuesta V2 (visibilidad, comprobaciones, fases y segmentos) ==="
           q "with src as (
                select 'prod:'||left(rv.analysis_id::text,8) as ej, rv.content::jsonb as s from public.ai_analysis_reviews rv where rv.kind='visual' and rv.content::jsonb->>'schema'='v2'
                union all select 'lab:'||left(r.analysis_id::text,8), r.result->'stored' from public.vision_lab_runs r where r.status='completed' and r.kind='eval')
              select ej, s->'capture'->>'quality' as captura, s->>'perspective_seen' as persp_vista, coalesce(s->>'laterality_seen', s->>'hand') as mano_vista, s->'stroke_check'->>'verdict' as golpe_visto,
-                    s->'stroke_check'->>'seen_side' as lado_visto, jsonb_array_length(coalesce(s->'not_evaluable','[]')) as no_evaluables,
-                    (select jsonb_object_agg(v, n) from (select x->>'verdict' as v, count(*) as n from jsonb_array_elements(coalesce(s->'checks','[]')) x group by 1) q) as comprobaciones,
-                    (select jsonb_object_agg(st, n) from (select p.value->>'status' as st, count(*) as n from jsonb_each(coalesce(s->'gno'->'phases', s->'phases','{}')) p group by 1) q) as fases,
-                    (select jsonb_object_agg(st, n) from (select p.value->>'status' as st, count(*) as n from jsonb_each(coalesce(s->'gno'->'segments', s->'segments','{}')) p group by 1) q) as segmentos,
-                    (select round(avg((p.value->>'confidence')::numeric),2) from jsonb_each(coalesce(s->'gno'->'phases', s->'phases','{}')) p) as conf_fases,
+                    jsonb_typeof(s->'checks') as tipo_checks, jsonb_typeof(s->'gno') as tipo_gno,
+                    (select jsonb_object_agg(v, n) from (select x #>> '{}' as v, count(*) as n from jsonb_path_query(s, 'lax $.checks.**.verdict') x group by 1) q) as comprobaciones,
+                    (select jsonb_object_agg(v, n) from (select x #>> '{}' as v, count(*) as n from jsonb_path_query(s, 'lax $.gno.phases.**.status') x group by 1) q) as fases,
+                    (select jsonb_object_agg(v, n) from (select x #>> '{}' as v, count(*) as n from jsonb_path_query(s, 'lax $.gno.segments.**.status') x group by 1) q) as segmentos,
+                    (select jsonb_object_agg(v, n) from (select x #>> '{}' as v, count(*) as n from jsonb_path_query(s, 'lax $.v2.errors[*].kind') x group by 1) q) as errores,
                     s->>'overall_confidence' as conf_global, s->'total'->>'score100' as total
              from src"
+          echo "=== V3-DIAG F: ¿el contexto del golpe cambió al corregir revés → derecha? ==="
+          q "with n as (select c.request->>'stroke_context' as ctx from public.ai_calls c where c.task='vision_review' and c.analysis_id::text like 'ece9fda2%' and c.status='ok' limit 1),
+                  o as (select c.request->>'text' as txt from public.ai_calls c where c.task='vision_review' and c.analysis_id::text like 'b2c33034%' and c.status='ok' order by c.created_at desc limit 1)
+             select length(n.ctx) as ctx_derecha, (position(n.ctx in o.txt) > 0) as identico_en_reves,
+                    (select count(*) from regexp_matches(lower(n.ctx), 'derecha', 'g')) as derecha_en_ctx_nuevo, (select count(*) from regexp_matches(lower(n.ctx), 'rev[eé]s', 'g')) as reves_en_ctx_nuevo,
+                    (select count(*) from regexp_matches(lower(o.txt), 'derecha', 'g')) as derecha_en_texto_viejo, (select count(*) from regexp_matches(lower(o.txt), 'rev[eé]s', 'g')) as reves_en_texto_viejo,
+                    length(regexp_replace(n.ctx, '(?s)^.*?(Conocimientos relacionados:)', '\1')) as chars_conocimientos_nuevo,
+                    md5(substring(n.ctx from 'Conocimientos relacionados:.*')) = md5(substring(o.txt from 'Conocimientos relacionados:.*?(?=MEDICIONES CORPORALES|$)')) as mismos_conocimientos
+             from n, o"
           echo "=== V3-DIAG D: mediciones reutilizadas tras corregir el golpe (mismas medidas = mismos valores) ==="
           q "with pairs as (select a.id as nuevo, a.reused_from as viejo from public.vision_analyses a where a.reused_from is not null)
              select left(nuevo::text,8) as nuevo, left(viejo::text,8) as original,
