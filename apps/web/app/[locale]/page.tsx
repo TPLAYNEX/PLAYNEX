@@ -93,11 +93,10 @@ export default async function HomePage({ params }: PageProps) {
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand/30 blur-2xl" aria-hidden="true" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-ink">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-paper text-petrol">
               <IconCamera />
             </span>
             <div className="flex flex-col gap-2">
-              <span className="self-start rounded-full bg-brand px-3 py-1 text-xs font-black uppercase tracking-wider text-brand-ink">{t("visionHighlight.badge")}</span>
               <span className="text-2xl font-extrabold leading-tight sm:text-3xl" style={{ fontFamily: "var(--font-display)" }}>
                 {t("features.vision.title")}
               </span>
@@ -113,7 +112,7 @@ export default async function HomePage({ params }: PageProps) {
               </ul>
             </div>
           </div>
-          <span className="shrink-0 self-start rounded-xl bg-brand px-5 py-3 text-sm font-black text-brand-ink transition group-hover:opacity-90 sm:self-center">
+          <span className="shrink-0 self-start rounded-xl bg-paper px-5 py-3 text-sm font-black text-petrol shadow transition group-hover:opacity-90 sm:self-center">
             {t("visionHighlight.cta")}
           </span>
         </div>
