@@ -5,7 +5,7 @@ import { aiConfig, priceOf } from "./ai-openai";
 import { imageTokens, storedSheetSizes, textTokens } from "./lab";
 import type { createClient } from "./supabase/server";
 import type { AnalysisPayload } from "./vision-finish";
-import { jobRequest, startJob, type JobView } from "./vision-job";
+import { jobRequest, pollJob, startJob, type JobView } from "./vision-job";
 
 /**
  * CORRECCIÓN DEL GOLPE sin volver a subir el vídeo.
@@ -40,12 +40,20 @@ export async function checkCorrection(supabase: DB, userId: string, analysisId: 
   const current = (a.stroke as string | null) ?? (v.stroke as string);
   if (current === stroke) return { ok: false, error: "same_stroke" };
   if (!a.keyframes_path) return { ok: false, error: "no_frames" };
-  // Un trabajo en marcha del análisis original se deja terminar (no se cancela algo ya pagado)
-  const { data: job } = await supabase.from("vision_ai_jobs").select("status").eq("analysis_id", analysisId).maybeSingle();
-  if (job && (job.status === "running" || job.status === "finishing")) return { ok: false, error: "busy" };
-  // Mediciones corporales del análisis original (salen del esqueleto; las «ai_» eran de la IA anterior)
+  // Un trabajo en marcha del análisis original: primero se recoge lo que OpenAI ya tenga terminado
+  // (ya está pagado; recogerlo no cuesta nada). Si sigue trabajando, se espera a que termine.
+  let { data: job } = await supabase.from("vision_ai_jobs").select("status, payload").eq("analysis_id", analysisId).maybeSingle();
+  if (job && (job.status === "running" || job.status === "finishing")) {
+    await pollJob(supabase, userId, analysisId).catch(() => null);
+    ({ data: job } = await supabase.from("vision_ai_jobs").select("status, payload").eq("analysis_id", analysisId).maybeSingle());
+    if (job && (job.status === "running" || job.status === "finishing")) return { ok: false, error: "busy" };
+  }
+  // Mediciones corporales del análisis original (salen del esqueleto; las «ai_» eran de la IA anterior).
+  // Si su evaluación no llegó a guardarse, siguen en su trabajo.
   const { data: m } = await supabase.from("vision_metrics").select("code, value, unit, kind, confidence, frames, note").eq("analysis_id", analysisId);
-  const metrics = ((m ?? []) as AnalysisPayload["metrics"]).filter((x) => !x.code.startsWith("ai_"));
+  const fromJob = (job?.payload ?? null) as Pick<AnalysisPayload, "evaluationMetrics" | "metrics"> | null;
+  const saved = (m ?? []) as AnalysisPayload["metrics"];
+  const metrics = (saved.length ? saved : (fromJob?.evaluationMetrics ?? fromJob?.metrics ?? [])).filter((x) => x && !x.code.startsWith("ai_"));
   const lat = v.laterality === "left" || v.laterality === "right" ? (v.laterality as "left" | "right") : null;
   const payload: AnalysisPayload = {
     video: {
