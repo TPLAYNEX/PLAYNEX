@@ -28,6 +28,7 @@ export * from "./vision/openai-eval";
 export * from "./vision/frame-plan";
 export * from "./vision/openai-eval-v2";
 export * from "./vision/openai-eval-essential";
+export * from "./vision/stroke-identity";
 export * from "./vision/bias";
 export * from "./vision/lab-stats";
 export * from "./academy/training";

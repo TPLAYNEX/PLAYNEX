@@ -1,8 +1,8 @@
 import "server-only";
 
-import { EVAL_SCHEMA, EVAL_SCHEMA_V2, parseScoreBands, reportFromEval, toStoredReview, toStoredReviewV2, type Metric, type OpenAiEval, type OpenAiEvalV2 } from "@playnex/core";
+import { EVAL_SCHEMA, EVAL_SCHEMA_V2, parseScoreBands, reportFromEval, strokeIdentity, toStoredReview, toStoredReviewV2, type Metric, type OpenAiEval, type OpenAiEvalV2 } from "@playnex/core";
 import { getPlatformRole } from "./auth";
-import { aiBackgroundCancel, aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiConfig, costOf, logCall, MONTHLY_BUDGET_USD, withinBudget } from "./ai-openai";
+import { aiBackgroundCancel, aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiConfig, costOf, logCall, MONTHLY_BUDGET_USD, withinBudget, type Usage } from "./ai-openai";
 import type { createClient } from "./supabase/server";
 import { activeMethodology, coachMethodology, strokeGuides } from "./vision";
 import { completeAnalysis, type AnalysisPayload } from "./vision-finish";
@@ -39,13 +39,19 @@ type JobRow = {
   attempts: number;
   error_code: string | null;
   error_message: string | null;
-  payload: (Omit<AnalysisPayload, "pose"> & { _request?: Record<string, unknown> }) | null;
+  payload: (Omit<AnalysisPayload, "pose"> & { _request?: Record<string, unknown>; _result?: PaidResult }) | null;
   perf: Record<string, unknown>;
   created_at: string;
   started_at: string | null;
   completed_at: string | null;
   updated_at: string;
 };
+
+/**
+ * Respuesta de OpenAI YA PAGADA, guardada en el trabajo antes de intentar guardar la evaluación.
+ * Mientras exista, ningún reintento vuelve a llamar a OpenAI: se guarda desde aquí.
+ */
+type PaidResult = { json: unknown; usage: Usage | null; model: string; openai_ms: number | null; response_id: string | null; source: "openai" | "ai_calls"; at: string };
 
 const MAX_ATTEMPTS = 3;
 /** Si OpenAI no ha terminado en este tiempo, se cancela y se puede reintentar. */
@@ -92,6 +98,26 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
   let j = await load(supabase, analysisId);
   if (!j || j.user_id !== userId) return view(j);
   if (j.status === "running" || j.status === "finishing" || j.status === "completed") return view(j);
+  // RECUPERACIÓN SIN COSTE: si ya hay una respuesta pagada (en el trabajo o en el registro de
+  // llamadas), se guarda esa; NUNCA se pide otra evaluación a OpenAI
+  const paid = j.payload ? (j.payload._result ?? (await paidFromLog(supabase, j))) : null;
+  if (paid && j.payload) {
+    const resumed = await patch(
+      supabase,
+      analysisId,
+      {
+        status: "running",
+        stage: "recovering",
+        error_code: null,
+        error_message: null,
+        payload: { ...j.payload, _result: paid },
+        perf: { ...j.perf, server: { ...((j.perf.server as object) ?? {}), save_attempts: 0 }, history: [...history(j), { attempt: j.attempts, status: j.status, error_code: j.error_code, error_message: j.error_message, at: new Date().toISOString(), recovered: true }] },
+      },
+      ["queued", "failed"],
+    );
+    if (!resumed) return view(await load(supabase, analysisId));
+    return pollJob(supabase, userId, analysisId);
+  }
   if (j.status === "failed" && j.attempts >= MAX_ATTEMPTS) return view(j);
   if (!aiConfig()) {
     await fail(supabase, j, "not_configured", "OpenAI no está configurado en el servidor");
@@ -102,7 +128,18 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
   const claimed = await patch(
     supabase,
     analysisId,
-    { status: "running", stage: "memory", attempts: j.attempts + 1, error_code: null, error_message: null, started_at: new Date().toISOString(), completed_at: null, openai_response_id: null },
+    {
+      status: "running",
+      stage: "memory",
+      attempts: j.attempts + 1,
+      error_code: null,
+      error_message: null,
+      started_at: new Date().toISOString(),
+      completed_at: null,
+      openai_response_id: null,
+      // Lo que pasó en el intento anterior no se pierde (Debug Lab)
+      perf: j.attempts ? { ...j.perf, history: [...history(j), { attempt: j.attempts, status: j.status, error_code: j.error_code, error_message: j.error_message, server: j.perf.server ?? null, at: new Date().toISOString() }] } : j.perf,
+    },
     ["queued", "failed"],
   );
   if (!claimed) return view(await load(supabase, analysisId));
@@ -191,6 +228,38 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
   return view(await load(supabase, analysisId));
 }
 
+/** Historial de intentos guardado en perf. */
+const history = (j: JobRow) => (Array.isArray(j.perf.history) ? (j.perf.history as unknown[]) : []);
+
+/**
+ * Respuesta ya pagada de este análisis en el registro de llamadas (análisis anteriores a esta
+ * corrección). Solo la ve el equipo (RLS de ai_calls); para el resto devuelve null.
+ */
+async function paidFromLog(supabase: DB, j: JobRow): Promise<PaidResult | null> {
+  const { count } = await supabase.from("vision_evaluations").select("id", { count: "exact", head: true }).eq("analysis_id", j.analysis_id);
+  if (count) return null;
+  const { data } = await supabase
+    .from("ai_calls")
+    .select("model, response, input_tokens, cached_tokens, output_tokens, reasoning_tokens, latency_ms, created_at")
+    .eq("analysis_id", j.analysis_id)
+    .eq("task", "vision_review")
+    .eq("status", "ok")
+    .not("response", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data?.response || typeof data.response !== "object" || !("points" in (data.response as object))) return null;
+  return {
+    json: data.response,
+    usage: { input_tokens: data.input_tokens, output_tokens: data.output_tokens, input_tokens_details: { cached_tokens: data.cached_tokens }, output_tokens_details: { reasoning_tokens: data.reasoning_tokens } },
+    model: data.model,
+    openai_ms: data.latency_ms,
+    response_id: null,
+    source: "ai_calls",
+    at: data.created_at,
+  };
+}
+
 /** Consulta el trabajo y, si OpenAI ha terminado, guarda el resultado (una sola vez). */
 export async function pollJob(supabase: DB, userId: string, analysisId: string): Promise<JobView> {
   let j = await load(supabase, analysisId);
@@ -198,9 +267,18 @@ export async function pollJob(supabase: DB, userId: string, analysisId: string):
   if (j.status === "finishing" && Date.now() - Date.parse(j.updated_at) > STALE_FINISHING_MS) {
     j = (await patch(supabase, analysisId, { status: "running" }, ["finishing"])) ?? j;
   }
-  if (j.status !== "running" || !j.openai_response_id) return view(j);
-
+  if (j.status !== "running") return view(j);
   const t0 = Date.now();
+
+  // 1) Ya hay respuesta pagada guardada: se guarda desde ella (sin OpenAI)
+  if (j.payload?._result) {
+    const claimed = await patch(supabase, analysisId, { status: "finishing", stage: "saving" }, ["running"]);
+    if (!claimed) return view(await load(supabase, analysisId));
+    return finish(supabase, userId, claimed, claimed.payload!._result!, t0);
+  }
+  if (!j.openai_response_id) return view(j);
+
+  // 2) Se consulta a OpenAI
   const st = await aiBackgroundGet(j.openai_response_id);
   if (st.state === "pending") {
     if (j.started_at && Date.now() - Date.parse(j.started_at) > MAX_RUNNING_MS) {
@@ -220,37 +298,55 @@ export async function pollJob(supabase: DB, userId: string, analysisId: string):
     return view(await load(supabase, analysisId));
   }
 
-  // Terminado en OpenAI: solo UNA petición lo guarda
-  const retry = j.stage === "save_retry";
-  const saveAttempts = Number((j.perf.server as { save_attempts?: number } | undefined)?.save_attempts ?? 0);
-  const claimed = await patch(supabase, analysisId, { status: "finishing", stage: "saving" }, ["running"]);
-  if (!claimed) return view(await load(supabase, analysisId));
-  j = claimed;
+  // 3) Terminado en OpenAI: solo UNA petición lo recoge. En el MISMO cambio de estado se guarda la
+  //    respuesta pagada en el trabajo: desde aquí, ningún fallo obliga a pagar otra vez.
   const openaiMs = st.createdAt && st.completedAt ? (st.completedAt - st.createdAt) * 1000 : j.started_at ? Date.now() - Date.parse(j.started_at) : null;
-  const sheets = Number((j.perf.server as { sheets?: number } | undefined)?.sheets ?? 0);
+  const paid: PaidResult = { json: st.json, usage: st.usage, model: st.model, openai_ms: openaiMs, response_id: j.openai_response_id, source: "openai", at: new Date().toISOString() };
+  const claimed = await patch(supabase, analysisId, { status: "finishing", stage: "saving", payload: { ...j.payload!, _result: paid } }, ["running"]);
+  if (!claimed) return view(await load(supabase, analysisId));
+  // Se registra (y se cuenta su coste) una sola vez: solo quien ha recogido la respuesta
+  await logCall(log, { model: st.model, status: "ok", usage: st.usage, images: Number((claimed.perf.server as { sheets?: number } | undefined)?.sheets ?? 0), latency: openaiMs ?? 0, request, response: st.json });
+  return finish(supabase, userId, claimed, paid, t0);
+}
+
+/** Guarda la evaluación desde una respuesta YA PAGADA (idempotente: se puede repetir sin duplicar). */
+async function finish(supabase: DB, userId: string, j: JobRow, paid: PaidResult, t0: number): Promise<JobView> {
+  const analysisId = j.analysis_id;
+  const request = j.payload?._request ?? null;
+  const saveAttempts = Number((j.perf.server as { save_attempts?: number } | undefined)?.save_attempts ?? 0);
   try {
     const tVal = Date.now();
-    const v2 = (request as { version?: string } | null)?.version === "v2";
-    const stored = v2 ? toStoredReviewV2(st.json as OpenAiEvalV2) : toStoredReview(st.json as OpenAiEval);
+    // V2 por la versión pedida o, si no consta, por su forma (solo la V2 tiene «card»)
+    const v2 = (request as { version?: string } | null)?.version === "v2" || (paid.json as { card?: unknown } | null)?.card !== undefined;
+    const base = v2 ? toStoredReviewV2(paid.json as OpenAiEvalV2) : toStoredReview(paid.json as OpenAiEval);
+    // Identificación del golpe (seleccionado ≠ visto): se guarda para avisar ANTES de la nota
+    const { data: analysis } = await supabase.from("vision_analyses").select("pose, vision_videos(stroke, laterality)").eq("id", analysisId).maybeSingle();
+    const vid = (analysis?.vision_videos ?? null) as unknown as { stroke: string | null; laterality: "right" | "left" | null } | null;
+    const stroke = vid?.stroke ?? "";
+    const identification = strokeIdentity({
+      selected: vid?.stroke ?? null,
+      laterality: vid?.laterality ?? null,
+      review: paid.json as Parameters<typeof strokeIdentity>[0]["review"],
+      profile: (request as { memory?: { profile?: string | null } } | null)?.memory?.profile ?? null,
+    });
+    const stored = { ...base, identification };
     const validateMs = Date.now() - tVal;
-    // Se registra (y se cuenta su coste) una sola vez, aunque haya que reintentar el guardado
-    if (!retry) await logCall(log, { model: st.model, status: "ok", usage: st.usage, images: sheets, latency: openaiMs ?? 0, request, response: st.json });
     const tSave = Date.now();
+    const content = JSON.stringify(stored);
     const { data: existing } = await supabase.from("ai_analysis_reviews").select("analysis_id").eq("analysis_id", analysisId).eq("kind", "visual").maybeSingle();
     if (!existing) {
-      const { error } = await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysisId, kind: "visual", content: JSON.stringify(stored), model: st.model });
-      if (error) throw new Error(`review_insert: ${error.message}`);
+      const { error } = await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysisId, kind: "visual", content, model: paid.model });
+      if (error) throw new Error(`review_insert (${content.length} caracteres): ${error.message}`);
     }
     // Cierre del análisis con la evaluación guardada (nota = suma del servidor de los 6 apartados)
-    const { data: analysis } = await supabase.from("vision_analyses").select("pose, vision_videos(stroke)").eq("id", analysisId).maybeSingle();
-    const stroke = ((analysis?.vision_videos as unknown as { stroke: string | null } | null)?.stroke ?? "") as string;
     const methodology = await activeMethodology(supabase);
     if (!methodology || !j.payload) throw new Error("no_methodology_or_payload");
     const { count } = await supabase.from("vision_evaluations").select("id", { count: "exact", head: true }).eq("analysis_id", analysisId);
     if (!count) {
-      const { visual, gno, points } = parseStoredReview(JSON.stringify(stored));
+      const { visual, gno, points } = parseStoredReview(content);
       const payload = { ...j.payload } as Record<string, unknown>;
       delete payload._request;
+      delete payload._result;
       const res = await completeAnalysis(supabase, userId, { ...(payload as unknown as AnalysisPayload), pose: analysis?.pose ?? null }, analysisId, stroke, methodology, visual, gno, points);
       if (res.error) throw new Error(`complete: ${res.error}`);
     }
@@ -258,8 +354,8 @@ export async function pollJob(supabase: DB, userId: string, analysisId: string):
     await supabase.from("ai_analysis_reviews").delete().eq("analysis_id", analysisId).eq("kind", "complement");
     await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysisId, kind: "complement", content: reportFromEval(stored as Parameters<typeof reportFromEval>[0]), model: "gnohub-report" });
     const saveMs = Date.now() - tSave;
-    await aiBackgroundDelete(j.openai_response_id!);
-    const usage = st.usage;
+    if (paid.response_id) await aiBackgroundDelete(paid.response_id);
+    const usage = paid.usage;
     await patch(supabase, analysisId, {
       status: "completed",
       stage: "done",
@@ -269,24 +365,27 @@ export async function pollJob(supabase: DB, userId: string, analysisId: string):
         ...j.perf,
         server: {
           ...((j.perf.server as object) ?? {}),
-          openai_ms: openaiMs,
+          openai_ms: paid.openai_ms,
           validate_ms: validateMs,
           collect_ms: Date.now() - t0 - saveMs,
           save_ms: saveMs,
           total_ms: j.started_at ? Date.now() - Date.parse(j.started_at) : null,
           tokens: { input: usage?.input_tokens ?? 0, cached: usage?.input_tokens_details?.cached_tokens ?? 0, cache_write: usage?.input_tokens_details?.cache_write_tokens ?? 0, output: usage?.output_tokens ?? 0, reasoning: usage?.output_tokens_details?.reasoning_tokens ?? 0 },
-          cost_usd: Math.round(costOf(st.model, usage) * 1e6) / 1e6,
+          cost_usd: Math.round(costOf(paid.model, usage) * 1e6) / 1e6,
+          result_source: paid.source,
           calls: 1,
         },
       },
     });
   } catch (e) {
     console.error("vision_job_finish", analysisId, String(e).slice(0, 300));
-    // La respuesta se conserva en OpenAI: se reintenta el guardado SIN volver a pagar (hasta 3 veces)
+    // La respuesta pagada sigue guardada en el trabajo: se reintenta el guardado SIN volver a pagar
+    const server = { ...((j.perf.server as object) ?? {}), save_attempts: saveAttempts + 1, last_error: String(e).slice(0, 300) };
     if (saveAttempts + 1 < MAX_ATTEMPTS) {
-      await patch(supabase, analysisId, { status: "running", stage: "save_retry", perf: { ...j.perf, server: { ...((j.perf.server as object) ?? {}), save_attempts: saveAttempts + 1, last_error: String(e).slice(0, 300) } } });
+      await patch(supabase, analysisId, { status: "running", stage: "save_retry", perf: { ...j.perf, server } });
     } else {
-      await fail(supabase, j, "save_failed", "La evaluación de OpenAI ha llegado pero no se ha podido guardar.", { openai_ms: openaiMs, last_error: String(e).slice(0, 300) });
+      // Fallido, pero CON la respuesta pagada: «Reintentar» la guarda sin coste
+      await patch(supabase, analysisId, { status: "failed", stage: "failed", error_code: "save_failed", error_message: "La evaluación ya está hecha y pagada, pero no se ha podido guardar. «Reintentar» la guarda sin volver a pagar.", perf: { ...j.perf, server } });
     }
   }
   return view(await load(supabase, analysisId));

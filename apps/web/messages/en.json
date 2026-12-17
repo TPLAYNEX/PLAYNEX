@@ -2685,7 +2685,9 @@
         "invalid_json": "OpenAI returned an answer that could not be read. You can retry.",
         "incomplete": "OpenAI's answer was incomplete. You can retry.",
         "server": "OpenAI had an internal error. You can retry."
-      }
+      },
+      "recovering": "Recovering the evaluation already paid for (no cost)…",
+      "paidSafe": "The evaluation is already paid for: “Retry” saves it without calling OpenAI again."
     },
     "jobRunning": "Stroke from {date}: GNOHUB is evaluating it. See progress",
     "jobFailed": "Stroke from {date}: the evaluation did not finish. See and retry",
@@ -2715,6 +2717,35 @@
       "coachTip": "Your coach's tip",
       "askExercise": "Recommend a drill to improve the most important thing in this stroke",
       "exerciseButton": "Recommend a drill"
+    },
+    "strokeCheck": {
+      "title": "Check the stroke before viewing the evaluation",
+      "text": "What is seen in the video does not match the stroke you chose. The evaluation used the biomechanical profile of the chosen stroke, so it may not be correct.",
+      "selected": "Selected stroke",
+      "seen": "Stroke identified in the video",
+      "dominant": "Dominant hand",
+      "profile": "Biomechanical profile used",
+      "body": "hit on the {b} side of the body",
+      "handLine": "stated: {indicated} · seen: {seen}",
+      "hand": {
+        "right": "right",
+        "left": "left"
+      },
+      "side": {
+        "forehand": "forehand",
+        "backhand": "backhand"
+      },
+      "unknown": "undetermined",
+      "notStated": "not stated by the AI",
+      "issue": {
+        "stroke_incompatible": "The AI does not recognise the selected stroke in the video.",
+        "side_mismatch": "The side seen (forehand or backhand) does not match the selected one.",
+        "hand_mismatch": "The dominant hand seen does not match the one stated.",
+        "stroke_unclear": "The stroke cannot be clearly distinguished."
+      },
+      "notChanged": "We have not changed the stroke you chose.",
+      "repeat": "Analyse again choosing the stroke",
+      "continue": "View the evaluation anyway"
     }
   },
   "Competitions": {

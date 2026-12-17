@@ -11,7 +11,7 @@ type Job = { status: string; stage: string | null; attempts: number; errorCode: 
 const STEPS = ["video", "body", "phases", "biomech", "generating", "saving"] as const;
 const stepOf = (j: Job): number => {
   if (j.status === "completed") return STEPS.length;
-  if (j.status === "finishing" || j.stage === "saving" || j.stage === "save_retry") return 5;
+  if (j.status === "finishing" || j.stage === "saving" || j.stage === "save_retry" || j.stage === "recovering") return 5;
   if (j.stage === "generating") return 4;
   return 3; // en cola o preparando la memoria biomecánica
 };
@@ -32,8 +32,18 @@ export function AnalysisProgress({ analysisId, stroke, initial }: { analysisId: 
 
   useEffect(() => {
     let live = true;
-    // En cola sin lanzar (p. ej. se cerró la pantalla justo al guardar): se lanza ahora
-    if (initial.status === "queued") void fetch("/api/ai/visual", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ analysisId }) });
+    // En cola sin lanzar (p. ej. se cerró la pantalla justo al guardar): se lanza ahora.
+    // Guardado fallido con la evaluación ya pagada: se recupera sola, SIN volver a pagar.
+    if (initial.status === "queued" || (initial.status === "failed" && initial.errorCode === "save_failed"))
+      void fetch("/api/ai/visual", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ analysisId }) })
+        .then((r) => r.json())
+        .then((j: Job) => {
+          if (!live) return;
+          statusRef.current = j.status;
+          setJob(j);
+          if (j.status === "completed") router.refresh();
+        })
+        .catch(() => null);
     const tick = setInterval(() => setElapsed(Math.round((Date.now() - started.current) / 1000)), 1000);
     const poll = async () => {
       const res = await fetch(`/api/ai/visual?id=${analysisId}`, { cache: "no-store" }).catch(() => null);
@@ -93,12 +103,13 @@ export function AnalysisProgress({ analysisId, stroke, initial }: { analysisId: 
       </ol>
       {!failed ? (
         <p className="mt-4 text-sm" aria-live="polite">
-          {t("elapsed", { s: elapsed })} {elapsed > 60 ? t("slow") : ""}
+          {job.stage === "recovering" || job.stage === "save_retry" ? t("recovering") : null} {t("elapsed", { s: elapsed })} {elapsed > 60 && step < 5 ? t("slow") : ""}
         </p>
       ) : (
         <div className="mt-4 space-y-2" role="alert">
           <p className="text-sm text-red-700">{t(`errors.${knownError(job.errorCode)}`)}</p>
-          {canRetry ? (
+          {job.errorCode === "save_failed" ? <p className="text-sm">{t("paidSafe")}</p> : null}
+          {canRetry || job.errorCode === "save_failed" ? (
             <button type="button" className={buttonClass.primary} onClick={retry} disabled={busy}>
               {busy ? t("retrying") : t("retry")}
             </button>

@@ -31,11 +31,22 @@ export type Severity = (typeof SEVERITIES)[number];
 export type Basis = (typeof BASES)[number];
 const SECTION = { type: "string", enum: POINTS_KEYS } as const;
 
+/**
+ * Identificación del golpe (no puntúa): veredicto frente al golpe INDICADO, más el golpe y el lado
+ * de ejecución que se VEN en los fotogramas, para avisar de discrepancias sin cambiar la selección.
+ */
+export const STROKE_CHECK_SCHEMA = obj({
+  verdict: { type: "string", enum: ["compatible", "incompatible", "unclear"] },
+  evidence: strArr,
+  seen_stroke: { type: "string", description: "Golpe que se ve en los fotogramas, con su nombre en español (p. ej. «volea cortada de derecha», «bandeja»); «no claro» si no se puede saber." },
+  seen_side: { type: "string", enum: ["forehand", "backhand", "unclear"], description: "Lado de ejecución visto respecto a la mano de la pala: forehand = derecha (lado de la mano dominante), backhand = revés." },
+});
+
 const evidence = obj({ t: nullableNum, observation: str, basis: { type: "string", enum: BASES } });
 
 /** JSON Schema estricto de la evaluación v2. */
 export const EVAL_SCHEMA_V2 = obj({
-  stroke_check: obj({ verdict: { type: "string", enum: ["compatible", "incompatible", "unclear"] }, evidence: strArr }),
+  stroke_check: STROKE_CHECK_SCHEMA,
   laterality_seen: { type: "string", enum: ["right", "left", "unclear"] },
   perspective_seen: { type: "string", enum: ["0", "45", "90", "135", "180", "unclear"] },
   capture: obj({ quality: { type: "string", enum: ["good", "limited", "invalid"] }, optimal: { type: ["boolean", "null"] }, issues: strArr }),
@@ -127,7 +138,7 @@ export type SectionV2 = PointsEntry & {
   evidence: { t: number | null; observation: string; basis?: Basis }[];
 };
 export type OpenAiEvalV2 = {
-  stroke_check: { verdict: "compatible" | "incompatible" | "unclear"; evidence: string[] };
+  stroke_check: { verdict: "compatible" | "incompatible" | "unclear"; evidence: string[]; seen_stroke?: string; seen_side?: "forehand" | "backhand" | "unclear" };
   laterality_seen: "right" | "left" | "unclear";
   perspective_seen: string;
   capture: { quality: "good" | "limited" | "invalid"; optimal: boolean | null; issues: string[] };

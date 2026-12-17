@@ -1,4 +1,4 @@
-import { RETIRED_AREAS, SCORE_BANDS, evaluate, type BiomechResult, type Measurement, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
+import { needsStrokeWarning, strokeIdentity, RETIRED_AREAS, SCORE_BANDS, evaluate, type BiomechResult, type Measurement, reliability, metricMoment, MOMENT_ORDER, scoreBand, checkPositions, decompressPose, findContact, findContacts, frameAt, improvementArticle, positionScore, strokeCategory, strokeScore, wristPath } from "@playnex/core";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteVideo } from "@/app/actions/vision";
@@ -15,6 +15,7 @@ import { AiStrokeComplement, AiStrokeSummary } from "@/components/vision/ai-stro
 import { aiConfig } from "@/lib/ai-openai";
 import { recoverFromStoredReview } from "@/lib/vision-finish";
 import { AnalysisProgress } from "@/components/vision/analysis-progress";
+import { StrokeCheckGate } from "@/components/vision/stroke-check-gate";
 import { StrokeGuidePanel, type ExplainedCheck, type Movement, type Skeleton } from "@/components/vision/stroke-guide";
 import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
@@ -40,7 +41,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
 
   const { data: analysis } = await supabase
     .from("vision_analyses")
-    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, impact_frame_path, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, stroke_source, stroke_confidence, take_group, in_global, width, height)")
+    .select("id, video_id, model, model_version, algorithm_version, frames_analyzed, frames_with_player, quality, created_at, pose, contact_t, impact_frame_path, vision_videos(id, user_id, title, camera_view, kind, storage_path, stroke, laterality, stroke_source, stroke_confidence, take_group, in_global, width, height)")
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
@@ -235,9 +236,33 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       contactT: analysis.contact_t === null ? null : Number(analysis.contact_t),
     });
     if (data) {
+      // Golpe seleccionado frente a golpe visto: si no coinciden, aviso ANTES de la evaluación
+      const raw = JSON.parse(visualRow.content) as { identification?: ReturnType<typeof strokeIdentity>; stroke_check?: { verdict?: string; seen_stroke?: string; seen_side?: string }; hand?: string | null };
+      const lat = (video as unknown as { laterality: "right" | "left" | null }).laterality ?? null;
+      const ident = raw.identification ?? strokeIdentity({ selected: video.stroke, laterality: lat, review: raw, profile: gnoProfile?.title ?? null });
+      const result = <AnalysisResult d={data} />;
       return (
         <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-          <AnalysisResult d={data} />
+          {needsStrokeWarning(ident) ? (
+            <StrokeCheckGate
+              id={{
+                selectedName: video.stroke ? ts(video.stroke as "derecha") : t("title"),
+                selectedSide: ident.selectedSide,
+                handIndicated: ident.handIndicated,
+                handSeen: ident.handSeen,
+                seenStroke: ident.seenStroke,
+                seenSide: ident.seenSide,
+                bodySideSelected: ident.bodySideSelected,
+                bodySideSeen: ident.bodySideSeen,
+                profile: ident.profile ?? gnoProfile?.title ?? null,
+                issues: ident.issues,
+              }}
+            >
+              {result}
+            </StrokeCheckGate>
+          ) : (
+            result
+          )}
           {guide ? (
             <details className="group mt-6 rounded-3xl border border-brand/25 bg-surface" data-testid="stroke-howto">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-black text-petrol">

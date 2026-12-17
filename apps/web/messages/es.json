@@ -2685,7 +2685,9 @@
         "invalid_json": "OpenAI devolvió una respuesta que no se ha podido leer. Puedes reintentarlo.",
         "incomplete": "La respuesta de OpenAI quedó incompleta. Puedes reintentarlo.",
         "server": "OpenAI ha tenido un error interno. Puedes reintentarlo."
-      }
+      },
+      "recovering": "Recuperando la evaluación ya pagada (sin coste)…",
+      "paidSafe": "La evaluación ya está pagada: «Reintentar» la guarda sin volver a llamar a OpenAI."
     },
     "jobRunning": "Golpe del {date}: GNOHUB lo está evaluando. Ver progreso",
     "jobFailed": "Golpe del {date}: la evaluación no terminó. Ver y reintentar",
@@ -2715,6 +2717,35 @@
       "coachTip": "Consejo de tu entrenador",
       "askExercise": "Recomiéndame un ejercicio para mejorar lo más importante de este golpe",
       "exerciseButton": "Recomiéndame un ejercicio"
+    },
+    "strokeCheck": {
+      "title": "Revisa el golpe antes de ver la evaluación",
+      "text": "Lo que se ve en el vídeo no coincide con el golpe que elegiste. La evaluación se hizo con el perfil biomecánico del golpe elegido, así que puede no ser correcta.",
+      "selected": "Golpe seleccionado",
+      "seen": "Golpe identificado en el vídeo",
+      "dominant": "Mano dominante",
+      "profile": "Perfil biomecánico usado",
+      "body": "se golpea por el lado {b} del cuerpo",
+      "handLine": "indicada: {indicated} · vista: {seen}",
+      "hand": {
+        "right": "derecho",
+        "left": "izquierdo"
+      },
+      "side": {
+        "forehand": "derecha",
+        "backhand": "revés"
+      },
+      "unknown": "sin determinar",
+      "notStated": "no indicado por la IA",
+      "issue": {
+        "stroke_incompatible": "La IA no reconoce en el vídeo el golpe seleccionado.",
+        "side_mismatch": "El lado de ejecución visto (derecha o revés) no coincide con el seleccionado.",
+        "hand_mismatch": "La mano dominante vista no coincide con la indicada.",
+        "stroke_unclear": "No se distingue con claridad el golpe."
+      },
+      "notChanged": "No hemos cambiado el golpe que elegiste.",
+      "repeat": "Analizar de nuevo eligiendo el golpe",
+      "continue": "Ver la evaluación igualmente"
     }
   },
   "Competitions": {

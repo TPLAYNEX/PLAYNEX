@@ -181,7 +181,9 @@ export async function completeAnalysis(
   const config = methodology.config;
   // Con la evaluación de OpenAI (puntos por apartado) ya no hay aspectos «ai_» sueltos que guardar
   const vm = visual && !points ? visualMetrics(visual) : [];
-  if (vm.length) {
+  // Idempotente: si un guardado anterior ya escribió las medidas, no se duplican
+  const { count: savedMetrics } = await supabase.from("vision_metrics").select("id", { count: "exact", head: true }).eq("analysis_id", analysis.id);
+  if (vm.length && !savedMetrics) {
     await supabase.from("vision_metrics").insert(vm.map((m) => ({ analysis_id: analysis.id, user_id: user.id, code: m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence, frames: m.frames, note: m.note ?? null })));
   }
 
@@ -196,7 +198,7 @@ export async function completeAnalysis(
     frames: m.frames,
     note: m.note?.slice(0, 300) ?? null,
   }));
-  await supabase.from("vision_metrics").insert(metrics);
+  if (!savedMetrics) await supabase.from("vision_metrics").insert(metrics);
 
   // Una sola evaluación por golpe: en la toma principal, con las medidas de todas las tomas juntas
   if (!p.video.primary) {
@@ -300,6 +302,7 @@ export async function completeAnalysis(
     })
     .select("id")
     .single();
+  if (!evaluation) return { error: "evaluation_insert" };
 
   // Plan: nuevo, o adaptado a partir del activo (solo con la toma principal y si tenía calidad suficiente)
   if (evaluation && p.video.primary && p.video.inGlobal && (p.quality as { usable?: boolean }).usable) {

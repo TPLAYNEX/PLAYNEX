@@ -15,7 +15,7 @@
  */
 import { GNO_PHASES, GNO_SEGMENTS } from "./gnohub";
 import { POINTS_KEYS, type PointsKey } from "./openai-eval";
-import { BASES, ERROR_KINDS, SEVERITIES, toStoredReviewV2, type ErrorV2, type OpenAiEvalV2, type SectionV2 } from "./openai-eval-v2";
+import { BASES, ERROR_KINDS, SEVERITIES, STROKE_CHECK_SCHEMA, toStoredReviewV2, type ErrorV2, type OpenAiEvalV2, type SectionV2 } from "./openai-eval-v2";
 
 const str = { type: "string" } as const;
 const num = { type: "number" } as const;
@@ -28,7 +28,7 @@ const SECTION = { type: "string", enum: POINTS_KEYS } as const;
 
 /** JSON Schema estricto de la V2 Essential. */
 export const EVAL_SCHEMA_V2_ESSENTIAL = obj({
-  stroke_check: obj({ verdict: { type: "string", enum: ["compatible", "incompatible", "unclear"] }, evidence: strArr }),
+  stroke_check: STROKE_CHECK_SCHEMA,
   laterality_seen: { type: "string", enum: ["right", "left", "unclear"] },
   perspective_seen: { type: "string", enum: ["0", "45", "90", "135", "180", "unclear"] },
   capture: obj({ quality: { type: "string", enum: ["good", "limited", "invalid"] }, optimal: { type: ["boolean", "null"] }, issues: strArr }),
