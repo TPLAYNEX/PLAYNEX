@@ -57,3 +57,19 @@ jobs:
                     c.response->'stroke_check'->>'verdict' as golpe, c.response->>'laterality_seen' as mano, c.response->>'perspective_seen' as perspectiva,
                     jsonb_array_length(c.response->'errors') as errores, c.response->>'overall_confidence' as confianza
              from public.ai_calls c where c.task = 'vision_review' order by c.created_at desc limit 3"
+          echo "=== Laboratorio: pruebas (solo configuración técnica, tokens, tiempos y coste) ==="
+          q "select row_number() over (order by r.created_at) as n, to_char(r.created_at at time zone 'Europe/Madrid','DD HH24:MI:SS') as hora, r.kind, r.status,
+                    r.config->>'source' as fuente, r.config->>'frames' as fot, r.config->>'resolution' as res, r.config->>'grouping' as agrup,
+                    r.config->>'version' as ver, r.config->>'prompt' as prompt, r.config->>'model' as modelo, r.config->>'images' as imagenes,
+                    r.usage->>'input' as ent, r.usage->>'cached' as cache, r.usage->>'output' as sal, r.usage->>'reasoning' as razon,
+                    r.latency_ms as ms, r.estimate_usd as estimado, r.cost_usd as usd,
+                    (r.result->'stored'->>'total') as total, (r.analysis_id = (select analysis_id from public.vision_lab_runs order by created_at limit 1)) as mismo_video_que_la_1
+             from public.vision_lab_runs r order by r.created_at"
+          echo "=== Laboratorio: presupuesto de la sesión ==="
+          q "select s.value->>'limit_usd' as limite, s.value->>'since' as desde,
+                    (select coalesce(sum(cost_usd),0) from public.vision_lab_runs where created_at >= (s.value->>'since')::timestamptz) as gastado,
+                    (select coalesce(sum(estimate_usd),0) from public.vision_lab_runs where status in ('running','finishing') and created_at >= (s.value->>'since')::timestamptz) as reservado,
+                    (select coalesce(sum(cost_usd),0) from public.ai_calls where task like 'lab_%' and created_at >= (s.value->>'since')::timestamptz) as ai_calls_lab
+             from public.ai_settings s where s.key = 'lab_budget'"
+          echo "=== Gasto del mes en OpenAI ==="
+          q "select public.ai_month_usage() as mes"
