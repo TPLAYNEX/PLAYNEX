@@ -1517,7 +1517,7 @@
       "earlier": "Antes",
       "later": "Después",
       "impactAt": "Impacto en {s} s",
-      "reviewing": "GNOHUB está revisando tu golpe a cámara lenta (1-2 minutos)…",
+      "reviewing": "Enviando tu golpe a GNOHUB…",
       "analyzeYourStroke": "Analiza tu golpe",
       "analyzeHelp": "Graba o elige el vídeo de tu golpe, desde el ángulo que quieras. Que se te vea entero (de pies a cabeza), grande en la imagen y con buena luz. Más fácil de lado.",
       "otherVideo": "Elegir otro vídeo",
@@ -2451,7 +2451,30 @@
         "notIntact": "NO coinciden",
         "hashes": "Huella guardada {saved} · enviada {sent}",
         "emptyText": "(vacías)",
-        "context": "Tamaño del mensaje: instrucciones del sistema {system} caracteres · texto {text} caracteres · ≈ {tokens} tokens (contexto del modelo de sobra)"
+        "context": "Tamaño del mensaje: instrucciones del sistema {system} caracteres · texto {text} caracteres · ≈ {tokens} tokens (contexto del modelo de sobra)",
+        "perfTitle": "Rendimiento · trabajo {status} · intentos {attempts}",
+        "perf": {
+          "duration": "Duración del vídeo: {v} s",
+          "fps": "FPS: {v}",
+          "originals": "Fotogramas originales: {v}",
+          "sent": "Fotogramas enviados: {v} (planificados {planned})",
+          "duplicates": "Duplicados quitados: {v}",
+          "mediapipe": "MediaPipe y medidas (móvil): {v}",
+          "frames": "Extracción de fotogramas (móvil): {v}",
+          "upload": "Subida y guardado inicial: {v}",
+          "memory": "Recuperación de memoria: {v}",
+          "create": "Envío a OpenAI: {v}",
+          "openai": "Respuesta de OpenAI: {v}",
+          "save": "Guardado de resultados: {v}",
+          "total": "Total en servidor: {v} · en el móvil: {client}",
+          "calls": "Llamadas a OpenAI de este análisis: {v}",
+          "tokens": "Tokens: {input} entrada ({cached} en caché) · {output} salida ({reasoning} razonamiento)",
+          "cost": "Coste: {v}",
+          "requestId": "Id. de solicitud: {v}",
+          "bytes": "Tamaño de la petición: {v}",
+          "error": "Error {code}: {message}",
+          "labels": "Fotogramas: {v}"
+        }
       }
     },
     "setup": {
@@ -2538,7 +2561,42 @@
       "net": "RED",
       "leftShort": "izq.",
       "rightShort": "der."
-    }
+    },
+    "progress": {
+      "title": "Tu golpe",
+      "subtitle": "GNOHUB está evaluando tu golpe. Puedes esperar aquí o volver más tarde.",
+      "failedTitle": "La evaluación no ha terminado.",
+      "steps": {
+        "video": "Procesando vídeo",
+        "body": "Detectando movimiento corporal",
+        "phases": "Identificando fases del golpe",
+        "biomech": "Analizando biomecánica (memoria y medidas)",
+        "generating": "Generando evaluación",
+        "saving": "Guardando resultados"
+      },
+      "elapsed": "Tiempo: {s} s.",
+      "slow": "Está tardando más de lo normal, pero sigue trabajando.",
+      "retry": "Reintentar",
+      "retrying": "Reintentando…",
+      "noMoreRetries": "Ya se ha reintentado 3 veces. Vuelve a analizar el golpe o contacta con soporte.",
+      "canLeave": "Puedes salir de esta pantalla: el resultado te esperará en tu historial de Vision.",
+      "backHistory": "Ir a mi historial",
+      "errors": {
+        "generic": "Ha habido un error inesperado al evaluar el golpe.",
+        "budget": "Se ha alcanzado el presupuesto mensual de IA. El propietario puede ampliarlo.",
+        "timeout": "OpenAI no ha respondido a tiempo (8 minutos). Puedes reintentarlo.",
+        "rate_limited": "OpenAI está saturado en este momento (demasiadas peticiones). Reinténtalo en un minuto.",
+        "auth": "Hay un problema con la clave de OpenAI del servidor. Avisa al propietario.",
+        "no_frames": "No se encuentran los fotogramas del vídeo. Vuelve a analizar el golpe.",
+        "save_failed": "La evaluación llegó pero no se pudo guardar. Reinténtalo (no se vuelve a cobrar si la respuesta sigue disponible).",
+        "not_configured": "La IA no está configurada en el servidor.",
+        "invalid_json": "OpenAI devolvió una respuesta que no se ha podido leer. Puedes reintentarlo.",
+        "incomplete": "La respuesta de OpenAI quedó incompleta. Puedes reintentarlo.",
+        "server": "OpenAI ha tenido un error interno. Puedes reintentarlo."
+      }
+    },
+    "jobRunning": "Golpe del {date}: GNOHUB lo está evaluando. Ver progreso",
+    "jobFailed": "Golpe del {date}: la evaluación no terminó. Ver y reintentar"
   },
   "Competitions": {
     "title": "Competición",

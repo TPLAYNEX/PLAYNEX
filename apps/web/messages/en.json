@@ -1517,7 +1517,7 @@
       "earlier": "Earlier",
       "later": "Later",
       "impactAt": "Impact at {s} s",
-      "reviewing": "GNOHUB is reviewing your stroke in slow motion (1-2 minutes)…",
+      "reviewing": "Sending your stroke to GNOHUB…",
       "analyzeYourStroke": "Analyse your stroke",
       "analyzeHelp": "Record or choose the video of your stroke, from any angle. Your whole body (head to toe) must be visible, large in the frame and well lit. Easiest from the side.",
       "otherVideo": "Choose another video",
@@ -2451,7 +2451,30 @@
         "notIntact": "do NOT match",
         "hashes": "Saved hash {saved} · sent {sent}",
         "emptyText": "(empty)",
-        "context": "Message size: system instructions {system} characters · text {text} characters · ≈ {tokens} tokens (well within model context)"
+        "context": "Message size: system instructions {system} characters · text {text} characters · ≈ {tokens} tokens (well within model context)",
+        "perfTitle": "Performance · job {status} · attempts {attempts}",
+        "perf": {
+          "duration": "Video duration: {v} s",
+          "fps": "FPS: {v}",
+          "originals": "Original frames: {v}",
+          "sent": "Frames sent: {v} (planned {planned})",
+          "duplicates": "Duplicates removed: {v}",
+          "mediapipe": "MediaPipe and measurements (phone): {v}",
+          "frames": "Frame extraction (phone): {v}",
+          "upload": "Upload and initial save: {v}",
+          "memory": "Memory retrieval: {v}",
+          "create": "Sending to OpenAI: {v}",
+          "openai": "OpenAI response: {v}",
+          "save": "Saving results: {v}",
+          "total": "Server total: {v} · on the phone: {client}",
+          "calls": "OpenAI calls for this analysis: {v}",
+          "tokens": "Tokens: {input} input ({cached} cached) · {output} output ({reasoning} reasoning)",
+          "cost": "Cost: {v}",
+          "requestId": "Request id: {v}",
+          "bytes": "Request size: {v}",
+          "error": "Error {code}: {message}",
+          "labels": "Frames: {v}"
+        }
       }
     },
     "setup": {
@@ -2538,7 +2561,42 @@
       "net": "NET",
       "leftShort": "left",
       "rightShort": "right"
-    }
+    },
+    "progress": {
+      "title": "Your stroke",
+      "subtitle": "GNOHUB is evaluating your stroke. You can wait here or come back later.",
+      "failedTitle": "The evaluation did not finish.",
+      "steps": {
+        "video": "Processing video",
+        "body": "Detecting body movement",
+        "phases": "Identifying stroke phases",
+        "biomech": "Analysing biomechanics (memory and measurements)",
+        "generating": "Generating evaluation",
+        "saving": "Saving results"
+      },
+      "elapsed": "Time: {s} s.",
+      "slow": "It is taking longer than usual, but still working.",
+      "retry": "Retry",
+      "retrying": "Retrying…",
+      "noMoreRetries": "Already retried 3 times. Analyse the stroke again or contact support.",
+      "canLeave": "You can leave this screen: the result will wait in your Vision history.",
+      "backHistory": "Go to my history",
+      "errors": {
+        "generic": "An unexpected error happened while evaluating the stroke.",
+        "budget": "The monthly AI budget has been reached. The owner can increase it.",
+        "timeout": "OpenAI did not answer in time (8 minutes). You can retry.",
+        "rate_limited": "OpenAI is busy right now (too many requests). Retry in a minute.",
+        "auth": "There is a problem with the server's OpenAI key. Tell the owner.",
+        "no_frames": "The video frames are missing. Analyse the stroke again.",
+        "save_failed": "The evaluation arrived but could not be saved. Retry (no new charge while the answer is still available).",
+        "not_configured": "AI is not configured on the server.",
+        "invalid_json": "OpenAI returned an answer that could not be read. You can retry.",
+        "incomplete": "OpenAI's answer was incomplete. You can retry.",
+        "server": "OpenAI had an internal error. You can retry."
+      }
+    },
+    "jobRunning": "Stroke from {date}: GNOHUB is evaluating it. See progress",
+    "jobFailed": "Stroke from {date}: the evaluation did not finish. See and retry"
   },
   "Competitions": {
     "title": "Competitions",

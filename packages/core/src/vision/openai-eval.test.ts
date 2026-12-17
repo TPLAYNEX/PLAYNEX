@@ -68,3 +68,19 @@ describe("evaluación de OpenAI", () => {
     expect(pts?.required.length).toBe(6);
   });
 });
+
+describe("informe a partir de la evaluación", () => {
+  it("usa solo lo evaluado: nota, error principal con corrección, puntos fuertes y ejercicio", async () => {
+    const { reportFromEval } = await import("./openai-eval");
+    const s = toStoredReview(evalOf({}));
+    s.gno.errors[1]!.correction = "arma antes";
+    s.gno.errors[1]!.exercise = "3 x 10 voleas";
+    const txt = reportFromEval(s);
+    expect(txt).toContain("6,3/10");
+    expect(txt.indexOf("armado tardío")).toBeLessThan(txt.indexOf("no recupera"));
+    expect(txt).toContain("En el armado");
+    expect(txt).toContain("**Corrección:** arma antes.");
+    expect(txt).toContain("buen split step");
+    expect(txt).toContain("**Ejercicio clave:** 3 x 10 voleas");
+  });
+});

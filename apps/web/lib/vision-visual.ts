@@ -2,22 +2,19 @@ import "server-only";
 
 import {
   countChars,
-  EVAL_SCHEMA,
   parseGnoReview,
   sha256Hex,
   type InstructionsMeta,
   parseVisualReview,
   searchKnowledge,
-  toStoredReview,
   type BiomechConfig,
   type GnoReview,
   type Metric,
-  type OpenAiEval,
   type StoredOpenAiReview,
   type StrokeGuide,
   type VisualReview,
 } from "@playnex/core";
-import { aiConfig, aiOnce, NAMING } from "./ai-openai";
+import { NAMING, type AiContent } from "./ai-openai";
 import { knowledgeDocs } from "./vision";
 import type { createClient } from "./supabase/server";
 
@@ -141,17 +138,18 @@ export async function visionMemory(supabase: DB, stroke: string, strokeName: str
 /** Reglas de las referencias GNOHUB que la IA tiene que cumplir al evaluar. */
 const RULES = [
   "Eres el evaluador técnico de GNOHUB: entrenador de pádel de élite y biomecánico, con la MÁXIMA EXIGENCIA. La referencia es un jugador profesional de primer nivel ejecutando ESTE golpe.",
-  "Recibes el VÍDEO de un golpe como fotogramas en hojas (cada hoja: 12 fotogramas en orden, de izquierda a derecha y de arriba abajo, con su tiempo). Hoja 1: vídeo completo (segundos desde el inicio; el fotograma más cercano al impacto en verde). Hojas 2-4: el golpe a CÁMARA LENTA, un fotograma cada 1/18 s, con el tiempo respecto al impacto (negativo = antes; «IMPACTO» en verde).",
+  "Recibes el VÍDEO de un golpe como fotogramas ORIGINALES del vídeo (sin repetir), en hojas de hasta 12 (en orden, de izquierda a derecha y de arriba abajo; la segunda hoja continúa a la primera). Cada fotograma lleva su tiempo respecto al impacto (negativo = antes; «IMPACTO» en verde). Alrededor del impacto van todos los fotogramas seguidos; en la preparación y en la terminación, más espaciados. Cubren el golpe completo, desde la preparación hasta la recuperación.",
   "REFERENCIAS: GNOHUB Volumen 01 «Manual de biomecánica aplicada al pádel», Volumen 02 «Guía de captura y análisis corporal» y Documento 03 (motor de medición). Se te da lo que corresponde a este golpe, su variante, su objetivo y la perspectiva: el perfil del golpe, la regla del motor, los conocimientos, las instrucciones del propietario y las correcciones de los entrenadores. Las correcciones e instrucciones del propietario MANDAN sobre tu criterio.",
   "1. Comprueba si el golpe que se ve es el indicado (stroke_check; evidencias concretas). Mira la mano de la pala en los fotogramas (laterality_seen) y el ángulo real de la cámara (perspective_seen: 0 frente, 90 lateral, 180 espalda, 45/135 oblicuos). Valora la captura.",
   "2. Divide el gesto en FASES (preparation, load, backswing, acceleration, impact, finish) y analiza cada SEGMENTO (feet, ankles, knees, hips_pelvis, trunk, shoulder, elbow, forearm_wrist, racket) y la coordinación. La secuencia de movimientos no demuestra transferencia de energía.",
   "3. PUNTÚA 6 APARTADOS con su máximo: preparation_reading (Preparación y lectura) 0-10; positioning_distance (Posicionamiento y distancia) 0-15; kinetic_chain (Cadena cinética) 0-25; impact_quality (Calidad del impacto) 0-25; racket_path (Trayectoria de la pala) 0-15; finish_recovery (Terminación y recuperación) 0-10. Puedes usar decimales. NO calcules la suma: la hace el servidor.",
   "Escala: el máximo solo para una ejecución de nivel profesional, sin defectos visibles. 85-100 % del máximo: nivel profesional con detalles mínimos; 70-85 %: bueno con defectos claros; 50-70 %: fallos que afectan a la eficacia; menos del 50 %: fallos importantes. Ante la duda, puntúa más bajo.",
-  "Cada apartado lleva: justification (por qué esa puntuación frente a la referencia profesional), evidence (lista de observaciones con el instante «t» del fotograma, en segundos respecto al impacto como en la cámara lenta; null solo si es de la vista general) y confidence 0-1. Si un apartado no se puede ver en estos fotogramas o desde esta perspectiva, points null, explica por qué y confianza baja.",
+  "Cada apartado lleva: justification (por qué esa puntuación frente a la referencia profesional), evidence (1 a 3 observaciones con el instante «t» del fotograma, en segundos respecto al impacto como en su etiqueta) y confidence 0-1. Si un apartado no se puede ver en estos fotogramas o desde esta perspectiva, points null, explica por qué y confianza baja.",
   "4. Errores: separa ERROR OBSERVADO (lo que se ve), POSIBLES CAUSAS biomecánicas (no diagnósticos clínicos), HIPÓTESIS y CONSECUENCIA técnica probable. Un error importante necesita varias evidencias compatibles; si solo hay una, baja la confianza. Ordénalos por influencia en la eficacia del golpe y da para cada uno una corrección técnica y un ejercicio concreto (series/repeticiones o tiempo). Una pequeña desviación en un gesto coordinado y funcional puede ser una variante técnica válida, no un error.",
   "5. NO inventes ángulos, velocidades, fuerzas ni medidas: los únicos números válidos son las MEDICIONES CORPORALES calculadas que se te dan (revísalas una a una en checks: ok si el vídeo lo confirma, wrong si muestra otra cosa, unclear si no se ve). NO inventes efectos de la pelota ni resultados tácticos: si no se ve la pelota (ball_visible=false), no afirmes dónde fue ni si cumplió su objetivo.",
   "6. NO evalúes articulaciones ocultas ni lo que esta perspectiva no deja ver (status not_evaluable y añádelo a not_evaluable). De lado se ve bien flexión, avance y altura; de frente, simetría y apoyos; desde atrás, alineación y desplazamientos; la rotación interna del hombro, la pronación y la cara de la pala en 3D son poco fiables con una cámara. Con 30 fotogramas por segundo el impacto es ESTIMADO.",
   "7. Notas cortas y claras en español, nombrando el MOMENTO del golpe («en el armado», «justo antes del impacto»…). summary: 2-3 frases con lo más importante. Los códigos y enumeraciones, en inglés como en el esquema.",
+  "8. FORMATO CONCISO (no cambia lo que evalúas, solo cómo lo escribes): notas de fases y segmentos de hasta 20 palabras; cada justificación de hasta 40 palabras; cada evidencia de hasta 15 palabras; en checks, una nota de hasta 10 palabras (vacía si el dato es correcto); sin repetir la misma observación en varios campos.",
   NAMING,
 ].join("\n");
 
@@ -170,34 +168,40 @@ const profileText = (p: StrokeProfile) =>
     ...(p.mechanics ? [`Mecánica y criterios: ${p.mechanics}`] : []),
   ].join("\n");
 
+/** Petición completa de la evaluación (lista para enviar a OpenAI en segundo plano). */
+export type VisionRequest = {
+  system: string;
+  content: AiContent;
+  frames: number;
+  debug: Record<string, unknown>;
+  memoryMs: number;
+};
+
 /**
- * Evaluación del golpe por OpenAI: ve los 48 fotogramas, las mediciones corporales (solo valores:
- * sin nota ni clasificación del motor) y la memoria biomecánica del golpe, y puntúa los 6 apartados
- * con justificación y evidencias. null si OpenAI no está configurado, no responde o se ha alcanzado
- * el presupuesto (no se inventa nada).
+ * Prepara la evaluación del golpe: los fotogramas (las hojas del vídeo), las mediciones corporales
+ * (solo valores: sin nota ni clasificación del motor) y la memoria biomecánica del golpe. Las
+ * instrucciones (reglas + instrucciones permanentes COMPLETAS) van primero y no cambian entre
+ * análisis, para que OpenAI las tenga en caché; lo propio de cada golpe va en el mensaje.
+ * null si no hay hojas del vídeo.
  */
-export async function visualReview(
+export async function buildVisionRequest(
   supabase: DB,
   opts: {
-    userId: string;
-    analysisId: string;
     keyframesPath: string;
     stroke: string;
     strokeName: string;
     guide: Pick<StrokeGuide, "objective" | "steps"> | null;
     coachText: string | null;
-    /** Mediciones corporales del esqueleto (solo valores). */
     metrics?: Metric[];
-    /** Perspectiva y lateralidad que eligió el jugador. */
     perspectiveDeg?: number | null;
     laterality?: "right" | "left" | null;
     view?: string | null;
   },
-): Promise<(StoredOpenAiReview & { model: string; cost: number }) | null> {
-  if (!aiConfig()) return null;
-  const sheets = await videoSheets(supabase, opts.keyframesPath);
+): Promise<VisionRequest | null> {
+  const t0 = Date.now();
+  const [sheets, memory] = await Promise.all([videoSheets(supabase, opts.keyframesPath), visionMemory(supabase, opts.stroke, opts.strokeName, opts.guide?.objective ?? null)]);
+  const memoryMs = Date.now() - t0;
   if (!sheets.length) return null;
-  const memory = await visionMemory(supabase, opts.stroke, opts.strokeName, opts.guide?.objective ?? null);
 
   const names = ((await import("../messages/es.json")).default as { Vision: { metrics: Record<string, { name: string; explain: string }> } }).Vision.metrics;
   const measurements = (opts.metrics ?? []).map((m) => ({ code: m.code, name: names[m.code]?.name ?? m.code, value: m.value, unit: m.unit, kind: m.kind, confidence: m.confidence }));
@@ -210,7 +214,6 @@ export async function visualReview(
     ...(memory.ownerInstructions ? [`INSTRUCCIONES PERMANENTES DEL PROPIETARIO:\n${memory.ownerInstructions}`] : []),
     ...(memory.visionInstructions ? [`INSTRUCCIONES PERMANENTES PARA EVALUAR GOLPES:\n${memory.visionInstructions}`] : []),
   ].join("\n\n");
-  // Integridad: lo que va DENTRO del mensaje a OpenAI frente a lo guardado (caracteres y huella)
   const integrity = async (text: string, meta: Partial<InstructionsMeta> | null) => {
     const sent = system.includes(text) ? text : "";
     const sha = await sha256Hex(sent);
@@ -220,16 +223,14 @@ export async function visualReview(
       chars_sent: countChars(sent),
       sha256_saved: meta?.sha256 ?? null,
       sha256_sent: sha,
-      intact: Boolean(meta?.sha256) ? sha === meta!.sha256 && countChars(sent) === meta!.chars : sent === text,
+      intact: meta?.sha256 ? sha === meta.sha256 && countChars(sent) === meta.chars : sent === text,
       text: sent,
     };
   };
-  const visionIntegrity = await integrity(memory.visionInstructions, memory.visionMeta);
-  const ownerIntegrity = await integrity(memory.ownerInstructions, memory.ownerMeta);
 
   const text = [
-    `Golpe indicado: ${opts.strokeName} (${opts.stroke}).`,
-    `Lateralidad indicada por el jugador: ${opts.laterality === "left" ? "zurdo" : opts.laterality === "right" ? "diestro" : "sin indicar"}. Perspectiva elegida: ${persp !== null ? `${persp}°` : opts.view ?? "sin indicar"}.`,
+    `Golpe indicado por el jugador: ${opts.strokeName} (${opts.stroke}). Compruébalo en stroke_check.`,
+    `Lateralidad indicada por el jugador: ${opts.laterality === "left" ? "zurdo" : opts.laterality === "right" ? "diestro" : "sin indicar"}. Perspectiva elegida: ${persp !== null ? `${persp}°` : opts.view ?? "sin indicar"}. Compruébalas en laterality_seen y perspective_seen.`,
     memory.profile ? profileText(memory.profile) : "Perfil del golpe: no hay perfil importado para este golpe.",
     ...(memory.engine?.spec ? [`REGLA DEL MOTOR (Documento 03, versión ${memory.engine.version}) para este golpe — rangos de referencia, armado esperado y secuencia:\n${JSON.stringify(memory.engine.spec).slice(0, 5000)}`] : []),
     ...(memory.engine?.rules.length ? [`Reglas biomecánicas de su familia:\n${memory.engine.rules.map((r) => `- ${r.label}: ${r.correction}`).join("\n")}`] : []),
@@ -241,38 +242,30 @@ export async function visualReview(
       ? [`CORRECCIONES DE ENTRENADORES en análisis anteriores de este golpe (aplícalas):\n${memory.corrections.map((c) => `- ${c.item_label ?? ""} → ${c.verdict === "reject" ? "rechazado" : "modificado"}${c.modified_text ? `: ${c.modified_text}` : ""}${c.comment ? ` (${c.comment})` : ""}`).join("\n")}`]
       : []),
     measureText ? `MEDICIONES CORPORALES calculadas del esqueleto (los ÚNICOS números válidos):\n${measureText}` : "No hay mediciones corporales válidas para este vídeo.",
-    sheets.length > 1 ? "Evalúa el golpe completo (vista general + cámara lenta) y responde con el JSON del esquema." : "Solo tienes la vista general. Evalúa lo que se pueda ver y responde con el JSON del esquema.",
+    "Evalúa el golpe completo y responde con el JSON del esquema.",
   ].join("\n\n");
 
-  const res = await aiOnce({
+  return {
     system,
     content: [...sheets.map((s) => ({ type: "image" as const, data: s.data, path: s.path })), { type: "text" as const, text }],
-    maxTokens: 16000,
-    effort: "high",
-    schema: { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA },
-    log: {
-      supabase,
-      userId: opts.userId,
-      task: "vision_review",
-      analysisId: opts.analysisId,
-      debug: {
-        frames: sheets.length * 12,
-        measurements,
-        vision_instructions: visionIntegrity,
-        owner_instructions: ownerIntegrity,
-        context: { system_chars: countChars(system), text_chars: countChars(text), est_tokens: Math.round((system.length + text.length) / 3.5) + sheets.length * 1500 },
-        memory: {
-          profile: memory.profile?.title ?? null,
-          engine: memory.engine ? { version: memory.engine.version, spec: Boolean(memory.engine.spec), rules: memory.engine.rules.map((r) => r.code) } : null,
-          knowledge: memory.knowledge.map((k) => k.title),
-          owner_instructions: Boolean(memory.ownerInstructions),
-          vision_instructions: Boolean(memory.visionInstructions),
-          corrections: memory.corrections.length,
-        },
+    frames: sheets.length,
+    memoryMs,
+    debug: {
+      instructions: system,
+      text,
+      images: sheets.map((s) => s.path),
+      measurements,
+      vision_instructions: await integrity(memory.visionInstructions, memory.visionMeta),
+      owner_instructions: await integrity(memory.ownerInstructions, memory.ownerMeta),
+      context: { system_chars: countChars(system), text_chars: countChars(text), est_tokens: Math.round((system.length + text.length) / 3.5) + sheets.length * 1500 },
+      memory: {
+        profile: memory.profile?.title ?? null,
+        engine: memory.engine ? { version: memory.engine.version, spec: Boolean(memory.engine.spec), rules: memory.engine.rules.map((r) => r.code) } : null,
+        knowledge: memory.knowledge.map((k) => k.title),
+        owner_instructions: Boolean(memory.ownerInstructions),
+        vision_instructions: Boolean(memory.visionInstructions),
+        corrections: memory.corrections.length,
       },
     },
-  });
-  if (!res?.json) return null;
-  const stored = toStoredReview(res.json as OpenAiEval);
-  return { ...stored, model: res.model, cost: res.cost };
+  };
 }

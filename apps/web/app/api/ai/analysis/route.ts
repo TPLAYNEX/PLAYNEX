@@ -1,4 +1,4 @@
-import { checkPositions, POINTS_KEYS, POINTS_MAX, POINTS_NAMES, positionScore, sortGnoErrors, type BiomechResult, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
+import { checkPositions, reportFromEval, POINTS_KEYS, POINTS_MAX, POINTS_NAMES, positionScore, sortGnoErrors, type BiomechResult, reliability, RETIRED_AREAS, strokeScore, VISUAL_ITEMS } from "@playnex/core";
 import { aiConfig, aiStream, NAMING, type AiContent } from "@/lib/ai-openai";
 import { getUser } from "@/lib/auth";
 import { coachMethodology, playerContext, strokeGuides, type StoredEvaluation } from "@/lib/vision";
@@ -35,6 +35,16 @@ export async function POST(request: Request) {
   // El resumen del chat se hace siempre de nuevo (con los datos y la revisión actuales)
   const saved = kind === "intro" ? null : savedOf(kind);
   if (saved) return new Response(sse("token", saved) + sse("done", { saved: true }), { headers: streamHeaders });
+  // Informe de un análisis evaluado por OpenAI: se escribe con lo ya evaluado, SIN otra llamada de pago
+  if (mode === "complement") {
+    const visualContent = savedOf("visual");
+    const { points: pts } = parseStoredReview(visualContent);
+    if (pts && visualContent) {
+      const text = reportFromEval(JSON.parse(visualContent) as Parameters<typeof reportFromEval>[0]);
+      await supabase.from("ai_analysis_reviews").insert({ analysis_id: id, kind: "complement", content: text, model: "gnohub-report" });
+      return new Response(sse("token", text) + sse("done", { saved: true }), { headers: streamHeaders });
+    }
+  }
 
   // Solo se ve lo que los permisos dejan ver (el dueño y su entrenador)
   const { data: analysis } = await supabase

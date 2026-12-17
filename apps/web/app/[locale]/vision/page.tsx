@@ -24,6 +24,14 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
       .limit(12),
     supabase.from("vision_plans").select("id, focus, reevaluate_on, status").eq("user_id", user.id).eq("status", "active").maybeSingle(),
   ]);
+  // Análisis que OpenAI está evaluando (o que fallaron): se pueden abrir para ver su progreso o reintentar
+  const { data: jobs } = await supabase
+    .from("vision_ai_jobs")
+    .select("analysis_id, status, created_at")
+    .eq("user_id", user.id)
+    .neq("status", "completed")
+    .order("created_at", { ascending: false })
+    .limit(5);
   const coach = await canCoach(supabase, user.id);
   const { data: qs } = await supabase.from("vision_questions").select("question").eq("user_id", user.id).order("created_at", { ascending: false }).limit(6);
   const recent = [...new Set((qs ?? []).map((r) => r.question as string))];
@@ -108,6 +116,17 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
                 <button type="submit" className="text-xs font-semibold text-red-700 hover:underline">{t("unlinkCoach")}</button>
               </form>
             </div>
+          ))}
+        </div>
+      ) : null}
+
+      {(jobs ?? []).length ? (
+        <div className="mt-6 space-y-2" data-testid="vision-jobs">
+          {((jobs ?? []) as { analysis_id: string; status: string; created_at: string }[]).map((j) => (
+            <Link key={j.analysis_id} href={`/vision/analysis/${j.analysis_id}`} className="flex items-center justify-between gap-2 rounded-xl bg-mist p-3 text-sm font-semibold hover:bg-mist/70">
+              <span>{j.status === "failed" ? t("jobFailed", { date: df.format(new Date(j.created_at)) }) : t("jobRunning", { date: df.format(new Date(j.created_at)) })}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
           ))}
         </div>
       ) : null}

@@ -51,10 +51,11 @@ import {
   type Stroke,
   type StrokeDetection,
   type StrokeGuide,
+  planFrames,
 } from "@playnex/core";
 import { useTranslations } from "next-intl";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
-import { finishAnalysis, saveAnalysis } from "@/app/actions/vision";
+import { saveAnalysis } from "@/app/actions/vision";
 import { emptySetup, resolveSetup, StrokeSetup, type EngineSpec, type SetupProfile, type SetupValue } from "@/components/vision/stroke-setup";
 import { buttonClass, Field, Input, Select } from "@/components/ui";
 import { useRouter } from "@/i18n/navigation";
@@ -97,10 +98,12 @@ type TakeResult = {
   pose3d: number[][] | null;
   /** Foto del momento del golpe (fotograma del impacto con el esqueleto encima). */
   impactJpeg: Blob | null;
-  /** Vídeo completo en una hoja de 12 fotogramas (vista general) para la revisión de la IA. */
+  /** Primera hoja de fotogramas para la IA (hasta 12). */
   keyframesJpeg: Blob | null;
-  /** El golpe a cámara lenta (3 hojas de 12 fotogramas, cada 1/18 s) para la revisión de la IA. */
+  /** Hojas siguientes (si hay más de 12 fotogramas). */
   slowJpegs: Blob[];
+  /** Fotogramas enviados y tiempos (Debug Lab). */
+  frameStats: FrameStats | null;
   /** Todos los golpes que se han encontrado en el vídeo (para elegir el bueno). */
   allContacts: Contact[];
   timeline: SecondSummary[];
@@ -147,89 +150,110 @@ async function snapshot(v: HTMLVideoElement, lm: { x: number; y: number; v: numb
   return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/jpeg", 0.82));
 }
 
-/** Cámara lenta para la IA: fotogramas cada 1/18 s desde 1,1 s antes del impacto hasta 0,85 s después. */
-const SLOW_STEP = 1 / 18;
-const SLOW_FROM = -1.1;
-const SLOW_FRAMES = 36;
-/** Fotogramas del vídeo completo (vista general). */
-const OVERVIEW_FRAMES = 12;
+/** Hojas para la IA: hasta 12 fotogramas por hoja (4 × 3), celdas de 280 px. */
 const SHEET_COLS = 4;
 const SHEET_ROWS = 3;
+/** Las hojas se generan con fotogramas del vídeo a 30 FPS (lo que muestrea el análisis del cuerpo). */
+const SHEET_FPS = 30;
+
+/** Estadísticas de los fotogramas enviados (para el Debug Lab). */
+export type FrameStats = { duration: number; fps: number; originals: number; planned: number; sent: number; duplicates: number; labels: string[]; ms: number };
 
 /**
- * Hojas de fotogramas para que la IA «vea el vídeo»: cada hoja tiene 12 fotogramas (4 × 3) en
- * orden, en baja calidad (celdas de 280 px) para que el análisis sea rápido. Cada fotograma lleva su
- * tiempo; el del impacto va marcado en verde.
+ * Fotogramas para la IA: solo ORIGINALES, sin repetir, entre 16 y 24 en un golpe corto (todos si
+ * el vídeo tiene menos), más seguidos alrededor del impacto y cubriendo de la preparación a la
+ * recuperación (planFrames). Si dos fotogramas salen idénticos (vídeo con menos FPS), se quita el
+ * repetido. Cada fotograma lleva su tiempo respecto al impacto; el del impacto, en verde.
  */
-async function frameSheet(
-  v: HTMLVideoElement,
-  times: { time: number; label: string; impact: boolean }[],
-  degrees: number,
-  seekTo: (v: HTMLVideoElement, time: number) => Promise<void>,
-): Promise<Blob | null> {
-  const cw = 280;
-  const ch = Math.round(cw * ((v.videoHeight || 405) / (v.videoWidth || 720)));
-  const c = document.createElement("canvas");
-  c.width = cw * SHEET_COLS;
-  c.height = ch * SHEET_ROWS;
-  const ctx = c.getContext("2d");
-  if (!ctx) return null;
-  ctx.fillStyle = "#0a1f24";
-  ctx.fillRect(0, 0, c.width, c.height);
-  for (const [i, f] of times.entries()) {
-    await seekTo(v, f.time);
-    const x = (i % SHEET_COLS) * cw;
-    const y = Math.floor(i / SHEET_COLS) * ch;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, cw, ch);
-    ctx.clip();
-    ctx.translate(x + cw / 2, y + ch / 2);
-    ctx.rotate((degrees * Math.PI) / 180);
-    ctx.drawImage(v, -cw / 2, -ch / 2, cw, ch);
-    ctx.restore();
-    if (f.impact) {
-      ctx.strokeStyle = "#3EF0B0";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
-    }
-    ctx.font = "bold 13px sans-serif";
-    const w = ctx.measureText(f.label).width + 10;
-    ctx.fillStyle = f.impact ? "#3EF0B0" : "rgba(0,0,0,0.7)";
-    ctx.fillRect(x + 4, y + 4, w, 19);
-    ctx.fillStyle = f.impact ? "#0a1f24" : "#ffffff";
-    ctx.fillText(f.label, x + 9, y + 18);
-  }
-  return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/jpeg", 0.72));
-}
-
-/** Vídeo completo (1 hoja) + golpe a cámara lenta (3 hojas). */
 async function strokeSheets(
   v: HTMLVideoElement,
   t: number,
   duration: number,
   degrees: number,
   seekTo: (v: HTMLVideoElement, time: number) => Promise<void>,
-): Promise<{ overview: Blob | null; slow: Blob[] }> {
-  const end = Math.max(0, duration - 0.05);
-  const nf = new Intl.NumberFormat("es", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });
-  const overviewTimes = Array.from({ length: OVERVIEW_FRAMES }, (_, i) => {
-    const time = (end * i) / (OVERVIEW_FRAMES - 1);
-    return { time, label: `${time.toFixed(1)} s`, impact: Math.abs(time - t) < end / (OVERVIEW_FRAMES - 1) / 2 };
-  });
-  const overview = await frameSheet(v, overviewTimes, degrees, seekTo);
-  const slowTimes = Array.from({ length: SLOW_FRAMES }, (_, i) => {
-    const off = SLOW_FROM + i * SLOW_STEP;
-    const impact = Math.abs(off) < SLOW_STEP / 2;
-    return { time: Math.min(Math.max(0, t + off), end), label: impact ? "IMPACTO" : `${nf.format(off)} s`, impact };
-  });
-  const slow: Blob[] = [];
-  const per = SHEET_COLS * SHEET_ROWS;
-  for (let i = 0; i < slowTimes.length; i += per) {
-    const b = await frameSheet(v, slowTimes.slice(i, i + per), degrees, seekTo);
-    if (b) slow.push(b);
+): Promise<{ sheets: Blob[]; stats: FrameStats }> {
+  const t0 = performance.now();
+  const plan = planFrames({ duration, fps: SHEET_FPS, impactT: t });
+  const cw = 280;
+  const ch = Math.round(cw * ((v.videoHeight || 405) / (v.videoWidth || 720)));
+  const cells: { canvas: HTMLCanvasElement; label: string; impact: boolean }[] = [];
+  let prevSig = "";
+  let duplicates = 0;
+  for (const f of plan.frames) {
+    // A mitad del fotograma original, para no caer en el anterior por redondeo
+    await seekTo(v, Math.min(Math.max(0, duration - 0.001), (f.index + 0.5) / plan.fps));
+    const c = document.createElement("canvas");
+    c.width = cw;
+    c.height = ch;
+    const ctx = c.getContext("2d");
+    if (!ctx) continue;
+    ctx.save();
+    ctx.translate(cw / 2, ch / 2);
+    ctx.rotate((degrees * Math.PI) / 180);
+    ctx.drawImage(v, -cw / 2, -ch / 2, cw, ch);
+    ctx.restore();
+    // Huella pequeña del fotograma: si es igual a la del anterior, es un repetido
+    const tiny = document.createElement("canvas");
+    tiny.width = 16;
+    tiny.height = 9;
+    const tctx = tiny.getContext("2d");
+    let sig = "";
+    if (tctx) {
+      tctx.drawImage(c, 0, 0, 16, 9);
+      const d = tctx.getImageData(0, 0, 16, 9).data;
+      for (let i = 0; i < d.length; i += 4) sig += ((d[i]! + d[i + 1]! + d[i + 2]!) >> 4).toString(36);
+    }
+    if (sig && sig === prevSig && !f.impact) {
+      duplicates++;
+      continue;
+    }
+    prevSig = sig;
+    cells.push({ canvas: c, label: f.label, impact: f.impact });
   }
-  return { overview, slow };
+  const per = SHEET_COLS * SHEET_ROWS;
+  const sheets: Blob[] = [];
+  for (let i = 0; i < cells.length; i += per) {
+    const part = cells.slice(i, i + per);
+    const rows = Math.ceil(part.length / SHEET_COLS);
+    const c = document.createElement("canvas");
+    c.width = cw * SHEET_COLS;
+    c.height = ch * Math.min(SHEET_ROWS, rows);
+    const ctx = c.getContext("2d");
+    if (!ctx) continue;
+    ctx.fillStyle = "#0a1f24";
+    ctx.fillRect(0, 0, c.width, c.height);
+    for (const [k, cell] of part.entries()) {
+      const x = (k % SHEET_COLS) * cw;
+      const y = Math.floor(k / SHEET_COLS) * ch;
+      ctx.drawImage(cell.canvas, x, y);
+      if (cell.impact) {
+        ctx.strokeStyle = "#3EF0B0";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
+      }
+      ctx.font = "bold 13px sans-serif";
+      const w = ctx.measureText(cell.label).width + 10;
+      ctx.fillStyle = cell.impact ? "#3EF0B0" : "rgba(0,0,0,0.7)";
+      ctx.fillRect(x + 4, y + 4, w, 19);
+      ctx.fillStyle = cell.impact ? "#0a1f24" : "#ffffff";
+      ctx.fillText(cell.label, x + 9, y + 18);
+    }
+    const b = await new Promise<Blob | null>((resolve) => c.toBlob((bl) => resolve(bl), "image/jpeg", 0.72));
+    if (b) sheets.push(b);
+  }
+  return {
+    sheets,
+    stats: {
+      duration: Math.round(duration * 1000) / 1000,
+      fps: plan.fps,
+      originals: plan.originals,
+      planned: plan.frames.length,
+      sent: cells.length,
+      duplicates,
+      labels: cells.map((c) => c.label),
+      ms: Math.round(performance.now() - t0),
+    },
+  };
 }
 
 type TakeHandle = {
@@ -386,10 +410,12 @@ function Take({
     let impactJpeg: Blob | null = null;
     let keyframesJpeg: Blob | null = null;
     let slowJpegs: Blob[] = [];
+    let frameStats: FrameStats | null = null;
     if (contact) {
-      const sheets = await strokeSheets(v, contact.t, duration, fix, seek);
-      keyframesJpeg = sheets.overview;
-      slowJpegs = sheets.slow;
+      const out = await strokeSheets(v, contact.t, duration, fix, seek);
+      keyframesJpeg = out.sheets[0] ?? null;
+      slowJpegs = out.sheets.slice(1);
+      frameStats = out.stats;
       await seek(v, contact.t);
       draw(frames[contact.index]?.lm ?? null);
       impactJpeg = await snapshot(v, null, fix); // solo la foto, sin muñeco
@@ -412,6 +438,7 @@ function Take({
       impactJpeg,
       keyframesJpeg,
       slowJpegs,
+      frameStats,
       allContacts,
       timeline: timeline(frames, contacts, width, height),
       corners: levelCorners,
@@ -743,6 +770,7 @@ export function VisionAnalyzer({
   const main = results?.[0] ?? null;
   const [sameStroke, setSameStroke] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const perfRef = useRef<{ analyze_ms: number } | null>(null);
   const [refocusing, setRefocusing] = useState(false);
   /** Rehace las medidas de una toma solo con el golpe del instante elegido. */
   const refocus = async (_view: CameraView, time: number) => {
@@ -767,40 +795,10 @@ export function VisionAnalyzer({
       side3d: c0 ? strokeSide(r.pose3d ?? null, lat) : null,
       overheadSeen: c0 ? overheadContact(r.frames[c0.index], lat) : null,
     };
+    // Comprobación con el esqueleto (gratis). La comprobación con IA va DENTRO de la evaluación
+    // principal (golpe, lateralidad y perspectiva): ya no hay una llamada de pago aparte.
     setCheck(chosen ? checkStroke(skeleton) : null);
-    if (!r.keyframesJpeg) return setAi(null);
-    setAi({ loading: true, stroke: null, reason: "", alternatives: [], verdict: null, evidence: [] });
-    const b64 = async (b: Blob) => {
-      const bytes = new Uint8Array(await b.arrayBuffer());
-      let bin = "";
-      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      return btoa(bin);
-    };
-    try {
-      const images = await Promise.all([r.keyframesJpeg, ...r.slowJpegs].filter((x): x is Blob => Boolean(x)).map(b64));
-      const c = r.contact;
-      const res = await fetch("/api/ai/stroke", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          images,
-          selected: chosen || null,
-          laterality: lat,
-          hints: {
-            hand: c?.arm ?? null,
-            side: c ? strokeSide(r.pose3d ?? null, c.arm) : null,
-            overhead: c ? overheadContact(r.frames[c.index], c.arm) : null,
-            view: r.view,
-          },
-        }),
-      });
-      const j = (await res.json().catch(() => null)) as { stroke?: Stroke | null; reason?: string; alternatives?: Stroke[]; verdict?: "compatible" | "incompatible" | "unclear" | null; evidence?: string[] } | null;
-      const verdict = res.ok ? (j?.verdict ?? null) : null;
-      setAi({ loading: false, stroke: res.ok ? (j?.stroke ?? null) : null, reason: j?.reason ?? "", alternatives: j?.alternatives ?? [], verdict, evidence: j?.evidence ?? [] });
-      if (chosen) setCheck(checkStroke({ ...skeleton, ai: verdict ? { verdict, reason: j?.reason ?? "" } : null }));
-    } catch {
-      setAi({ loading: false, stroke: null, reason: "", alternatives: [], verdict: null, evidence: [] });
-    }
+    setAi(null);
   };
   const source = changedAfterCheck ? "corrected" : "user";
   const blockedByCheck = check?.status === "incompatible" && !keepChoice;
@@ -822,7 +820,10 @@ export function VisionAnalyzer({
     setResults(null);
     setAi(null);
     setAnalyzing({ p: 0 });
+    const tA = performance.now();
     const r = await mainRef.current?.analyze((p) => setAnalyzing({ p }));
+    // Tiempo del análisis del cuerpo (MediaPipe y medidas), sin contar la extracción de fotogramas
+    perfRef.current = { analyze_ms: Math.round(performance.now() - tA - (r?.frameStats?.ms ?? 0)) };
     setAnalyzing(null);
     // Si el vídeo no vale, la toma ya dice por qué (y que hay que repetirlo): no hay evaluación
     if (!r) return;
@@ -844,6 +845,7 @@ export function VisionAnalyzer({
     if (results.length > 1 && !sameStroke) return setError("sameStroke");
     setSaving(true);
     setError(null);
+    const tSave = performance.now();
     const takeGroup = crypto.randomUUID();
     const ordered = [main, ...results.filter((r) => r !== main)];
     // Evaluación conjunta (en la toma principal): media de todas las tomas, con la de lado pesando el doble.
@@ -927,28 +929,32 @@ export function VisionAnalyzer({
         pose: compressPose(r.frames),
         metrics: r.metrics,
         algorithmVersion: ALGORITHM_VERSION,
-      };
-      let res: { id?: string; error?: string; review?: boolean } = await saveAnalysis(payload);
-      if (res.id && res.review) {
-        // GNOHUB revisa el vídeo a cámara lenta (puede tardar 1-2 minutos) y después se termina la evaluación
-        setReviewing(true);
-        try {
-          const rv = await fetch("/api/ai/visual", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ analysisId: res.id, metrics: combined }),
-          });
-          if (rv.body) {
-            const reader = rv.body.getReader();
-            while (!(await reader.read()).done) {
-              /* se espera a que termine la revisión */
+        perf: primary
+          ? {
+              video_duration_s: r.frameStats?.duration ?? r.duration,
+              fps: r.frameStats?.fps ?? null,
+              original_frames: r.frameStats?.originals ?? null,
+              planned_frames: r.frameStats?.planned ?? null,
+              sent_frames: r.frameStats?.sent ?? null,
+              duplicate_frames: r.frameStats?.duplicates ?? null,
+              frame_labels: r.frameStats?.labels ?? [],
+              frames_ms: r.frameStats?.ms ?? null,
+              mediapipe_ms: perfRef.current?.analyze_ms ?? null,
+              upload_ms: Math.round(performance.now() - tSave),
             }
-          }
-        } catch {
-          /* sin revisión: la evaluación se hace solo con los datos */
-        }
+          : null,
+      };
+      const res: { id?: string; error?: string; review?: boolean } = await saveAnalysis(payload);
+      if (res.id && res.review) {
+        // OpenAI evalúa EN SEGUNDO PLANO: se lanza (tarda unos segundos) y se pasa al informe, que
+        // enseña el progreso real. Si el jugador se va, el resultado le espera en su historial.
+        setReviewing(true);
+        await fetch("/api/ai/visual", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ analysisId: res.id }),
+        }).catch(() => null);
         setReviewing(false);
-        res = await finishAnalysis(payload, res.id);
       }
       if (res.error || !res.id) {
         setSaving(false);

@@ -206,3 +206,43 @@ export function pointsEvaluation(r: {
     strengths: r.gno.strengths.map((s, i) => ({ indicator: `oa_strength_${i + 1}`, label: s.note, score: 0, priority: s.confidence })),
   };
 }
+
+const MOMENT: Record<string, string> = {
+  preparation: "En la preparación",
+  load: "En la carga",
+  backswing: "En el armado",
+  acceleration: "Justo antes del impacto",
+  impact: "En el impacto",
+  finish: "En la terminación",
+};
+
+/**
+ * Informe para leer en 45 segundos, escrito SOLO con lo que OpenAI ya ha evaluado (resumen,
+ * errores por prioridad con su corrección y ejercicio, puntos fuertes y nota). Sin otra llamada de
+ * pago y sin añadir nada que no esté en la evaluación.
+ */
+export function reportFromEval(r: Pick<StoredOpenAiReview, "summary" | "total" | "gno">): string {
+  const inf = { high: 3, medium: 2, low: 1 } as const;
+  const errs = [...r.gno.errors].sort((a, b) => inf[b.influence] * b.confidence - inf[a.influence] * a.confidence).slice(0, 3);
+  const lines: string[] = [];
+  const score = r.total.score100;
+  lines.push(
+    `**En resumen:** ${score === null ? `Sin nota global: en este vídeo solo se han podido evaluar ${r.total.maxEvaluated} de 100 puntos (hacen falta 70).` : `${(score / 10).toFixed(1).replace(".", ",")}/10${r.total.partial ? ` (sobre ${r.total.maxEvaluated} puntos evaluables)` : ""}.`} ${r.summary}`.trim(),
+  );
+  if (errs.length) {
+    lines.push("", "**Dónde fallas y cómo mejorarlo**");
+    for (const e of errs) {
+      const moment = e.phase ? MOMENT[e.phase] : null;
+      const why = e.consequence ? ` ${e.consequence.replace(/\.?$/, ".")}` : "";
+      const fix = e.correction ? ` **Corrección:** ${e.correction.replace(/\.?$/, ".")}` : "";
+      lines.push(`- ${moment ? `${moment}: ` : ""}${e.observed.replace(/\.?$/, ".")}${why}${fix}`);
+    }
+  }
+  if (r.gno.strengths.length) {
+    lines.push("", "**Lo que haces bien:**");
+    for (const s of r.gno.strengths.slice(0, 2)) lines.push(`- ${s.note}`);
+  }
+  const ex = errs.find((e) => e.exercise)?.exercise;
+  if (ex) lines.push("", `**Ejercicio clave:** ${ex}`);
+  return lines.join("\n");
+}

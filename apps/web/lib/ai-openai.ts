@@ -60,7 +60,7 @@ export type CallLog = {
   debug?: Record<string, unknown>;
 };
 
-async function logCall(log: CallLog | undefined, row: { model: string; status: "ok" | "error" | "budget"; error?: string; usage?: Usage | null; images: number; latency: number; request: unknown; response: unknown }) {
+export async function logCall(log: CallLog | undefined, row: { model: string; status: "ok" | "error" | "budget"; error?: string; usage?: Usage | null; images: number; latency: number; request: unknown; response: unknown }) {
   if (!log) return;
   const u = row.usage ?? {};
   await log.supabase
@@ -89,7 +89,7 @@ async function logCall(log: CallLog | undefined, row: { model: string; status: "
 }
 
 /** ¿Queda presupuesto este mes? */
-async function withinBudget(log: CallLog | undefined): Promise<boolean> {
+export async function withinBudget(log: CallLog | undefined): Promise<boolean> {
   if (!log) return true;
   const { cost } = await monthUsage(log.supabase).catch(() => ({ cost: 0 }));
   return cost < MONTHLY_BUDGET_USD;
@@ -98,23 +98,26 @@ async function withinBudget(log: CallLog | undefined): Promise<boolean> {
 /** Contenido de entrada: texto e imágenes (JPEG en base64, con su ruta para el Debug Lab). */
 export type AiContent = string | ({ type: "text"; text: string } | { type: "image"; data: string; path?: string })[];
 
-const toInput = (c: AiContent) =>
+export const toInput = (c: AiContent) =>
   typeof c === "string"
     ? [{ type: "input_text", text: c }]
     : c.map((p) => (p.type === "text" ? { type: "input_text", text: p.text } : { type: "input_image", image_url: `data:image/jpeg;base64,${p.data}`, detail: "high" }));
 
-const imagesOf = (c: AiContent) => (typeof c === "string" ? [] : c.filter((p): p is { type: "image"; data: string; path?: string } => p.type === "image"));
-const textOf = (c: AiContent) => (typeof c === "string" ? c : c.filter((p): p is { type: "text"; text: string } => p.type === "text").map((p) => p.text).join("\n"));
+export const imagesOf = (c: AiContent) => (typeof c === "string" ? [] : c.filter((p): p is { type: "image"; data: string; path?: string } => p.type === "image"));
+export const textOf = (c: AiContent) => (typeof c === "string" ? c : c.filter((p): p is { type: "text"; text: string } => p.type === "text").map((p) => p.text).join("\n"));
 
-type ResponseJson = {
+export type ResponseJson = {
   status?: string;
   model?: string;
   output?: { type: string; content?: { type: string; text?: string }[] }[];
   usage?: Usage;
-  error?: { message?: string } | null;
+  error?: { message?: string; code?: string } | null;
   incomplete_details?: { reason?: string } | null;
+  id?: string;
+  created_at?: number;
+  completed_at?: number | null;
 };
-const outputText = (j: ResponseJson) =>
+export const outputText = (j: ResponseJson) =>
   (j.output ?? [])
     .filter((o) => o.type === "message")
     .flatMap((o) => o.content ?? [])
@@ -359,4 +362,91 @@ export async function verifyConnection(): Promise<{ configured: boolean; ok: boo
   }).catch((e: unknown) => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e).slice(0, 200) } }) }) as unknown as Response);
   const j = ((await res.json().catch(() => null)) ?? {}) as { id?: string; error?: { message?: string } };
   return { configured: true, ok: res.ok && j.id === cfg.model, status: res.status || null, model: cfg.model, error: res.ok ? null : (j.error?.message ?? `HTTP ${res.status}`).slice(0, 300), checkedAt };
+}
+
+
+/**
+ * Respuesta EN SEGUNDO PLANO (background): OpenAI la procesa en sus servidores y se consulta
+ * después por su id. No depende de que el navegador ni Cloudflare sigan esperando. Se guarda en
+ * OpenAI (store: true, obligatorio en este modo) solo hasta que la recogemos: después se borra.
+ */
+export async function aiBackgroundCreate(opts: {
+  system: string;
+  content: AiContent;
+  maxTokens: number;
+  effort: "low" | "medium" | "high";
+  schema: { name: string; schema: Record<string, unknown> };
+  cacheKey: string;
+}): Promise<{ ok: true; id: string; requestId: string | null } | { ok: false; status: number; code: string; message: string; requestId: string | null }> {
+  const cfg = aiConfig();
+  if (!cfg) return { ok: false, status: 0, code: "not_configured", message: "OPENAI_API_KEY no está configurada", requestId: null };
+  const res = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}` },
+    body: JSON.stringify({
+      model: cfg.model,
+      instructions: opts.system,
+      input: [{ role: "user", content: toInput(opts.content) }],
+      max_output_tokens: opts.maxTokens,
+      reasoning: { effort: opts.effort },
+      background: true,
+      store: true,
+      prompt_cache_key: opts.cacheKey,
+      text: { format: { type: "json_schema", name: opts.schema.name, schema: opts.schema.schema, strict: true } },
+    }),
+    signal: AbortSignal.timeout(30000),
+  }).catch((e: unknown) => ({ ok: false, status: 0, headers: new Headers(), json: async () => ({ error: { message: String(e).slice(0, 300), code: "network" } }) }) as unknown as Response);
+  const requestId = res.headers.get("x-request-id");
+  const j = ((await res.json().catch(() => null)) ?? {}) as ResponseJson;
+  if (!res.ok || !j.id) return { ok: false, status: res.status, code: j.error?.code ?? `http_${res.status}`, message: (j.error?.message ?? `HTTP ${res.status}`).slice(0, 500), requestId };
+  return { ok: true, id: j.id, requestId };
+}
+
+export type BackgroundState =
+  | { state: "pending"; status: string }
+  | { state: "completed"; text: string; json: unknown; usage: Usage | null; model: string; createdAt: number | null; completedAt: number | null }
+  | { state: "failed"; code: string; message: string; usage: Usage | null; httpStatus: number };
+
+export async function aiBackgroundGet(id: string): Promise<BackgroundState> {
+  const cfg = aiConfig();
+  if (!cfg) return { state: "failed", code: "not_configured", message: "OPENAI_API_KEY no está configurada", usage: null, httpStatus: 0 };
+  const res = await fetch(`https://api.openai.com/v1/responses/${encodeURIComponent(id)}`, {
+    headers: { authorization: `Bearer ${cfg.key}` },
+    signal: AbortSignal.timeout(20000),
+    cache: "no-store",
+  }).catch(() => null);
+  if (!res) return { state: "pending", status: "network" };
+  const j = ((await res.json().catch(() => null)) ?? {}) as ResponseJson;
+  if (!res.ok) {
+    // 5XX o límite de peticiones: se vuelve a consultar más tarde; el resto es un fallo real
+    if (res.status >= 500 || res.status === 429) return { state: "pending", status: `http_${res.status}` };
+    return { state: "failed", code: j.error?.code ?? `http_${res.status}`, message: (j.error?.message ?? `HTTP ${res.status}`).slice(0, 500), usage: null, httpStatus: res.status };
+  }
+  if (j.status === "queued" || j.status === "in_progress") return { state: "pending", status: j.status };
+  if (j.status === "completed") {
+    const text = outputText(j);
+    let json: unknown = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      return { state: "failed", code: "invalid_json", message: "La respuesta no es un JSON válido", usage: j.usage ?? null, httpStatus: 200 };
+    }
+    return { state: "completed", text, json, usage: j.usage ?? null, model: j.model ?? cfg.model, createdAt: j.created_at ?? null, completedAt: j.completed_at ?? null };
+  }
+  if (j.status === "incomplete")
+    return { state: "failed", code: `incomplete_${j.incomplete_details?.reason ?? "unknown"}`, message: `Respuesta incompleta (${j.incomplete_details?.reason ?? "motivo desconocido"})`, usage: j.usage ?? null, httpStatus: 200 };
+  return { state: "failed", code: j.error?.code ?? j.status ?? "failed", message: (j.error?.message ?? `Estado ${j.status}`).slice(0, 500), usage: j.usage ?? null, httpStatus: 200 };
+}
+
+export async function aiBackgroundCancel(id: string): Promise<void> {
+  const cfg = aiConfig();
+  if (!cfg) return;
+  await fetch(`https://api.openai.com/v1/responses/${encodeURIComponent(id)}/cancel`, { method: "POST", headers: { authorization: `Bearer ${cfg.key}` }, signal: AbortSignal.timeout(10000) }).catch(() => null);
+}
+
+/** Borra la respuesta guardada en OpenAI una vez recogida (no se queda allí). */
+export async function aiBackgroundDelete(id: string): Promise<void> {
+  const cfg = aiConfig();
+  if (!cfg) return;
+  await fetch(`https://api.openai.com/v1/responses/${encodeURIComponent(id)}`, { method: "DELETE", headers: { authorization: `Bearer ${cfg.key}` }, signal: AbortSignal.timeout(10000) }).catch(() => null);
 }

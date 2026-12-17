@@ -33,10 +33,19 @@ type Integrity = { version: number | null; chars_saved: number; chars_sent: numb
  */
 export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review }: { supabase: DB; analysisId: string; keyframesPath: string | null; review: StoredOpenAiReview | null }) {
   const t = await getTranslations("Vision.validate.openai");
-  const [{ data: callRows }, month] = await Promise.all([
+  const [{ data: callRows }, month, { data: jobRow }] = await Promise.all([
     supabase.from("ai_calls").select("id, task, model, status, error, input_tokens, cached_tokens, output_tokens, reasoning_tokens, images, cost_usd, latency_ms, request, created_at").eq("analysis_id", analysisId).order("created_at"),
     monthUsage(supabase).catch(() => ({ cost: 0, calls: 0 })),
+    supabase.from("vision_ai_jobs").select("status, stage, attempts, error_code, error_message, perf, created_at, started_at, completed_at").eq("analysis_id", analysisId).maybeSingle(),
   ]);
+  type Perf = {
+    client?: { video_duration_s?: number; fps?: number; original_frames?: number; planned_frames?: number; sent_frames?: number; duplicate_frames?: number; frames_ms?: number; mediapipe_ms?: number; upload_ms?: number; frame_labels?: string[] } | null;
+    server?: { memory_ms?: number; prepare_ms?: number; create_ms?: number; openai_ms?: number | null; collect_ms?: number; save_ms?: number; total_ms?: number | null; tokens?: { input: number; cached: number; output: number; reasoning: number }; cost_usd?: number; calls?: number; request_id?: string | null; request_bytes?: number; sheets?: number; last_error?: string };
+  };
+  const job = jobRow as { status: string; stage: string | null; attempts: number; error_code: string | null; error_message: string | null; perf: Perf; created_at: string; started_at: string | null; completed_at: string | null } | null;
+  const pc = job?.perf?.client ?? null;
+  const ps = job?.perf?.server ?? null;
+  const secs = (ms: number | null | undefined) => (ms === null || ms === undefined ? "—" : `${(ms / 1000).toFixed(1)} s`);
   const calls = (callRows ?? []) as Call[];
   const total = calls.reduce((a, c) => a + Number(c.cost_usd), 0);
   const main = calls.find((c) => c.task === "vision_review" && c.status === "ok") ?? calls.find((c) => c.task === "vision_review") ?? null;
@@ -73,6 +82,35 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
           </ul>
         </>
       )}
+
+      {job ? (
+        <details className="mt-3" open data-testid="perf">
+          <summary className="cursor-pointer text-sm font-semibold">{t("perfTitle", { status: job.status, attempts: job.attempts })}</summary>
+          <ul className="mt-1 grid gap-x-4 text-xs sm:grid-cols-2">
+            <li>{t("perf.duration", { v: pc?.video_duration_s ?? "—" })}</li>
+            <li>{t("perf.fps", { v: pc?.fps ?? "—" })}</li>
+            <li>{t("perf.originals", { v: pc?.original_frames ?? "—" })}</li>
+            <li>{t("perf.sent", { v: pc?.sent_frames ?? "—", planned: pc?.planned_frames ?? "—" })}</li>
+            <li>{t("perf.duplicates", { v: pc?.duplicate_frames ?? "—" })}</li>
+            <li>{t("perf.mediapipe", { v: secs(pc?.mediapipe_ms) })}</li>
+            <li>{t("perf.frames", { v: secs(pc?.frames_ms) })}</li>
+            <li>{t("perf.upload", { v: secs(pc?.upload_ms) })}</li>
+            <li>{t("perf.memory", { v: secs(ps?.memory_ms) })}</li>
+            <li>{t("perf.create", { v: secs(ps?.create_ms) })}</li>
+            <li>{t("perf.openai", { v: secs(ps?.openai_ms) })}</li>
+            <li>{t("perf.save", { v: secs(ps?.save_ms) })}</li>
+            <li className="font-semibold">{t("perf.total", { v: secs(ps?.total_ms), client: secs((pc?.mediapipe_ms ?? 0) + (pc?.frames_ms ?? 0) + (pc?.upload_ms ?? 0)) })}</li>
+            <li>{t("perf.calls", { v: calls.length })}</li>
+            <li>{t("perf.tokens", { input: ps?.tokens?.input ?? "—", cached: ps?.tokens?.cached ?? "—", output: ps?.tokens?.output ?? "—", reasoning: ps?.tokens?.reasoning ?? "—" })}</li>
+            <li>{t("perf.cost", { v: ps?.cost_usd !== undefined ? usd(ps.cost_usd) : usd(total) })}</li>
+            <li>{t("perf.requestId", { v: ps?.request_id ?? "—" })}</li>
+            <li>{t("perf.bytes", { v: ps?.request_bytes ? `${Math.round(ps.request_bytes / 1024)} KB` : "—" })}</li>
+          </ul>
+          {job.error_code ? <p className="mt-1 text-xs text-red-700">{t("perf.error", { code: job.error_code, message: job.error_message ?? "" })}</p> : null}
+          {ps?.last_error ? <p className="mt-1 text-xs text-red-700">{ps.last_error}</p> : null}
+          {pc?.frame_labels?.length ? <p className="mt-1 text-[11px] text-muted">{t("perf.labels", { v: pc.frame_labels.join(" · ") })}</p> : null}
+        </details>
+      ) : null}
 
       {signed.some(Boolean) ? (
         <details className="mt-3">

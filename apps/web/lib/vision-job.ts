@@ -1,0 +1,279 @@
+import "server-only";
+
+import { EVAL_SCHEMA, reportFromEval, toStoredReview, type Metric, type OpenAiEval } from "@playnex/core";
+import { aiBackgroundCancel, aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiConfig, costOf, logCall, MONTHLY_BUDGET_USD, withinBudget } from "./ai-openai";
+import type { createClient } from "./supabase/server";
+import { activeMethodology, coachMethodology, strokeGuides } from "./vision";
+import { completeAnalysis, type AnalysisPayload } from "./vision-finish";
+import { buildVisionRequest, parseStoredReview } from "./vision-visual";
+
+/**
+ * Evaluación con OpenAI EN SEGUNDO PLANO, de principio a fin:
+ *   start → prepara la petición (fotogramas + medidas + memoria + instrucciones completas) y la
+ *           crea en OpenAI en modo background (unos segundos). Guarda el id de la respuesta.
+ *   poll  → consulta a OpenAI. Cuando termina, UNA sola petición (bloqueo con «finishing») guarda
+ *           la evaluación, cierra el análisis (nota = suma del servidor), escribe el informe con lo
+ *           evaluado y borra la respuesta de OpenAI.
+ * Un trabajo por análisis (clave única) → sin evaluaciones ni cobros duplicados.
+ * Si el jugador se va, el resultado se recoge la próxima vez que abra el análisis o su historial.
+ */
+type DB = Awaited<ReturnType<typeof createClient>>;
+
+export type JobStatus = "none" | "queued" | "running" | "finishing" | "completed" | "failed";
+export type JobView = {
+  status: JobStatus;
+  stage: string | null;
+  elapsedMs: number | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  attempts: number;
+};
+
+type JobRow = {
+  analysis_id: string;
+  user_id: string;
+  status: Exclude<JobStatus, "none">;
+  stage: string | null;
+  openai_response_id: string | null;
+  attempts: number;
+  error_code: string | null;
+  error_message: string | null;
+  payload: (Omit<AnalysisPayload, "pose"> & { _request?: Record<string, unknown> }) | null;
+  perf: Record<string, unknown>;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  updated_at: string;
+};
+
+const MAX_ATTEMPTS = 3;
+/** Si OpenAI no ha terminado en este tiempo, se cancela y se puede reintentar. */
+const MAX_RUNNING_MS = 8 * 60 * 1000;
+/** Un cierre que se quedó a medias (pestaña cerrada justo entonces) se puede retomar. */
+const STALE_FINISHING_MS = 2 * 60 * 1000;
+
+const view = (j: JobRow | null): JobView =>
+  j
+    ? {
+        status: j.status,
+        stage: j.stage,
+        elapsedMs: j.started_at ? (j.completed_at ? Date.parse(j.completed_at) : Date.now()) - Date.parse(j.started_at) : null,
+        errorCode: j.error_code,
+        errorMessage: j.error_message,
+        attempts: j.attempts,
+      }
+    : { status: "none", stage: null, elapsedMs: null, errorCode: null, errorMessage: null, attempts: 0 };
+
+async function load(supabase: DB, analysisId: string): Promise<JobRow | null> {
+  const { data } = await supabase.from("vision_ai_jobs").select("*").eq("analysis_id", analysisId).maybeSingle();
+  return (data as JobRow | null) ?? null;
+}
+
+async function patch(supabase: DB, analysisId: string, row: Partial<JobRow>, onlyIf?: JobRow["status"][]): Promise<JobRow | null> {
+  let q = supabase.from("vision_ai_jobs").update(row).eq("analysis_id", analysisId);
+  if (onlyIf) q = q.in("status", onlyIf);
+  const { data } = await q.select("*");
+  return ((data ?? [])[0] as JobRow | undefined) ?? null;
+}
+
+async function fail(supabase: DB, j: JobRow, code: string, message: string, extra: Record<string, unknown> = {}) {
+  await patch(supabase, j.analysis_id, {
+    status: "failed",
+    stage: "failed",
+    error_code: code.slice(0, 60),
+    error_message: message.slice(0, 1000),
+    perf: { ...j.perf, server: { ...((j.perf.server as object) ?? {}), ...extra } },
+  });
+}
+
+/** Lanza la evaluación (o no hace nada si ya está en marcha o terminada). */
+export async function startJob(supabase: DB, userId: string, analysisId: string): Promise<JobView> {
+  let j = await load(supabase, analysisId);
+  if (!j || j.user_id !== userId) return view(j);
+  if (j.status === "running" || j.status === "finishing" || j.status === "completed") return view(j);
+  if (j.status === "failed" && j.attempts >= MAX_ATTEMPTS) return view(j);
+  if (!aiConfig()) {
+    await fail(supabase, j, "not_configured", "OpenAI no está configurado en el servidor");
+    return view(await load(supabase, analysisId));
+  }
+  // Solo una petición puede pasar de «en cola/fallido» a «en marcha»
+  const t0 = Date.now();
+  const claimed = await patch(
+    supabase,
+    analysisId,
+    { status: "running", stage: "memory", attempts: j.attempts + 1, error_code: null, error_message: null, started_at: new Date().toISOString(), completed_at: null, openai_response_id: null },
+    ["queued", "failed"],
+  );
+  if (!claimed) return view(await load(supabase, analysisId));
+  j = claimed;
+
+  const log = { supabase, userId, task: "vision_review", analysisId };
+  if (!(await withinBudget(log))) {
+    await logCall(log, { model: aiConfig()!.model, status: "budget", error: `presupuesto mensual de ${MONTHLY_BUDGET_USD} USD alcanzado`, images: 0, latency: 0, request: null, response: null });
+    await fail(supabase, j, "budget", `Se ha alcanzado el presupuesto mensual de IA (${MONTHLY_BUDGET_USD} USD).`);
+    return view(await load(supabase, analysisId));
+  }
+
+  const { data: analysis } = await supabase
+    .from("vision_analyses")
+    .select("keyframes_path, vision_videos(stroke, camera_view, laterality, perspective_deg)")
+    .eq("id", analysisId)
+    .maybeSingle();
+  const vid = (analysis?.vision_videos ?? null) as unknown as { stroke: string | null; camera_view: string | null; laterality: "right" | "left" | null; perspective_deg: number | null } | null;
+  const stroke = vid?.stroke ?? "";
+  const p = j.payload;
+  if (!analysis?.keyframes_path || !p) {
+    await fail(supabase, j, "no_frames", "No se encuentran los fotogramas del vídeo. Vuelve a analizar el golpe.");
+    return view(await load(supabase, analysisId));
+  }
+  const metrics: Metric[] = (p.evaluationMetrics ?? p.metrics ?? [])
+    .filter((m) => m && /^[a-z0-9_]{2,60}$/.test(m.code) && m.value !== null && Number.isFinite(Number(m.value)) && m.kind !== "not_evaluable" && !m.code.startsWith("ai_"))
+    .slice(0, 80)
+    .map((m) => ({ code: m.code, value: Number(m.value), unit: String(m.unit ?? "").slice(0, 10), kind: m.kind, confidence: Number(m.confidence) || 0, frames: Number(m.frames) || 0 }));
+  const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
+  const coach = await coachMethodology(supabase, userId).catch(() => null);
+  const req = await buildVisionRequest(supabase, {
+    keyframesPath: analysis.keyframes_path as string,
+    stroke,
+    strokeName: guide?.name ?? stroke.replace(/_/g, " "),
+    guide,
+    coachText: coach?.text ?? null,
+    metrics,
+    perspectiveDeg: vid?.perspective_deg ?? null,
+    laterality: vid?.laterality ?? null,
+    view: vid?.camera_view ?? null,
+  });
+  if (!req) {
+    await fail(supabase, j, "no_frames", "No se encuentran los fotogramas del vídeo. Vuelve a analizar el golpe.");
+    return view(await load(supabase, analysisId));
+  }
+  const prepMs = Date.now() - t0;
+  const t1 = Date.now();
+  const created = await aiBackgroundCreate({
+    system: req.system,
+    content: req.content,
+    maxTokens: 16000,
+    effort: "high",
+    schema: { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA },
+    cacheKey: "gnohub-vision-review-v2",
+  });
+  const createMs = Date.now() - t1;
+  const server = { memory_ms: req.memoryMs, prepare_ms: prepMs, create_ms: createMs, sheets: req.frames, request_bytes: JSON.stringify(req.content).length + req.system.length };
+  if (!created.ok) {
+    await logCall(log, {
+      model: aiConfig()!.model,
+      status: "error",
+      error: `${created.status} ${created.code}: ${created.message}`,
+      images: req.frames,
+      latency: createMs,
+      request: { ...req.debug, request_id: created.requestId },
+      response: null,
+    });
+    await fail(supabase, j, created.status === 429 ? "rate_limited" : created.status === 401 || created.status === 403 ? "auth" : `openai_${created.status || "network"}`, created.message, { ...server, request_id: created.requestId });
+    return view(await load(supabase, analysisId));
+  }
+  await patch(supabase, analysisId, {
+    stage: "generating",
+    openai_response_id: created.id,
+    payload: { ...p, _request: { ...req.debug, request_id: created.requestId } },
+    perf: { ...j.perf, server: server },
+  });
+  return view(await load(supabase, analysisId));
+}
+
+/** Consulta el trabajo y, si OpenAI ha terminado, guarda el resultado (una sola vez). */
+export async function pollJob(supabase: DB, userId: string, analysisId: string): Promise<JobView> {
+  let j = await load(supabase, analysisId);
+  if (!j || j.user_id !== userId) return view(j);
+  if (j.status === "finishing" && Date.now() - Date.parse(j.updated_at) > STALE_FINISHING_MS) {
+    j = (await patch(supabase, analysisId, { status: "running" }, ["finishing"])) ?? j;
+  }
+  if (j.status !== "running" || !j.openai_response_id) return view(j);
+
+  const t0 = Date.now();
+  const st = await aiBackgroundGet(j.openai_response_id);
+  if (st.state === "pending") {
+    if (j.started_at && Date.now() - Date.parse(j.started_at) > MAX_RUNNING_MS) {
+      await aiBackgroundCancel(j.openai_response_id);
+      await fail(supabase, j, "timeout", "OpenAI no ha terminado en 8 minutos. Puedes reintentarlo.");
+      return view(await load(supabase, analysisId));
+    }
+    return view(j);
+  }
+  const log = { supabase, userId, task: "vision_review", analysisId };
+  const request = j.payload?._request ?? null;
+  const model = aiConfig()?.model ?? "";
+  if (st.state === "failed") {
+    await logCall(log, { model, status: "error", error: `${st.httpStatus} ${st.code}: ${st.message}`, usage: st.usage, images: Number((j.perf.server as { sheets?: number } | undefined)?.sheets ?? 0), latency: j.started_at ? Date.now() - Date.parse(j.started_at) : 0, request, response: null });
+    await fail(supabase, j, st.code, st.message);
+    await aiBackgroundDelete(j.openai_response_id);
+    return view(await load(supabase, analysisId));
+  }
+
+  // Terminado en OpenAI: solo UNA petición lo guarda
+  const retry = j.stage === "save_retry";
+  const saveAttempts = Number((j.perf.server as { save_attempts?: number } | undefined)?.save_attempts ?? 0);
+  const claimed = await patch(supabase, analysisId, { status: "finishing", stage: "saving" }, ["running"]);
+  if (!claimed) return view(await load(supabase, analysisId));
+  j = claimed;
+  const openaiMs = st.createdAt && st.completedAt ? (st.completedAt - st.createdAt) * 1000 : j.started_at ? Date.now() - Date.parse(j.started_at) : null;
+  const sheets = Number((j.perf.server as { sheets?: number } | undefined)?.sheets ?? 0);
+  try {
+    const stored = toStoredReview(st.json as OpenAiEval);
+    // Se registra (y se cuenta su coste) una sola vez, aunque haya que reintentar el guardado
+    if (!retry) await logCall(log, { model: st.model, status: "ok", usage: st.usage, images: sheets, latency: openaiMs ?? 0, request, response: st.json });
+    const tSave = Date.now();
+    const { data: existing } = await supabase.from("ai_analysis_reviews").select("analysis_id").eq("analysis_id", analysisId).eq("kind", "visual").maybeSingle();
+    if (!existing) {
+      const { error } = await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysisId, kind: "visual", content: JSON.stringify(stored), model: st.model });
+      if (error) throw new Error(`review_insert: ${error.message}`);
+    }
+    // Cierre del análisis con la evaluación guardada (nota = suma del servidor de los 6 apartados)
+    const { data: analysis } = await supabase.from("vision_analyses").select("pose, vision_videos(stroke)").eq("id", analysisId).maybeSingle();
+    const stroke = ((analysis?.vision_videos as unknown as { stroke: string | null } | null)?.stroke ?? "") as string;
+    const methodology = await activeMethodology(supabase);
+    if (!methodology || !j.payload) throw new Error("no_methodology_or_payload");
+    const { count } = await supabase.from("vision_evaluations").select("id", { count: "exact", head: true }).eq("analysis_id", analysisId);
+    if (!count) {
+      const { visual, gno, points } = parseStoredReview(JSON.stringify(stored));
+      const payload = { ...j.payload } as Record<string, unknown>;
+      delete payload._request;
+      const res = await completeAnalysis(supabase, userId, { ...(payload as unknown as AnalysisPayload), pose: analysis?.pose ?? null }, analysisId, stroke, methodology, visual, gno, points);
+      if (res.error) throw new Error(`complete: ${res.error}`);
+    }
+    // Informe del análisis escrito con lo evaluado (sin otra llamada de pago)
+    await supabase.from("ai_analysis_reviews").delete().eq("analysis_id", analysisId).eq("kind", "complement");
+    await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysisId, kind: "complement", content: reportFromEval(stored), model: "gnohub-report" });
+    const saveMs = Date.now() - tSave;
+    await aiBackgroundDelete(j.openai_response_id!);
+    const usage = st.usage;
+    await patch(supabase, analysisId, {
+      status: "completed",
+      stage: "done",
+      completed_at: new Date().toISOString(),
+      payload: null,
+      perf: {
+        ...j.perf,
+        server: {
+          ...((j.perf.server as object) ?? {}),
+          openai_ms: openaiMs,
+          collect_ms: Date.now() - t0 - saveMs,
+          save_ms: saveMs,
+          total_ms: j.started_at ? Date.now() - Date.parse(j.started_at) : null,
+          tokens: { input: usage?.input_tokens ?? 0, cached: usage?.input_tokens_details?.cached_tokens ?? 0, output: usage?.output_tokens ?? 0, reasoning: usage?.output_tokens_details?.reasoning_tokens ?? 0 },
+          cost_usd: Math.round(costOf(st.model, usage) * 1e6) / 1e6,
+          calls: 1,
+        },
+      },
+    });
+  } catch (e) {
+    console.error("vision_job_finish", analysisId, String(e).slice(0, 300));
+    // La respuesta se conserva en OpenAI: se reintenta el guardado SIN volver a pagar (hasta 3 veces)
+    if (saveAttempts + 1 < MAX_ATTEMPTS) {
+      await patch(supabase, analysisId, { status: "running", stage: "save_retry", perf: { ...j.perf, server: { ...((j.perf.server as object) ?? {}), save_attempts: saveAttempts + 1, last_error: String(e).slice(0, 300) } } });
+    } else {
+      await fail(supabase, j, "save_failed", "La evaluación de OpenAI ha llegado pero no se ha podido guardar.", { openai_ms: openaiMs, last_error: String(e).slice(0, 300) });
+    }
+  }
+  return view(await load(supabase, analysisId));
+}

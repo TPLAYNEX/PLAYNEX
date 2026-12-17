@@ -11,6 +11,8 @@ import { GnoReport } from "@/components/vision/gno-report";
 import { parseStoredReview, strokeProfile } from "@/lib/vision-visual";
 import { AiStrokeComplement, AiStrokeSummary } from "@/components/vision/ai-stroke-review";
 import { aiConfig } from "@/lib/ai-openai";
+import { recoverFromStoredReview } from "@/lib/vision-finish";
+import { AnalysisProgress } from "@/components/vision/analysis-progress";
 import { StrokeGuidePanel, type ExplainedCheck, type Movement, type Skeleton } from "@/components/vision/stroke-guide";
 import { knowledgeArticles, strokeGuides, type StoredEvaluation, type StoredMetric } from "@/lib/vision";
 
@@ -24,7 +26,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   const withPosition = false;
   setRequestLocale(locale);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const { supabase } = await requireUser(locale, `/vision/analysis/${id}`);
+  const { supabase, user } = await requireUser(locale, `/vision/analysis/${id}`);
   const t = await getTranslations("Vision.report");
   const tm = await getTranslations("Vision.metrics");
   const tk = await getTranslations("Vision.analyzer.kindsMetric");
@@ -40,6 +42,11 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
     .eq("id", id)
     .maybeSingle();
   if (!analysis) notFound();
+  // Evaluación con OpenAI en segundo plano: mientras no haya terminado se enseña su progreso real
+  const { data: job } = await supabase.from("vision_ai_jobs").select("status, stage, attempts, error_code, error_message").eq("analysis_id", id).maybeSingle();
+  const pending = job && job.status !== "completed";
+  // Recuperación sin coste: evaluación de OpenAI guardada pero no usada en la nota (análisis antiguos)
+  if (!pending) await recoverFromStoredReview(supabase, user.id, id).catch(() => false);
   const [{ data: metricsData }, { data: evalData }] = await Promise.all([
     supabase.from("vision_metrics").select("*").eq("analysis_id", id),
     supabase.from("vision_evaluations").select("*").eq("analysis_id", id).maybeSingle(),
@@ -195,6 +202,18 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
   const { data: bioRow } = await supabase.from("vision_biomech_results").select("measurement, result").eq("analysis_id", id).maybeSingle();
   const bio = bioRow ? { measurement: bioRow.measurement as Measurement, result: bioRow.result as BiomechResult } : null;
   const kindTone = (k: string) => (k === "measured" ? "success" : k === "estimated" ? "warning" : "neutral");
+
+  if (pending && !ev) {
+    return (
+      <main className="mx-auto w-full max-w-2xl px-6 py-10">
+        <AnalysisProgress
+          analysisId={id}
+          stroke={video.stroke ? ts(video.stroke as "derecha") : ""}
+          initial={{ status: job.status, stage: job.stage, attempts: job.attempts, errorCode: job.error_code, errorMessage: job.error_message }}
+        />
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
