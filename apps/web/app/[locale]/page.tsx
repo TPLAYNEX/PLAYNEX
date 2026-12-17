@@ -59,7 +59,8 @@ export default async function HomePage({ params }: PageProps) {
               {t("badge")}
             </span>
             <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight text-petrol sm:text-6xl">
-              {t.rich("title", { hl: (chunks) => <span className="rounded-lg bg-brand px-2 text-brand-ink">{chunks}</span> })}
+              {/* «inline-block»: el recuadro ocupa su propio espacio en la línea y no tapa la línea de arriba */}
+              {t.rich("title", { hl: (chunks) => <span className="mt-2 inline-block rounded-xl bg-brand px-3 py-1 leading-[1.1] text-brand-ink">{chunks}</span> })}
             </h1>
             <div className="flex flex-wrap gap-3">
               {/* Con la cuenta ya creada no se vuelve a ofrecer crearla */}
