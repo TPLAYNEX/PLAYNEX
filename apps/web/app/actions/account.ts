@@ -66,3 +66,21 @@ export async function saveInitialLevel(_prev: FormState, formData: FormData): Pr
   revalidatePath("/[locale]/account", "page");
   return redirect({ href: { pathname: "/account", query: { level: "saved" } }, locale });
 }
+
+/**
+ * Foto de perfil OPCIONAL. El navegador sube la foto (ya reducida) a la carpeta del usuario en el
+ * almacén «avatars»; aquí solo se guarda la ruta (o se quita) y se borra la foto anterior.
+ */
+export async function setAvatar(path: string | null): Promise<{ ok: boolean }> {
+  const { supabase, user } = await getUser();
+  if (!user) return { ok: false };
+  if (path !== null && !new RegExp(`^${user.id}/[a-z0-9-]{1,80}\\.(jpg|png|webp)$`).test(path)) return { ok: false };
+  const { data: before } = await supabase.from("profiles").select("avatar_url").eq("id", user.id).maybeSingle();
+  const { error } = await supabase.from("profiles").update({ avatar_url: path }).eq("id", user.id);
+  if (error) return { ok: false };
+  const old = before?.avatar_url as string | null | undefined;
+  if (old && old !== path && old.startsWith(`${user.id}/`)) await supabase.storage.from("avatars").remove([old]);
+  revalidatePath("/[locale]/account", "page");
+  revalidatePath("/[locale]", "layout");
+  return { ok: true };
+}

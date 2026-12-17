@@ -12,7 +12,11 @@ export async function SiteHeader() {
   let clubMember = false;
   let unread = 0;
   let isAdmin = false;
+  let avatarUrl: string | null = null;
   if (user) {
+    // Foto de perfil opcional en el botón de la cuenta
+    const { data: me } = await supabase.from("profiles").select("avatar_url").eq("id", user.id).maybeSingle();
+    if (me?.avatar_url) avatarUrl = supabase.storage.from("avatars").getPublicUrl(me.avatar_url as string).data.publicUrl;
     const [{ data: kind }, { count }, role] = await Promise.all([
       supabase.rpc("my_account_kind"),
       supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
@@ -71,7 +75,7 @@ export async function SiteHeader() {
             </Link>
           ) : null}
           {user ? (
-            <AccountMenu isAdmin={isAdmin} userId={user.id} />
+            <AccountMenu isAdmin={isAdmin} userId={user.id} avatarUrl={avatarUrl} />
           ) : (
             <>
               <Link href="/login" className="font-semibold hover:underline">

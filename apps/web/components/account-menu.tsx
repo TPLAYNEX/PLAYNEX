@@ -7,7 +7,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { buttonClass } from "./ui";
 
 /** «Mi cuenta»: un toque abre el menú con el perfil y todas las opciones de la cuenta. */
-export function AccountMenu({ isAdmin, userId }: { isAdmin: boolean; userId: string }) {
+export function AccountMenu({ isAdmin, userId, avatarUrl }: { isAdmin: boolean; userId: string; avatarUrl?: string | null }) {
   const t = useTranslations("Account");
   const tn = useTranslations("Nav");
   const [open, setOpen] = useState(false);
@@ -34,6 +34,10 @@ export function AccountMenu({ isAdmin, userId }: { isAdmin: boolean; userId: str
   return (
     <div ref={ref} className="relative shrink-0">
       <button type="button" className={buttonClass.secondary} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- foto de perfil del propio usuario
+          <img src={avatarUrl} alt="" className="mr-2 h-6 w-6 rounded-full object-cover" />
+        ) : null}
         {tn("account")}
         <svg viewBox="0 0 20 20" className="ml-1 h-4 w-4" fill="currentColor" aria-hidden="true">
           <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z" />

@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "GNOHUB — Book, play and compete",
+    "title": "GNOHUB — Book, play, compete and analyse",
     "description": "Book padel courts, find matches at your level and compete in tournaments and leagues."
   },
   "Nav": {
@@ -37,7 +37,7 @@
   },
   "Home": {
     "badge": "Preview",
-    "title": "Book, play and compete.",
+    "title": "Book, play, compete and <hl>ANALYSE</hl>.",
     "subtitle": "Court bookings, open matches, tournaments, rankings and video stroke analysis. All of padel in one place.",
     "ctaPlayer": "Create a player account",
     "ctaClub": "Register my club",
@@ -71,7 +71,7 @@
       },
       "play": {
         "title": "Play",
-        "text": "Open matches at your level: join, fill the fourth spot and record the result.",
+        "text": "Open matches at your level: create one or join, fill the free spots and record the result.",
         "tags": "By level|Results|History"
       },
       "competitions": {
@@ -125,7 +125,12 @@
     },
     "strokeCount": "{n, plural, one {# stroke} other {# strokes}}",
     "clubCtaTitle": "Do you run a club or academy?",
-    "clubCtaText": "Courts, bookings, tournaments and your coaching team in one dashboard."
+    "clubCtaText": "Courts, bookings, tournaments and your coaching team in one dashboard.",
+    "ctaBook": "Book a court",
+    "visionHighlight": {
+      "badge": "AI analysis",
+      "cta": "Analyse my stroke"
+    }
   },
   "Signup": {
     "title": "Create your account",
@@ -215,7 +220,16 @@
     "region": "Region",
     "regionHint": "Used for your local, provincial and regional ranking.",
     "username": "Username",
-    "usernameHint": "Used to invite you to tournaments and by your coach to add you."
+    "usernameHint": "Used to invite you to tournaments and by your coach to add you.",
+    "avatar": {
+      "hint": "Optional. It is shown next to your name. It is cropped square and reduced before uploading.",
+      "add": "Upload a photo",
+      "change": "Change photo",
+      "remove": "Remove photo",
+      "busy": "Uploading…",
+      "alt": "Your profile photo",
+      "error": "The photo could not be saved. Try another image (JPG, PNG or WebP)."
+    }
   },
   "Level": {
     "title": "Your initial level",
@@ -926,7 +940,7 @@
       "levelMin": "Minimum level",
       "levelMax": "Maximum level",
       "competitive": "Competitive match",
-      "competitiveHelp": "The result adjusts all four players' levels.",
+      "competitiveHelp": "Counts for level and ranking: once players confirm the result, all four levels are adjusted and points are added (3 per win, 1 per match). If unticked, it is a friendly: level and ranking do not change.",
       "note": "Note for players (optional)",
       "noteHint": "For example: “I'll bring new balls”.",
       "location": "Club",
@@ -3403,5 +3417,8 @@
       "noVideo": "No original video: choose saved frames.",
       "extracting": "Extracting frame {n}…"
     }
+  },
+  "ScrollTop": {
+    "label": "Back to top"
   }
 }

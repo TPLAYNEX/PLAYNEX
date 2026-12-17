@@ -8,6 +8,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteHeader } from "@/components/site-header";
 import { LearnPopup } from "@/components/vision/learn-popup";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { ScrollTop } from "@/components/scroll-top";
 import { getUser } from "@/lib/auth";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -80,6 +81,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
             </div>
           </footer>
           <MobileTabBar loggedIn={loggedIn} />
+          <ScrollTop />
         </NextIntlClientProvider>
       </body>
     </html>

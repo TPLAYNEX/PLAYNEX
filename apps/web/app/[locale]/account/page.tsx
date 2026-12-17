@@ -4,6 +4,7 @@ import { logout } from "@/app/actions/auth";
 import { Alert, Badge, buttonClass, Card, PageShell } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getPlatformRole, requireUser } from "@/lib/auth";
+import { AvatarUpload } from "./avatar-upload";
 import { ProfileForm, type ProfileValues } from "./profile-form";
 
 type Props = {
@@ -30,7 +31,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const [{ data: profile }, { data: memberships }, { data: level }, platformRole] = await Promise.all([
     supabase
       .from("profiles")
-      .select("username, display_name, first_name, country_code, dominant_hand, preferred_side, city, province, region, suspended_at, suspended_reason")
+      .select("username, display_name, first_name, avatar_url, country_code, dominant_hand, preferred_side, city, province, region, suspended_at, suspended_reason")
       .eq("id", user.id)
       .single(),
     supabase
@@ -150,6 +151,13 @@ export default async function AccountPage({ params, searchParams }: Props) {
         <Card id="perfil">
           <h2 className="text-lg font-bold">{t("profileTitle")}</h2>
           <div className="mt-4">
+            <AvatarUpload
+              userId={user.id}
+              url={profile?.avatar_url ? supabase.storage.from("avatars").getPublicUrl(profile.avatar_url as string).data.publicUrl : null}
+              initials={(profile?.display_name ?? profile?.first_name ?? profile?.username ?? "?").trim().slice(0, 1).toUpperCase()}
+            />
+          </div>
+          <div className="mt-6">
             <ProfileForm
               locale={locale}
               initial={(profile ?? {}) as ProfileValues}

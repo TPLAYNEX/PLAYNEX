@@ -768,7 +768,7 @@ test("contraseña incorrecta y recuperación", async ({ page }) => {
 
 test("la web está en inglés en /en", async ({ page }) => {
   await page.goto("/en");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Book, play and compete.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Book, play, compete and ANALYSE.");
   await page.goto("/en/legal/privacy");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy policy");
 });

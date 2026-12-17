@@ -22,10 +22,12 @@ export default async function HomePage({ params }: PageProps) {
   const ts = await getTranslations("Vision.admin.strokes");
 
   let stats: Stats = {};
+  let signedIn = false;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.rpc("platform_stats");
+    const [{ data }, { data: auth }] = await Promise.all([supabase.rpc("platform_stats"), supabase.auth.getUser()]);
     if (data && typeof data === "object") stats = data as Stats;
+    signedIn = Boolean(auth.user);
   } catch {
     stats = {};
   }
@@ -37,7 +39,6 @@ export default async function HomePage({ params }: PageProps) {
     { key: "play", href: "/play", icon: <IconPlayers /> },
     { key: "competitions", href: "/competitions", icon: <IconTrophy /> },
     { key: "rankings", href: "/rankings", icon: <IconBars /> },
-    { key: "vision", href: "/vision", icon: <IconCamera /> },
     { key: "clubs", href: "/clubs/new", icon: <IconClub /> },
   ];
 
@@ -57,11 +58,20 @@ export default async function HomePage({ params }: PageProps) {
             <span className="self-start rounded-full bg-brand/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-petrol ring-1 ring-brand/30">
               {t("badge")}
             </span>
-            <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight text-petrol sm:text-6xl">{t("title")}</h1>
+            <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight text-petrol sm:text-6xl">
+              {t.rich("title", { hl: (chunks) => <span className="rounded-lg bg-brand px-2 text-brand-ink">{chunks}</span> })}
+            </h1>
             <div className="flex flex-wrap gap-3">
-              <Link href="/signup" className={buttonClass.brand}>
-                {t("ctaPlayer")}
-              </Link>
+              {/* Con la cuenta ya creada no se vuelve a ofrecer crearla */}
+              {signedIn ? (
+                <Link href="/clubs" className={buttonClass.brand} data-testid="home-cta-book">
+                  {t("ctaBook")}
+                </Link>
+              ) : (
+                <Link href="/signup" className={buttonClass.brand} data-testid="home-cta-signup">
+                  {t("ctaPlayer")}
+                </Link>
+              )}
               <Link href="/vision" className="inline-flex items-center justify-center rounded-xl border border-ink/30 px-4 py-2.5 text-sm font-bold transition hover:border-petrol hover:text-petrol">
                 {t("ctaVision")}
               </Link>
@@ -72,6 +82,41 @@ export default async function HomePage({ params }: PageProps) {
           </div>
         </div>
       </section>
+
+      {/* GNOHUB Vision, destacado: análisis de golpes por vídeo */}
+      <Link
+        href="/vision"
+        data-testid="home-vision-highlight"
+        className="group relative overflow-hidden rounded-3xl bg-petrol p-6 text-paper shadow-xl ring-2 ring-brand transition hover:-translate-y-0.5 sm:p-10"
+      >
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand/30 blur-2xl" aria-hidden="true" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-ink">
+              <IconCamera />
+            </span>
+            <div className="flex flex-col gap-2">
+              <span className="self-start rounded-full bg-brand px-3 py-1 text-xs font-black uppercase tracking-wider text-brand-ink">{t("visionHighlight.badge")}</span>
+              <span className="text-2xl font-extrabold leading-tight sm:text-3xl" style={{ fontFamily: "var(--font-display)" }}>
+                {t("features.vision.title")}
+              </span>
+              <span className="max-w-2xl text-sm leading-relaxed text-paper/85 sm:text-base">{t("features.vision.text")}</span>
+              <ul className="flex flex-wrap gap-1.5">
+                {t("features.vision.tags")
+                  .split("|")
+                  .map((tag) => (
+                    <li key={tag} className="rounded-full bg-paper/15 px-2.5 py-1 text-xs font-semibold text-paper ring-1 ring-paper/25">
+                      {tag}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          </div>
+          <span className="shrink-0 self-start rounded-xl bg-brand px-5 py-3 text-sm font-black text-brand-ink transition group-hover:opacity-90 sm:self-center">
+            {t("visionHighlight.cta")}
+          </span>
+        </div>
+      </Link>
 
       {/* Todo lo que hay dentro */}
       <section aria-labelledby="features-title">

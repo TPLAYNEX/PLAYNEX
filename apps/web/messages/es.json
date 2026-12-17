@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "GNOHUB — Reserva, juega y compite",
+    "title": "GNOHUB — Reserva, juega, compite y analiza",
     "description": "Reserva pistas de pádel, encuentra partidos de tu nivel y compite en torneos y ligas."
   },
   "Nav": {
@@ -37,7 +37,7 @@
   },
   "Home": {
     "badge": "Versión de pruebas",
-    "title": "Reserva, juega y compite.",
+    "title": "Reserva, juega, compite y <hl>ANALIZA</hl>.",
     "subtitle": "Reservas de pistas, partidos abiertos, torneos, ranking y análisis de golpes por vídeo. Todo el pádel en un solo sitio.",
     "ctaPlayer": "Crear cuenta de jugador",
     "ctaClub": "Registrar mi club",
@@ -71,7 +71,7 @@
       },
       "play": {
         "title": "Jugar",
-        "text": "Partidos abiertos de tu nivel: únete, completa el cuarto jugador y registra el resultado.",
+        "text": "Partidos abiertos de tu nivel: crea uno o únete, completa las plazas libres y registra el resultado.",
         "tags": "Por nivel|Resultados|Historial"
       },
       "competitions": {
@@ -125,7 +125,12 @@
     },
     "strokeCount": "{n, plural, one {# golpe} other {# golpes}}",
     "clubCtaTitle": "¿Tienes un club o una academia?",
-    "clubCtaText": "Pistas, reservas, torneos y tu equipo de entrenadores en un mismo panel."
+    "clubCtaText": "Pistas, reservas, torneos y tu equipo de entrenadores en un mismo panel.",
+    "ctaBook": "Reservar pista",
+    "visionHighlight": {
+      "badge": "Análisis con IA",
+      "cta": "Analizar mi golpe"
+    }
   },
   "Signup": {
     "title": "Crea tu cuenta",
@@ -215,7 +220,16 @@
     "region": "Comunidad autónoma",
     "regionHint": "Se usa para tu ranking local, provincial y autonómico.",
     "username": "Nombre de usuario",
-    "usernameHint": "Con él te invitan a torneos y tu entrenador te añade como alumno."
+    "usernameHint": "Con él te invitan a torneos y tu entrenador te añade como alumno.",
+    "avatar": {
+      "hint": "Opcional. Se verá junto a tu nombre. Se recorta en cuadrado y se reduce antes de subirla.",
+      "add": "Subir una foto",
+      "change": "Cambiar foto",
+      "remove": "Quitar foto",
+      "busy": "Subiendo…",
+      "alt": "Tu foto de perfil",
+      "error": "No se ha podido guardar la foto. Prueba con otra imagen (JPG, PNG o WebP)."
+    }
   },
   "Level": {
     "title": "Tu nivel inicial",
@@ -926,7 +940,7 @@
       "levelMin": "Nivel mínimo",
       "levelMax": "Nivel máximo",
       "competitive": "Partido competitivo",
-      "competitiveHelp": "El resultado ajusta el nivel de los cuatro jugadores.",
+      "competitiveHelp": "Cuenta para el nivel y el ranking: cuando los jugadores confirman el resultado, se ajusta el nivel de los cuatro y se suman puntos (3 por victoria, 1 por partido). Si no lo marcas, es un partido amistoso: no cambia el nivel ni el ranking.",
       "note": "Nota para los jugadores (opcional)",
       "noteHint": "Por ejemplo: «Traigo bolas nuevas».",
       "location": "Club",
@@ -3403,5 +3417,8 @@
       "noVideo": "No hay vídeo original: elige fotogramas guardados.",
       "extracting": "Extrayendo fotograma {n}…"
     }
+  },
+  "ScrollTop": {
+    "label": "Volver arriba"
   }
 }
