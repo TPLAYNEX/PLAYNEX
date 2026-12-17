@@ -9,7 +9,7 @@ import {
   searchKnowledge,
   DEFAULT_SCORE_BANDS,
   type BiomechConfig,
-  type ScoreBand,
+  type QualityBand,
   type GnoReview,
   type Metric,
   type StoredOpenAiReview,
@@ -173,7 +173,7 @@ const RULES = [
  * justifica y se registra cada descuento. El PROMPT MAESTRO (instrucciones permanentes) va completo
  * a continuación y MANDA sobre estas reglas en metodología; estas solo fijan el formato trazable.
  */
-const RULES_V2 = (bands: ScoreBand[]) =>
+const RULES_V2 = (bands: QualityBand[]) =>
   [
     "Eres el evaluador técnico de GNOHUB: entrenador de pádel de élite y biomecánico. La referencia es la EXCELENCIA TÉCNICA PROFESIONAL en ESTE golpe y el criterio es el mismo para todos: evalúa la ejecución observada, nunca la identidad ni el nivel declarado de la persona.",
     "Recibes el VÍDEO como fotogramas ORIGINALES (sin repetir), en hojas de hasta 12 (en orden, de izquierda a derecha y de arriba abajo; la segunda hoja continúa a la primera). Cada uno lleva su tiempo respecto al impacto (negativo = antes; «IMPACTO» en verde). Alrededor del impacto van seguidos; en la preparación y en la terminación, más espaciados.",
@@ -248,7 +248,7 @@ export async function buildVisionRequest(
     view?: string | null;
     /** v1 (producción) o v2 (trazable, en pruebas administrativas). */
     version?: "v1" | "v2";
-    bands?: ScoreBand[];
+    bands?: QualityBand[];
   },
 ): Promise<VisionRequest | null> {
   const version = opts.version ?? "v1";

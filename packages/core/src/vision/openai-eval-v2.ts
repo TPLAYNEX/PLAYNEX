@@ -249,9 +249,9 @@ export type StoredOpenAiReviewV2 = ReturnType<typeof toStoredReviewV2>;
 
 // Escala cualitativa ---------------------------------------------------------------------------
 
-export type ScoreBand = { min: number; label: string };
+export type QualityBand = { min: number; label: string };
 /** Escala orientativa (provisional, configurable desde administración). Sobre 100. */
-export const DEFAULT_SCORE_BANDS: ScoreBand[] = [
+export const DEFAULT_SCORE_BANDS: QualityBand[] = [
   { min: 95, label: "Excelencia técnica internacional" },
   { min: 90, label: "Referencia profesional de élite" },
   { min: 85, label: "Ejecución profesional" },
@@ -267,17 +267,17 @@ export const DEFAULT_SCORE_BANDS: ScoreBand[] = [
 ];
 
 /** Bandas válidas (de mayor a menor, mínimos entre 0 y 100, la última en 0); si no, las de serie. */
-export function parseScoreBands(x: unknown): ScoreBand[] {
+export function parseScoreBands(x: unknown): QualityBand[] {
   if (!Array.isArray(x)) return DEFAULT_SCORE_BANDS;
   const b = x
-    .map((r) => ({ min: Number((r as ScoreBand)?.min), label: String((r as ScoreBand)?.label ?? "").trim() }))
+    .map((r) => ({ min: Number((r as QualityBand)?.min), label: String((r as QualityBand)?.label ?? "").trim() }))
     .filter((r) => Number.isFinite(r.min) && r.min >= 0 && r.min <= 100 && r.label)
     .sort((a, c) => c.min - a.min);
   return b.length && b[b.length - 1]!.min === 0 ? b : DEFAULT_SCORE_BANDS;
 }
 
 /** Clasificación de la EJECUCIÓN de este golpe (no el nivel de la persona). */
-export function bandOf(score100: number | null, bands: ScoreBand[] = DEFAULT_SCORE_BANDS): string | null {
+export function bandOf(score100: number | null, bands: QualityBand[] = DEFAULT_SCORE_BANDS): string | null {
   if (score100 === null || !Number.isFinite(score100)) return null;
   return bands.find((b) => score100 >= b.min)?.label ?? null;
 }

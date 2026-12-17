@@ -255,7 +255,7 @@ export async function pollJob(supabase: DB, userId: string, analysisId: string):
     }
     // Informe del análisis escrito con lo evaluado (sin otra llamada de pago)
     await supabase.from("ai_analysis_reviews").delete().eq("analysis_id", analysisId).eq("kind", "complement");
-    await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysisId, kind: "complement", content: reportFromEval(stored), model: "gnohub-report" });
+    await supabase.from("ai_analysis_reviews").insert({ analysis_id: analysisId, kind: "complement", content: reportFromEval(stored as Parameters<typeof reportFromEval>[0]), model: "gnohub-report" });
     const saveMs = Date.now() - tSave;
     await aiBackgroundDelete(j.openai_response_id!);
     const usage = st.usage;
