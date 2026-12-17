@@ -43,24 +43,34 @@ export function KnowledgeForm({ item }: { item?: { id: string; title: string; bo
 }
 
 /** Instrucciones de la IA y temas de investigación periódica. */
-export function SettingsForm({ instructions, visionInstructions, topics, every }: { instructions: string; visionInstructions: string; topics: string[]; every: number }) {
+export function SettingsForm({ instructions, visionInstructions, topics, every, research }: { instructions: string; visionInstructions: string; topics: string[]; every: number; research: boolean }) {
   const t = useTranslations("AdminAi");
   const [state, action] = useActionState(saveAiSettings, initialFormState);
   return (
     <form action={action} className="space-y-3">
       <FormMessage state={state} />
-      <Field label={t("fInstructions")} htmlFor="ai-instructions" hint={t("fInstructionsHint")}>
-        <Textarea id="ai-instructions" name="instructions" rows={6} defaultValue={instructions} />
-      </Field>
       <Field label={t("fVisionInstructions")} htmlFor="ai-vision-instructions" hint={t("fVisionInstructionsHint")}>
         <Textarea id="ai-vision-instructions" name="vision_instructions" rows={6} defaultValue={visionInstructions} />
       </Field>
-      <Field label={t("fTopics")} htmlFor="ai-topics" hint={t("fTopicsHint")}>
-        <Textarea id="ai-topics" name="topics" rows={5} defaultValue={topics.join("\n")} />
+      <Field label={t("fInstructions")} htmlFor="ai-instructions" hint={t("fInstructionsHint")}>
+        <Textarea id="ai-instructions" name="instructions" rows={6} defaultValue={instructions} />
       </Field>
-      <Field label={t("fEvery")} htmlFor="ai-every" hint={t("fEveryHint")}>
-        <Input id="ai-every" name="every" type="number" min={0} max={2160} defaultValue={every} />
-      </Field>
+      {research ? (
+        <>
+          <Field label={t("fTopics")} htmlFor="ai-topics" hint={t("fTopicsHint")}>
+            <Textarea id="ai-topics" name="topics" rows={5} defaultValue={topics.join("\n")} />
+          </Field>
+          <Field label={t("fEvery")} htmlFor="ai-every" hint={t("fEveryHint")}>
+            <Input id="ai-every" name="every" type="number" min={0} max={2160} defaultValue={every} />
+          </Field>
+        </>
+      ) : (
+        // Sin el servidor propio no hay investigación automática: se conservan los valores guardados
+        <>
+          <input type="hidden" name="topics" value={topics.join("\n")} />
+          <input type="hidden" name="every" value={every} />
+        </>
+      )}
       <SubmitButton>{t("save")}</SubmitButton>
     </form>
   );

@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteAiDocument, deleteAiKnowledge, runAiTask, setAiKnowledgeStatus } from "@/app/actions/ai";
+import { OpenAiStatus } from "@/components/admin/openai-status";
 import { KnowledgeForm, PdfUpload, SettingsForm } from "@/components/ai-admin-forms";
 import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -21,7 +22,11 @@ type Health = Record<string, { ok?: boolean; [k: string]: unknown }>;
 
 const VIEWS = ["pending", "own", "playnex", "rejected"] as const;
 
-/** Panel de la IA propia: conocimientos, propuestas, PDF, instrucciones y estado del servidor. */
+/**
+ * Panel de la IA: estado REAL de OpenAI (la única IA de GNOHUB), documentos y memoria que usa,
+ * conocimientos del chat e instrucciones permanentes. El antiguo servidor propio (Qwen) solo aparece
+ * si algún día se vuelve a configurar.
+ */
 export default async function AdminAiPage({
   params,
   searchParams,
@@ -66,7 +71,9 @@ export default async function AdminAiPage({
 
   return (
     <div className="space-y-6">
-      <Card data-testid="ai-status">
+      <OpenAiStatus supabase={supabase} locale={locale} />
+      {configured ? (
+      <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-bold">{t("status")}</h2>
@@ -96,11 +103,13 @@ export default async function AdminAiPage({
           </ul>
         ) : null}
       </Card>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card>
           <h2 className="font-bold">{t("knowledge")}</h2>
           <p className="text-sm text-muted">{t("knowledgeHint")}</p>
+          <p className="mt-1 text-xs text-muted">{t("knowledgeScope")}</p>
           <nav className="mt-3 flex flex-wrap gap-2" aria-label={t("knowledge")}>
             {VIEWS.map((v) => (
               <Link
@@ -178,6 +187,7 @@ export default async function AdminAiPage({
               <KnowledgeForm key={editing?.id ?? "new"} item={editing ? { id: editing.id, title: editing.title, body: editing.body, topic: editing.topic } : undefined} />
             </div>
           </Card>
+          {configured || (docs ?? []).length ? (
           <Card>
             <h2 className="font-bold">{t("pdfs")}</h2>
             <p className="text-sm text-muted">{t("pdfsHint")}</p>
@@ -205,6 +215,15 @@ export default async function AdminAiPage({
               </ul>
             ) : null}
           </Card>
+          ) : (
+            <Card>
+              <h2 className="font-bold">{t("pdfs")}</h2>
+              <p className="text-sm text-muted">{t("pdfsOpenAi")}</p>
+              <Link href="/admin/vision/references" className={`${buttonClass.secondary} mt-3`}>
+                {t("goReferences")}
+              </Link>
+            </Card>
+          )}
           <Card>
             <h2 className="font-bold">{t("settings")}</h2>
             <div className="mt-3">
@@ -213,6 +232,7 @@ export default async function AdminAiPage({
                 visionInstructions={typeof set.get("vision_instructions") === "string" ? (set.get("vision_instructions") as string) : ""}
                 topics={Array.isArray(set.get("research_topics")) ? (set.get("research_topics") as string[]) : []}
                 every={Number(set.get("research_every_hours") ?? 168)}
+                research={configured}
               />
             </div>
           </Card>

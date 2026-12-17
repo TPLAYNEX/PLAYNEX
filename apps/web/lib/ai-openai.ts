@@ -343,3 +343,20 @@ export async function aiChatStream(i: ChatInput, log?: CallLog): Promise<Readabl
     log: log ? { ...log, debug: { ...(log.debug ?? {}), memory: i.knowledge.map((k) => k.title) } } : undefined,
   });
 }
+
+/**
+ * Comprobación REAL de la conexión desde el servidor (sin gastar tokens): pide a OpenAI la ficha del
+ * modelo configurado con la clave de producción. Nunca devuelve ni registra la clave.
+ */
+export async function verifyConnection(): Promise<{ configured: boolean; ok: boolean; status: number | null; model: string | null; error: string | null; checkedAt: string }> {
+  const checkedAt = new Date().toISOString();
+  const cfg = aiConfig();
+  if (!cfg) return { configured: false, ok: false, status: null, model: null, error: "OPENAI_API_KEY no está configurada en el servidor", checkedAt };
+  const res = await fetch(`https://api.openai.com/v1/models/${encodeURIComponent(cfg.model)}`, {
+    headers: { authorization: `Bearer ${cfg.key}` },
+    signal: AbortSignal.timeout(10000),
+    cache: "no-store",
+  }).catch((e: unknown) => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e).slice(0, 200) } }) }) as unknown as Response);
+  const j = ((await res.json().catch(() => null)) ?? {}) as { id?: string; error?: { message?: string } };
+  return { configured: true, ok: res.ok && j.id === cfg.model, status: res.status || null, model: cfg.model, error: res.ok ? null : (j.error?.message ?? `HTTP ${res.status}`).slice(0, 300), checkedAt };
+}

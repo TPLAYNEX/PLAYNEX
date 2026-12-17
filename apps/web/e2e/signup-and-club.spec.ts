@@ -191,9 +191,9 @@ test("la administración verifica el club", async ({ page }) => {
   await row.getByRole("button", { name: "Verificar" }).click();
   await expect(row).toContainText("Verificado");
 
-  // IA propia: panel de la memoria base (el servidor de IA no está conectado en las pruebas)
+  // Panel de la IA: en las pruebas no hay clave de OpenAI, así que debe decir que NO está conectada
   await page.goto("/es/admin/ai");
-  await expect(page.getByTestId("ai-status")).toContainText("Apagado");
+  await expect(page.getByTestId("ai-status")).toContainText("No conectado");
   await page.getByLabel("Título", { exact: true }).fill("Bandeja e2e");
   await page.getByLabel("Contenido").fill("Codo alto y golpe de control.");
   await page.getByRole("button", { name: "Añadir", exact: true }).click();
