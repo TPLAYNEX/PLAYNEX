@@ -65,6 +65,6 @@ describe("evaluación de OpenAI", () => {
     expect(EVAL_SCHEMA.additionalProperties).toBe(false);
     expect(EVAL_SCHEMA.required).toContain("points");
     const pts = (EVAL_SCHEMA.properties as Record<string, { required: string[] }>).points;
-    expect(pts.required.length).toBe(6);
+    expect(pts?.required.length).toBe(6);
   });
 });
