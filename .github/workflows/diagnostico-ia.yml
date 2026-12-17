@@ -128,4 +128,15 @@ jobs:
                     (select count(*) from public.ai_calls c where c.analysis_id = a.id and c.task='vision_review' and c.status='ok') as llamadas_pagadas,
                     (select coalesce(sum(cost_usd),0) from public.ai_calls c where c.analysis_id = a.id) as usd_total
              from public.vision_analyses a join public.vision_videos v on v.id = a.video_id where a.id::text like 'b2c33034%'"
+          echo "=== Análisis con evaluación (últimos 8): nota, golpe, pantalla y datos reutilizables ==="
+          q "select left(a.id::text,8) as analisis, to_char(a.created_at at time zone 'Europe/Madrid','DD HH24:MI') as creado, e.overall as nota, coalesce(a.stroke, v.stroke) as golpe, v.laterality as mano, v.perspective_deg as persp,
+                    a.superseded_by is not null as corregido, (a.keyframes_path is not null) as hojas, (v.storage_path is not null) as video, (a.pose is not null) as esqueleto,
+                    (select r.content::jsonb ? 'points' from public.ai_analysis_reviews r where r.analysis_id = a.id and r.kind='visual') as revision_con_puntos,
+                    (select (r.content::jsonb ->> 'schema') from public.ai_analysis_reviews r where r.analysis_id = a.id and r.kind='visual') as esquema,
+                    (select r.content::jsonb -> 'stroke_check' ->> 'verdict' from public.ai_analysis_reviews r where r.analysis_id = a.id and r.kind='visual') as veredicto,
+                    (select j.status || '/' || coalesce(j.stage,'') || '/' || j.attempts from public.vision_ai_jobs j where j.analysis_id = a.id) as trabajo
+             from public.vision_analyses a join public.vision_videos v on v.id = a.video_id left join public.vision_evaluations e on e.analysis_id = a.id
+             order by a.created_at desc limit 8"
+          echo "=== Identificador completo de b2c33034 ==="
+          q "select a.id from public.vision_analyses a where a.id::text like 'b2c33034%'"
 
