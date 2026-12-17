@@ -24,6 +24,7 @@ type Call = {
 };
 
 const usd = (n: number) => `${n.toFixed(4)} USD`;
+type Integrity = { version: number | null; chars_saved: number; chars_sent: number; sha256_saved: string | null; sha256_sent: string; intact: boolean; text: string };
 
 /**
  * Debug Lab · OpenAI: modelo, fotogramas enviados, mediciones, memoria recuperada, instrucciones,
@@ -45,6 +46,9 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
     images?: string[];
     frames?: number;
     measurements?: { code: string; name: string; value: number; unit: string; kind: string }[];
+    vision_instructions?: Integrity;
+    owner_instructions?: Integrity;
+    context?: { system_chars: number; text_chars: number; est_tokens: number };
     memory?: { profile: string | null; engine: { version: string; spec: boolean; rules: string[] } | null; knowledge: string[]; owner_instructions: boolean; vision_instructions: boolean; corrections: number };
   };
   const signed = await Promise.all(sheetPaths(keyframesPath).map((p) => supabase.storage.from("vision-frames").createSignedUrl(p, 3600).then((r) => r.data?.signedUrl ?? null)));
@@ -109,6 +113,23 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
           </ul>
         </details>
       ) : null}
+
+      {([
+        ["vision", req.vision_instructions],
+        ["owner", req.owner_instructions],
+      ] as const).map(([k, x]) =>
+        x ? (
+          <details key={k} className="mt-2" data-testid={`integrity-${k}`}>
+            <summary className="cursor-pointer text-sm font-semibold">
+              {x.intact ? "✓ " : "✗ "}
+              {t(k === "vision" ? "visionInstr" : "ownerInstr")} · {t("integrity", { saved: x.chars_saved.toLocaleString("es-ES"), sent: x.chars_sent.toLocaleString("es-ES"), version: x.version ?? "—", state: x.intact ? t("intact") : t("notIntact") })}
+            </summary>
+            <p className="mt-1 break-all text-[11px] text-muted">{t("hashes", { saved: x.sha256_saved ?? "—", sent: x.sha256_sent })}</p>
+            <pre className="mt-1 max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-mist/60 p-2 text-[11px]">{x.text || t("emptyText")}</pre>
+          </details>
+        ) : null,
+      )}
+      {req.context ? <p className="mt-1 text-xs text-muted">{t("context", { system: req.context.system_chars.toLocaleString("es-ES"), text: req.context.text_chars.toLocaleString("es-ES"), tokens: req.context.est_tokens.toLocaleString("es-ES") })}</p> : null}
 
       {req.instructions || req.text ? (
         <details className="mt-2">

@@ -10,6 +10,7 @@ export function SubmitButton({
   className,
   name,
   value,
+  disabled = false,
 }: {
   children: React.ReactNode;
   pendingText?: string;
@@ -18,10 +19,12 @@ export function SubmitButton({
   /** Para formularios con varios botones (p. ej. «Resolver» / «Descartar»). */
   name?: string;
   value?: string;
+  /** Desactivado por el formulario (p. ej. texto demasiado largo). */
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" name={name} value={value} disabled={pending} className={cn(buttonClass[variant], className)}>
+    <button type="submit" name={name} value={value} disabled={pending || disabled} className={cn(buttonClass[variant], className)}>
       {pending && pendingText ? pendingText : children}
     </button>
   );

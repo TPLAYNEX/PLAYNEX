@@ -1,8 +1,11 @@
 import "server-only";
 
 import {
+  countChars,
   EVAL_SCHEMA,
   parseGnoReview,
+  sha256Hex,
+  type InstructionsMeta,
   parseVisualReview,
   searchKnowledge,
   toStoredReview,
@@ -95,6 +98,9 @@ export type VisionMemory = {
   knowledge: { title: string; body: string }[];
   ownerInstructions: string;
   visionInstructions: string;
+  /** Versión, caracteres y huella guardados de cada instrucción (para comprobar la integridad). */
+  ownerMeta: Partial<InstructionsMeta> | null;
+  visionMeta: Partial<InstructionsMeta> | null;
   corrections: { item_label: string | null; verdict: string; modified_text: string | null; comment: string | null }[];
 };
 
@@ -112,13 +118,22 @@ export async function visionMemory(supabase: DB, stroke: string, strokeName: str
   const knowledge = searchKnowledge(query, docs, 4)
     .filter((h) => h.score > 0)
     .map((h) => ({ title: h.title, body: (docs.find((d) => d.id === h.id && d.kind === h.kind)?.text ?? h.snippet).slice(0, 2500) }));
-  const m = (mem.data ?? {}) as { instructions?: string; vision_instructions?: string; corrections?: VisionMemory["corrections"] };
+  const m = (mem.data ?? {}) as {
+    instructions?: string;
+    vision_instructions?: string;
+    instructions_meta?: Partial<InstructionsMeta> | null;
+    vision_instructions_meta?: Partial<InstructionsMeta> | null;
+    corrections?: VisionMemory["corrections"];
+  };
   return {
     profile,
     engine: cfg ? { version: String(cfgRow.data?.version ?? cfg.version ?? ""), spec, rules } : null,
     knowledge,
-    ownerInstructions: String(m.instructions ?? "").slice(0, 6000),
-    visionInstructions: String(m.vision_instructions ?? "").slice(0, 6000),
+    // COMPLETAS: sin recortes (el límite de 60.000 caracteres se controla al guardar)
+    ownerInstructions: String(m.instructions ?? ""),
+    visionInstructions: String(m.vision_instructions ?? ""),
+    ownerMeta: m.instructions_meta ?? null,
+    visionMeta: m.vision_instructions_meta ?? null,
     corrections: (m.corrections ?? []).slice(0, 20),
   };
 }
@@ -195,6 +210,22 @@ export async function visualReview(
     ...(memory.ownerInstructions ? [`INSTRUCCIONES PERMANENTES DEL PROPIETARIO:\n${memory.ownerInstructions}`] : []),
     ...(memory.visionInstructions ? [`INSTRUCCIONES PERMANENTES PARA EVALUAR GOLPES:\n${memory.visionInstructions}`] : []),
   ].join("\n\n");
+  // Integridad: lo que va DENTRO del mensaje a OpenAI frente a lo guardado (caracteres y huella)
+  const integrity = async (text: string, meta: Partial<InstructionsMeta> | null) => {
+    const sent = system.includes(text) ? text : "";
+    const sha = await sha256Hex(sent);
+    return {
+      version: meta?.version ?? null,
+      chars_saved: meta?.chars ?? countChars(text),
+      chars_sent: countChars(sent),
+      sha256_saved: meta?.sha256 ?? null,
+      sha256_sent: sha,
+      intact: Boolean(meta?.sha256) ? sha === meta!.sha256 && countChars(sent) === meta!.chars : sent === text,
+      text: sent,
+    };
+  };
+  const visionIntegrity = await integrity(memory.visionInstructions, memory.visionMeta);
+  const ownerIntegrity = await integrity(memory.ownerInstructions, memory.ownerMeta);
 
   const text = [
     `Golpe indicado: ${opts.strokeName} (${opts.stroke}).`,
@@ -227,6 +258,9 @@ export async function visualReview(
       debug: {
         frames: sheets.length * 12,
         measurements,
+        vision_instructions: visionIntegrity,
+        owner_instructions: ownerIntegrity,
+        context: { system_chars: countChars(system), text_chars: countChars(text), est_tokens: Math.round((system.length + text.length) / 3.5) + sheets.length * 1500 },
         memory: {
           profile: memory.profile?.title ?? null,
           engine: memory.engine ? { version: memory.engine.version, spec: Boolean(memory.engine.spec), rules: memory.engine.rules.map((r) => r.code) } : null,

@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
-import { registerAiDocument, saveAiKnowledge, saveAiSettings } from "@/app/actions/ai";
+import { checkInstructions, normalizeInstructions, sha256Hex } from "@playnex/core";
+import { useActionState, useEffect, useState } from "react";
+import { registerAiDocument, saveAiKnowledge, saveAiSettings, testInstructionsCapacity, type SettingsState } from "@/app/actions/ai";
 import { FormMessage, useFieldError } from "@/components/form-errors";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Input, Select, Textarea, buttonClass } from "@/components/ui";
@@ -42,19 +43,102 @@ export function KnowledgeForm({ item }: { item?: { id: string; title: string; bo
   );
 }
 
-/** Instrucciones de la IA y temas de investigación periódica. */
+/**
+ * Campo de instrucciones con contador en tiempo real (caracteres usados y disponibles), aviso si se
+ * pasa del límite y la huella del texto calculada en el navegador para comprobar al guardar que lo
+ * almacenado es exactamente lo escrito.
+ */
+function InstructionsField({
+  id,
+  name,
+  label,
+  hint,
+  initial,
+  onState,
+}: {
+  id: string;
+  name: "instructions" | "vision_instructions";
+  label: string;
+  hint: string;
+  initial: string;
+  onState: (s: { over: boolean; pending: boolean }) => void;
+}) {
+  const t = useTranslations("AdminAi");
+  const [text, setText] = useState(initial);
+  const [sha, setSha] = useState<string | null>(null);
+  const norm = normalizeInstructions(text);
+  const c = checkInstructions(norm);
+  useEffect(() => {
+    let live = true;
+    setSha(null);
+    onState({ over: !c.ok, pending: true });
+    sha256Hex(norm).then((h) => {
+      if (!live) return;
+      setSha(h);
+      onState({ over: !c.ok, pending: false });
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [norm]);
+  const prefix = name === "vision_instructions" ? "vision" : "instructions";
+  return (
+    <Field label={label} htmlFor={id} hint={hint}>
+      <Textarea id={id} name={name} rows={name === "vision_instructions" ? 14 : 6} value={text} onChange={(e) => setText(e.target.value)} aria-describedby={`${id}-count`} />
+      <input type="hidden" name={`${prefix}_chars`} value={c.chars} />
+      <input type="hidden" name={`${prefix}_sha256`} value={sha ?? ""} />
+      <p id={`${id}-count`} data-testid={`${id}-count`} className={`mt-1 text-xs ${c.ok ? "text-muted" : "font-semibold text-red-700"}`} aria-live="polite">
+        {t("counter", { used: c.chars.toLocaleString("es-ES"), max: c.max.toLocaleString("es-ES"), available: Math.max(0, c.available).toLocaleString("es-ES") })}
+        {c.ok ? "" : ` · ${t("counterOver", { extra: (-c.available).toLocaleString("es-ES") })}`}
+      </p>
+    </Field>
+  );
+}
+
+/** Instrucciones permanentes de la IA (Vision y generales) y temas de investigación periódica. */
 export function SettingsForm({ instructions, visionInstructions, topics, every, research }: { instructions: string; visionInstructions: string; topics: string[]; every: number; research: boolean }) {
   const t = useTranslations("AdminAi");
-  const [state, action] = useActionState(saveAiSettings, initialFormState);
+  const [state, action] = useActionState(saveAiSettings, initialFormState as SettingsState);
+  const [fields, setFields] = useState<Record<string, { over: boolean; pending: boolean }>>({});
+  const blocked = Object.values(fields).some((f) => f.over);
+  const pending = Object.values(fields).some((f) => f.pending);
+  const vInit = state.values?.vision_instructions ?? visionInstructions;
+  const iInit = state.values?.instructions ?? instructions;
   return (
     <form action={action} className="space-y-3">
       <FormMessage state={state} />
-      <Field label={t("fVisionInstructions")} htmlFor="ai-vision-instructions" hint={t("fVisionInstructionsHint")}>
-        <Textarea id="ai-vision-instructions" name="vision_instructions" rows={6} defaultValue={visionInstructions} />
-      </Field>
-      <Field label={t("fInstructions")} htmlFor="ai-instructions" hint={t("fInstructionsHint")}>
-        <Textarea id="ai-instructions" name="instructions" rows={6} defaultValue={instructions} />
-      </Field>
+      {state.over?.length ? (
+        <p className="text-sm text-red-700">{state.over.map((o) => t("overDetail", { field: t(`field.${o.field}`), chars: o.chars.toLocaleString("es-ES") })).join(" ")}</p>
+      ) : null}
+      {state.check?.length ? (
+        <ul className="space-y-1 text-xs" data-testid="instructions-check">
+          {state.check.map((c) => (
+            <li key={c.field} className={c.intact ? "text-brand-ink" : "font-semibold text-red-700"}>
+              {c.intact ? "✓ " : "✗ "}
+              {t("checkLine", { field: t(`field.${c.field}`), chars: c.chars.toLocaleString("es-ES"), version: c.version, state: c.intact ? t("intact") : t("notIntact") })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <InstructionsField
+        key={`v-${vInit.length}-${state.success ?? ""}`}
+        id="ai-vision-instructions"
+        name="vision_instructions"
+        label={t("fVisionInstructions")}
+        hint={t("fVisionInstructionsHint")}
+        initial={vInit}
+        onState={(x) => setFields((f) => ({ ...f, vision: x }))}
+      />
+      <InstructionsField
+        key={`i-${iInit.length}-${state.success ?? ""}`}
+        id="ai-instructions"
+        name="instructions"
+        label={t("fInstructions")}
+        hint={t("fInstructionsHint")}
+        initial={iInit}
+        onState={(x) => setFields((f) => ({ ...f, general: x }))}
+      />
       {research ? (
         <>
           <Field label={t("fTopics")} htmlFor="ai-topics" hint={t("fTopicsHint")}>
@@ -71,8 +155,43 @@ export function SettingsForm({ instructions, visionInstructions, topics, every, 
           <input type="hidden" name="every" value={every} />
         </>
       )}
-      <SubmitButton>{t("save")}</SubmitButton>
+      {blocked ? <p className="text-sm font-semibold text-red-700">{t("blocked")}</p> : null}
+      <SubmitButton disabled={blocked || pending}>{t("save")}</SubmitButton>
     </form>
+  );
+}
+
+/** Prueba de capacidad en producción (no toca tus instrucciones reales). */
+export function CapacityTest() {
+  const t = useTranslations("AdminAi");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<Awaited<ReturnType<typeof testInstructionsCapacity>> | null>(null);
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        className={buttonClass.secondary}
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setRes(await testInstructionsCapacity().catch(() => ({ results: [], error: "generic" })));
+          setBusy(false);
+        }}
+      >
+        {busy ? t("testing") : t("testCapacity")}
+      </button>
+      {res ? (
+        <ul className="text-xs" data-testid="capacity-test">
+          {res.error ? <li className="text-red-700">{t("testFailed")}</li> : null}
+          {res.results.map((r) => (
+            <li key={r.chars} className={r.intact ? "" : "font-semibold text-red-700"}>
+              {r.intact ? "✓ " : "✗ "}
+              {t("testLine", { chars: r.chars.toLocaleString("es-ES"), stored: r.stored.toLocaleString("es-ES"), state: r.intact ? t("intact") : t("notIntact") })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 

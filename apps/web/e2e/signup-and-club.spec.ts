@@ -194,6 +194,25 @@ test("la administración verifica el club", async ({ page }) => {
   // Panel de la IA: en las pruebas no hay clave de OpenAI, así que debe decir que NO está conectada
   await page.goto("/es/admin/ai");
   await expect(page.getByTestId("ai-status")).toContainText("No conectado");
+  // Instrucciones permanentes: 20.000 y 50.000 caracteres se guardan COMPLETOS y comprobados;
+  // por encima de 60.000 no deja guardar (nunca se recorta)
+  const vision = page.locator("#ai-vision-instructions");
+  const unit = "PROMPT MAESTRO GNOHUB · apartado ñ 🎾\n";
+  const textOf = (n: number) => Array.from(unit.repeat(Math.ceil(n / Array.from(unit).length))).slice(0, n).join("");
+  for (const n of [20000, 50000]) {
+    await vision.fill(textOf(n));
+    await expect(page.getByTestId("ai-vision-instructions-count")).toContainText(`${n.toLocaleString("es-ES")} caracteres usados`);
+    await page.getByRole("button", { name: "Guardar", exact: true }).last().click();
+    await expect(page.getByText("Guardado y comprobado")).toBeVisible();
+    await expect(page.getByTestId("instructions-check")).toContainText("idéntico a lo escrito");
+    await page.reload();
+    await expect(page.getByTestId("ai-vision-instructions-count")).toContainText(`${n.toLocaleString("es-ES")} caracteres usados`);
+    expect(await vision.inputValue()).toBe(textOf(n));
+  }
+  await vision.fill(textOf(60001));
+  await expect(page.getByTestId("ai-vision-instructions-count")).toContainText("no se puede guardar");
+  await expect(page.getByRole("button", { name: "Guardar", exact: true }).last()).toBeDisabled();
+  await page.reload();
   await page.getByLabel("Título", { exact: true }).fill("Bandeja e2e");
   await page.getByLabel("Contenido").fill("Codo alto y golpe de control.");
   await page.getByRole("button", { name: "Añadir", exact: true }).click();

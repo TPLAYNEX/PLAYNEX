@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteAiDocument, deleteAiKnowledge, runAiTask, setAiKnowledgeStatus } from "@/app/actions/ai";
 import { OpenAiStatus } from "@/components/admin/openai-status";
-import { KnowledgeForm, PdfUpload, SettingsForm } from "@/components/ai-admin-forms";
+import { CapacityTest, KnowledgeForm, PdfUpload, SettingsForm } from "@/components/ai-admin-forms";
 import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { aiGateway, gatewayFetch } from "@/lib/ai-gateway";
@@ -234,6 +234,9 @@ export default async function AdminAiPage({
                 every={Number(set.get("research_every_hours") ?? 168)}
                 research={configured}
               />
+            </div>
+            <div className="mt-4 border-t border-ink/10 pt-3">
+              <CapacityTest />
             </div>
           </Card>
         </div>

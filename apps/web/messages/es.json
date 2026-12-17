@@ -561,7 +561,9 @@
     "academy_user_not_found": "No hay ninguna cuenta de GNOHUB con ese email.",
     "academy_already_member": "Esa persona ya es miembro o tiene una invitación pendiente.",
     "academy_exercise_invalid": "Revisa los ejercicios: cada uno necesita parte, tipo, minutos (de 1 a 240) y descripción.",
-    "academy_exercise_empty": "Añade al menos un ejercicio con su descripción."
+    "academy_exercise_empty": "Añade al menos un ejercicio con su descripción.",
+    "instructionsTooLong": "Las instrucciones superan el máximo de 60.000 caracteres. No se ha guardado nada.",
+    "instructionsMismatch": "Se ha guardado, pero lo almacenado NO coincide exactamente con lo escrito. Vuelve a intentarlo."
   },
   "Success": {
     "checkEmail": "¡Cuenta creada! Te hemos enviado un email: abre el enlace para confirmarla.",
@@ -585,7 +587,8 @@
     "notified": "Aviso enviado dentro de GNOHUB.",
     "notifiedNone": "No hay nadie nuevo a quien avisar (cada persona recibe el aviso de un torneo una sola vez).",
     "vision_requested": "Solicitud enviada. Cuando el entrenador la acepte, se aplicará su metodología.",
-    "academy_invited": "Invitación enviada. Cuando la acepte, aparecerá como miembro activo."
+    "academy_invited": "Invitación enviada. Cuando la acepte, aparecerá como miembro activo.",
+    "instructionsSaved": "Guardado y comprobado: lo almacenado es idéntico a lo que has escrito."
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -2440,7 +2443,15 @@
         "prompt": "Instrucciones y texto enviados",
         "points": "Puntos: {sum} de {max} evaluables → nota {score}/100",
         "confidence": "confianza {pct} %",
-        "notEvaluable": "no evaluable"
+        "notEvaluable": "no evaluable",
+        "visionInstr": "Instrucciones para evaluar golpes",
+        "ownerInstr": "Instrucciones generales",
+        "integrity": "guardados {saved} · enviados {sent} · versión {version} · {state}",
+        "intact": "íntegras",
+        "notIntact": "NO coinciden",
+        "hashes": "Huella guardada {saved} · enviada {sent}",
+        "emptyText": "(vacías)",
+        "context": "Tamaño del mensaje: instrucciones del sistema {system} caracteres · texto {text} caracteres · ≈ {tokens} tokens (contexto del modelo de sobra)"
       }
     },
     "setup": {
@@ -2855,6 +2866,21 @@
     },
     "knowledgeScope": "Esta lista es solo la memoria extra del chat (lo que añades a mano o apruebas). Los 3 documentos biomecánicos, los 25 perfiles y los artículos de Vision están en Administración → Vision y los cuenta el recuadro de arriba.",
     "pdfsOpenAi": "La lectura automática de PDF era del antiguo servidor propio, que no está activo. Los documentos biomecánicos de GNOHUB se gestionan en Vision → Referencias (importación JSON).",
-    "goReferences": "Ir a Vision → Referencias"
+    "goReferences": "Ir a Vision → Referencias",
+    "counter": "{used} caracteres usados de {max} · quedan {available}",
+    "counterOver": "te pasas {extra} caracteres: no se puede guardar",
+    "overDetail": "«{field}» tiene {chars} caracteres y el máximo es 60.000. No se ha guardado nada (no se recorta nunca).",
+    "blocked": "Hay un texto que supera el máximo de 60.000 caracteres. Acórtalo para poder guardar.",
+    "field": {
+      "instructions": "Instrucciones generales",
+      "vision_instructions": "Instrucciones para evaluar golpes"
+    },
+    "checkLine": "{field}: {chars} caracteres guardados · versión {version} · {state}",
+    "intact": "comprobado: idéntico a lo escrito",
+    "notIntact": "¡NO coincide con lo escrito!",
+    "testCapacity": "Probar capacidad (20.000 y 50.000 caracteres, sin tocar tus instrucciones)",
+    "testing": "Probando…",
+    "testFailed": "La prueba no se ha podido hacer.",
+    "testLine": "{chars} caracteres: recuperados {stored} · {state}"
   }
 }

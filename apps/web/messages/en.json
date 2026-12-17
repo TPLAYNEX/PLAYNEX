@@ -561,7 +561,9 @@
     "academy_user_not_found": "There's no GNOHUB account with that email.",
     "academy_already_member": "That person is already a member or has a pending invitation.",
     "academy_exercise_invalid": "Check the drills: each one needs a part, type, minutes (1 to 240) and description.",
-    "academy_exercise_empty": "Add at least one drill with its description."
+    "academy_exercise_empty": "Add at least one drill with its description.",
+    "instructionsTooLong": "The instructions exceed the 60,000-character maximum. Nothing was saved.",
+    "instructionsMismatch": "Saved, but the stored text does NOT exactly match what you wrote. Try again."
   },
   "Success": {
     "checkEmail": "Account created! We've sent you an email: open the link to confirm it.",
@@ -585,7 +587,8 @@
     "notified": "Notification sent inside GNOHUB.",
     "notifiedNone": "There's no one new to notify (each person gets a tournament notice only once).",
     "vision_requested": "Request sent. Once the coach accepts, their methodology will apply.",
-    "academy_invited": "Invitation sent. Once accepted, they'll appear as an active member."
+    "academy_invited": "Invitation sent. Once accepted, they'll appear as an active member.",
+    "instructionsSaved": "Saved and verified: the stored text is identical to what you wrote."
   },
   "NotFound": {
     "title": "Page not found",
@@ -2440,7 +2443,15 @@
         "prompt": "Instructions and text sent",
         "points": "Points: {sum} of {max} evaluable → score {score}/100",
         "confidence": "confidence {pct} %",
-        "notEvaluable": "not evaluable"
+        "notEvaluable": "not evaluable",
+        "visionInstr": "Stroke-evaluation instructions",
+        "ownerInstr": "General instructions",
+        "integrity": "saved {saved} · sent {sent} · version {version} · {state}",
+        "intact": "intact",
+        "notIntact": "do NOT match",
+        "hashes": "Saved hash {saved} · sent {sent}",
+        "emptyText": "(empty)",
+        "context": "Message size: system instructions {system} characters · text {text} characters · ≈ {tokens} tokens (well within model context)"
       }
     },
     "setup": {
@@ -2855,6 +2866,21 @@
     },
     "knowledgeScope": "This list is only the chat's extra memory (what you add by hand or approve). The 3 biomechanical documents, 25 profiles and Vision articles live in Admin → Vision and are counted in the box above.",
     "pdfsOpenAi": "Automatic PDF reading belonged to the old in-house server, which is not active. GNOHUB biomechanical documents are managed in Vision → References (JSON import).",
-    "goReferences": "Go to Vision → References"
+    "goReferences": "Go to Vision → References",
+    "counter": "{used} characters used of {max} · {available} left",
+    "counterOver": "{extra} characters over: cannot save",
+    "overDetail": "«{field}» has {chars} characters and the maximum is 60,000. Nothing was saved (never truncated).",
+    "blocked": "A text exceeds the 60,000-character maximum. Shorten it to save.",
+    "field": {
+      "instructions": "General instructions",
+      "vision_instructions": "Stroke-evaluation instructions"
+    },
+    "checkLine": "{field}: {chars} characters saved · version {version} · {state}",
+    "intact": "verified: identical to what you wrote",
+    "notIntact": "does NOT match what you wrote!",
+    "testCapacity": "Test capacity (20,000 and 50,000 characters, without touching your instructions)",
+    "testing": "Testing…",
+    "testFailed": "The test could not run.",
+    "testLine": "{chars} characters: retrieved {stored} · {state}"
   }
 }
