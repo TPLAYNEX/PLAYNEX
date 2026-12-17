@@ -139,4 +139,41 @@ jobs:
              order by a.created_at desc limit 8"
           echo "=== Identificador completo de b2c33034 ==="
           q "select a.id from public.vision_analyses a where a.id::text like 'b2c33034%'"
+          echo "=== Auditoría V2: por apartado, nota frente a (máximo − descuentos) y evidencias positivas ==="
+          q "with src as (
+               select 'lab:'||left(r.analysis_id::text,8)||'#'||row_number() over (order by r.created_at) as ejecucion, r.created_at, r.result->'stored' as s from public.vision_lab_runs r where r.status='completed' and r.kind='eval' and r.config->>'version'='v2'
+               union all
+               select 'prod:'||left(rv.analysis_id::text,8), rv.created_at, rv.content::jsonb from public.ai_analysis_reviews rv where rv.kind='visual' and rv.content::jsonb->>'schema'='v2'
+             ), sec as (
+               select ejecucion, created_at, k.key as apartado, (k.value->>'points')::numeric as pts, (s->'total'->'max'->>k.key)::numeric as maximo,
+                      jsonb_array_length(coalesce(k.value->'positives','[]')) as positivos, jsonb_array_length(coalesce(k.value->'deficiencies','[]')) as deficiencias,
+                      jsonb_array_length(coalesce(k.value->'evidence','[]')) as evidencias, length(coalesce(k.value->>'missing_for_higher','')) as falta_para_subir_chars,
+                      (select coalesce(sum((e->>'deducted')::numeric),0) from jsonb_array_elements(coalesce(s->'v2'->'errors','[]')) e where e->>'primary' = k.key) as descontado_errores,
+                      (k.value->>'confidence')::numeric as conf
+               from src, jsonb_each(coalesce(s->'v2'->'sections', s->'points','{}')) k
+             )
+             select ejecucion, to_char(created_at at time zone 'Europe/Madrid','DD HH24:MI') as hora, apartado, pts, maximo, round(pts/nullif(maximo,0)*100) as pct,
+                    descontado_errores, (maximo - descontado_errores) as max_menos_desc, (pts = maximo - descontado_errores) as nota_igual_max_menos_desc,
+                    positivos, deficiencias, evidencias, falta_para_subir_chars, conf
+             from sec order by created_at, apartado"
+          echo "=== Auditoría V2: totales y errores por tipo ==="
+          q "with src as (
+               select 'lab:'||left(r.analysis_id::text,8) as ejecucion, r.created_at, r.result->'stored' as s from public.vision_lab_runs r where r.status='completed' and r.kind='eval' and r.config->>'version'='v2'
+               union all
+               select 'prod:'||left(rv.analysis_id::text,8), rv.created_at, rv.content::jsonb from public.ai_analysis_reviews rv where rv.kind='visual' and rv.content::jsonb->>'schema'='v2')
+             select ejecucion, to_char(created_at at time zone 'Europe/Madrid','DD HH24:MI') as hora, s->'total'->>'score100' as total100, s->'total'->>'maxEvaluated' as max_evaluado, s->'total'->>'sum' as suma,
+                    s->>'overall_confidence' as conf, s->'stroke_check'->>'verdict' as golpe,
+                    (select jsonb_object_agg(k, n) from (select e->>'kind' as k, count(*) as n from jsonb_array_elements(coalesce(s->'v2'->'errors','[]')) e group by 1) x) as errores_por_tipo,
+                    (select coalesce(sum((e->>'deducted')::numeric),0) from jsonb_array_elements(coalesce(s->'v2'->'errors','[]')) e) as descontado_total,
+                    jsonb_array_length(coalesce(s->'qc','[]')) as avisos_qc
+             from src order by created_at"
+          echo "=== Auditoría V2: patrones en el PROMPT MAESTRO V2 (solo recuentos, sin texto) ==="
+          q "with t as (select lower(value #>> '{}') as x from public.ai_settings where key='vision_instructions_v2')
+             select (select count(*) from regexp_matches(x, 'rest(a|ar|e|an)', 'g')) as resta, (select count(*) from regexp_matches(x, 'descuent|descont', 'g')) as descuento,
+                    (select count(*) from regexp_matches(x, 'penaliz', 'g')) as penaliza, (select count(*) from regexp_matches(x, 'parte de|partir de|punto de partida', 'g')) as parte_de,
+                    (select count(*) from regexp_matches(x, 'máximo|maximo', 'g')) as maximo, (select count(*) from regexp_matches(x, 'evidencia', 'g')) as evidencia,
+                    (select count(*) from regexp_matches(x, 'positiv', 'g')) as positiva, (select count(*) from regexp_matches(x, 'intermedi|nivel medio|funcional', 'g')) as intermedio_funcional,
+                    (select count(*) from regexp_matches(x, 'rúbrica|rubrica|descriptor|niveles de', 'g')) as rubrica, (select count(*) from regexp_matches(x, 'sin errores|ausencia de error', 'g')) as sin_errores,
+                    (select count(*) from regexp_matches(x, '100', 'g')) as cien
+             from t"
 
