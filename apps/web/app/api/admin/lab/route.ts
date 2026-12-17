@@ -1,8 +1,8 @@
-import { EVAL_SCHEMA, EVAL_SCHEMA_V2, toStoredReview, toStoredReviewV2, type OpenAiEval, type OpenAiEvalV2 } from "@playnex/core";
-import { aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiChatStream, aiConfig, costOf, logCall, type AiContent, type Usage } from "@/lib/ai-openai";
+import { EVAL_SCHEMA, EVAL_SCHEMA_V2, EVAL_SCHEMA_V2_ESSENTIAL, toStoredReview, toStoredReviewEssential, toStoredReviewV2, type OpenAiEval, type OpenAiEvalEssential, type OpenAiEvalV2 } from "@playnex/core";
+import { aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiChatStream, aiConfig, cacheWriteOf, costOf, logCall, type AiContent, type Usage } from "@/lib/ai-openai";
 import { getPlatformRole, getUser } from "@/lib/auth";
 import { analysisChatContext, gnohubMemory, playerMemory } from "@/lib/chat-context";
-import { buildLabRequest, labBudget, layoutText, parseConfig } from "@/lib/lab";
+import { buildLabRequest, labBudget, layoutText, loadFrameset, parseConfig, saveFrameset } from "@/lib/lab";
 import { priceOf } from "@/lib/ai-openai";
 
 /**
@@ -120,55 +120,76 @@ export async function POST(req: Request) {
 
   const cfg = parseConfig(body?.config);
   if (!cfg) return json({ error: "bad_config" }, 400);
-  const images = cfg.source === "video" ? (body?.images ?? []).filter((i) => typeof i.data === "string" && i.data.length < 3_000_000).slice(0, 30) : [];
-  const sizes = cfg.source === "video" ? (body?.action === "estimate" ? (body?.sizes ?? []) : images.map((i) => ({ w: i.w, h: i.h }))) : "stored";
+  // Fotogramas: nuevos del vídeo, o EXACTAMENTE los de una prueba anterior (frameset)
+  const fs = cfg.source === "frameset" ? await loadFrameset(supabase, cfg.frameset!, analysisId) : null;
+  if (cfg.source === "frameset" && !fs) return json({ error: "notFound" }, 404);
+  const images = fs ? fs.images : cfg.source === "video" ? (body?.images ?? []).filter((i) => typeof i.data === "string" && i.data.length < 3_000_000).slice(0, 30) : [];
+  const sizes = cfg.source === "stored" ? "stored" : fs || body?.action !== "estimate" ? images.map((i) => ({ w: i.w, h: i.h })) : (body?.sizes ?? []);
+  const layoutCfg = fs ? { source: "video" as const, grouping: fs.settings.grouping, resolution: fs.settings.resolution } : cfg;
   const built = await buildLabRequest(supabase, analysisId, cfg, sizes as never);
   if (!built) return json({ error: "notFound" }, 404);
 
   if (body?.action === "estimate" || !body?.confirmed) {
-    return json({ estimate: built.estimate, perRun: built.estimate / cfg.repetitions, inTok: built.inTok, outTok: built.outTok, priceKnown: built.priceKnown, budget, model: cfg.model });
+    return json({ estimate: built.estimate, probable: built.probable, perRun: built.estimate / cfg.repetitions, cold: built.cold, warm: built.warm, inTok: built.inTok, fixedTok: built.fixedTok, variableTok: built.variableTok, outTok: built.outTok, outMeasured: built.outMeasured, priceKnown: built.priceKnown, budget, model: cfg.model });
   }
   if (body.action !== "run") return json({ error: "bad_request" }, 400);
   if (built.estimate > cfg.maxUsd) return json({ error: "over_test_budget", estimate: built.estimate, max: cfg.maxUsd }, 402);
   if (built.estimate > budget.remaining) return json({ error: "budget", estimate: built.estimate, budget }, 402);
-  if (cfg.source === "video" && !images.length) return json({ error: "no_images" }, 400);
+  if (cfg.source !== "stored" && !images.length) return json({ error: "no_images" }, 400);
+  // Se guardan los fotogramas nuevos para repetir la prueba con otras configuraciones
+  const frameset = fs ? { id: fs.id, sha256: fs.sha256 } : cfg.source === "video" ? await saveFrameset(supabase, analysisId, images, { frames: cfg.frames, resolution: cfg.resolution, grouping: cfg.grouping }) : null;
   const key = String(body.idempotencyKey ?? "");
   if (!/^[a-z0-9-]{8,80}$/i.test(key)) return json({ error: "bad_request" }, 400);
 
   const content: AiContent = [
     ...(cfg.source === "stored" ? built.stored : images.map((i) => ({ type: "image" as const, data: i.data, path: `lab:${i.label}` }))),
-    { type: "text", text: `${layoutText(cfg)}\n\n${built.text}` },
+    { type: "text", text: `${layoutText(layoutCfg)}\n\n${built.text}` },
   ];
+  const runCfg = {
+    ...cfg,
+    ...(fs ? { frames: fs.settings.frames, resolution: fs.settings.resolution, grouping: fs.settings.grouping } : {}),
+    frameset: frameset?.id ?? null,
+    images_sha256: frameset?.sha256 ?? null,
+    frames_sent: cfg.source === "stored" ? built.stored.length * 12 : (fs?.settings.frames ?? cfg.frames),
+    images: cfg.source === "stored" ? built.stored.length : images.length,
+    sizes: cfg.source === "stored" ? "stored" : images.map((i) => `${i.w}×${i.h}`),
+  };
   const ids: string[] = [];
   for (let r = 0; r < cfg.repetitions; r++) {
     const { data: run, error } = await supabase
       .from("vision_lab_runs")
-      .insert({ analysis_id: analysisId, kind: "eval", idempotency_key: `${key}-${r + 1}`, config: { ...cfg, repetition: r + 1, frames_sent: cfg.source === "video" ? images.length : built.stored.length * 12, images: cfg.source === "video" ? images.length : built.stored.length, sizes: cfg.source === "video" ? images.map((i) => `${i.w}×${i.h}`) : "stored" }, estimate_usd: built.estimate / cfg.repetitions, created_by: user.id })
+      .insert({ analysis_id: analysisId, kind: "eval", idempotency_key: `${key}-${r + 1}`, config: { ...runCfg, repetition: r + 1 }, estimate_usd: built.estimate / cfg.repetitions, created_by: user.id })
       .select("id")
       .single();
     if (error || !run) continue; // ya existía (doble pulsación): no se vuelve a cobrar
     const created = await aiBackgroundCreate({
       system: built.req.system,
+      stroke: built.req.stroke,
       content,
       maxTokens: 16000,
-      effort: "high",
-      schema: cfg.version === "v2" ? { name: "gnohub_stroke_evaluation_v2", schema: EVAL_SCHEMA_V2 } : { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA },
-      cacheKey: `gnohub-vision-review-${cfg.version}`,
+      effort: cfg.effort,
+      schema:
+        cfg.version === "v1"
+          ? { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA }
+          : cfg.variant === "essential"
+            ? { name: "gnohub_stroke_evaluation_v2_essential", schema: EVAL_SCHEMA_V2_ESSENTIAL }
+            : { name: "gnohub_stroke_evaluation_v2", schema: EVAL_SCHEMA_V2 },
+      cacheKey: `gnohub-vision-review-${cfg.version}${cfg.variant === "essential" ? "-essential" : ""}`,
       model: cfg.model,
     });
     if (!created.ok) {
       await supabase.from("vision_lab_runs").update({ status: "failed", error: `${created.status} ${created.code}: ${created.message}`.slice(0, 1000) }).eq("id", run.id);
       continue;
     }
-    await supabase.from("vision_lab_runs").update({ openai_response_id: created.id }).eq("id", run.id);
+    await supabase.from("vision_lab_runs").update({ openai_response_id: created.id, config: { ...runCfg, repetition: r + 1, cache_mode: created.cacheMode } }).eq("id", run.id);
     ids.push(run.id);
     // Guardamos lo enviado (sin imágenes) para el Debug Lab
     await logCall(
       { supabase, userId: user.id, task: "lab_request", analysisId, debug: {} },
-      { model: cfg.model, status: "ok", usage: null, images: 0, latency: 0, request: { ...built.req.debug, lab_run: run.id, layout: layoutText(cfg), config: cfg }, response: null },
+      { model: cfg.model, status: "ok", usage: null, images: 0, latency: 0, request: { ...built.req.debug, lab_run: run.id, layout: layoutText(layoutCfg), config: cfg, frameset: frameset?.id ?? null, cache_mode: created.cacheMode }, response: null },
     );
   }
-  return json({ ids, estimate: built.estimate });
+  return json({ ids, estimate: built.estimate, frameset: frameset?.id ?? null });
 }
 
 export async function GET(req: Request) {
@@ -182,7 +203,7 @@ export async function GET(req: Request) {
   if (run.status !== "running" || !run.openai_response_id) return json({ status: run.status });
   const st = await aiBackgroundGet(run.openai_response_id);
   if (st.state === "pending") return json({ status: "running", elapsed: Date.now() - Date.parse(run.created_at) });
-  const cfg = run.config as { version: "v1" | "v2"; model: string };
+  const cfg = run.config as { version: "v1" | "v2"; model: string; variant?: "full" | "essential" };
   if (st.state === "failed") {
     const cost = Math.round(costOf(cfg.model, st.usage) * 1e6) / 1e6;
     await supabase.from("vision_lab_runs").update({ status: "failed", error: `${st.code}: ${st.message}`.slice(0, 1000), cost_usd: cost }).eq("id", id).eq("status", "running");
@@ -196,7 +217,7 @@ export async function GET(req: Request) {
   const latency = st.createdAt && st.completedAt ? (st.completedAt - st.createdAt) * 1000 : Date.now() - Date.parse(run.created_at);
   let result: unknown;
   try {
-    result = cfg.version === "v2" ? toStoredReviewV2(st.json as OpenAiEvalV2) : toStoredReview(st.json as OpenAiEval);
+    result = cfg.version === "v1" ? toStoredReview(st.json as OpenAiEval) : cfg.variant === "essential" ? toStoredReviewEssential(st.json as OpenAiEvalEssential) : toStoredReviewV2(st.json as OpenAiEvalV2);
   } catch {
     result = null;
   }
@@ -208,7 +229,7 @@ export async function GET(req: Request) {
       completed_at: new Date().toISOString(),
       latency_ms: latency,
       cost_usd: cost,
-      usage: { input: usage?.input_tokens ?? 0, cached: usage?.input_tokens_details?.cached_tokens ?? 0, output: usage?.output_tokens ?? 0, reasoning: usage?.output_tokens_details?.reasoning_tokens ?? 0, model: st.model },
+      usage: { input: usage?.input_tokens ?? 0, cached: usage?.input_tokens_details?.cached_tokens ?? 0, cache_write: cacheWriteOf(usage), output: usage?.output_tokens ?? 0, reasoning: usage?.output_tokens_details?.reasoning_tokens ?? 0, model: st.model },
       result: result ? { stored: result, raw: st.json } : null,
     })
     .eq("id", id);

@@ -15,6 +15,7 @@ type Call = {
   error: string | null;
   input_tokens: number;
   cached_tokens: number;
+  cache_write_tokens: number;
   output_tokens: number;
   reasoning_tokens: number;
   images: number;
@@ -35,7 +36,7 @@ type Integrity = { version: number | null; chars_saved: number; chars_sent: numb
 export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review }: { supabase: DB; analysisId: string; keyframesPath: string | null; review: StoredOpenAiReview | null }) {
   const t = await getTranslations("Vision.validate.openai");
   const [{ data: callRows }, month, { data: jobRow }, { data: mainResp }, { data: metricRows }, { data: bioRow }, { data: anaRow }] = await Promise.all([
-    supabase.from("ai_calls").select("id, task, model, status, error, input_tokens, cached_tokens, output_tokens, reasoning_tokens, images, cost_usd, latency_ms, request, created_at").eq("analysis_id", analysisId).order("created_at"),
+    supabase.from("ai_calls").select("id, task, model, status, error, input_tokens, cached_tokens, cache_write_tokens, output_tokens, reasoning_tokens, images, cost_usd, latency_ms, request, created_at").eq("analysis_id", analysisId).order("created_at"),
     monthUsage(supabase).catch(() => ({ cost: 0, calls: 0 })),
     supabase.from("vision_ai_jobs").select("status, stage, attempts, error_code, error_message, perf, created_at, started_at, completed_at").eq("analysis_id", analysisId).maybeSingle(),
     supabase.from("ai_calls").select("response, request").eq("analysis_id", analysisId).eq("task", "vision_review").eq("status", "ok").order("created_at", { ascending: false }).limit(1).maybeSingle(),
@@ -67,6 +68,7 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
   const main = calls.find((c) => c.task === "vision_review" && c.status === "ok") ?? calls.find((c) => c.task === "vision_review") ?? null;
   const req = (main?.request ?? {}) as {
     instructions?: string;
+    stroke_context?: string;
     text?: string;
     images?: string[];
     frames?: number;
@@ -96,7 +98,7 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
             {calls.map((c) => (
               <li key={c.id} className={c.status === "ok" ? "" : "text-red-600"}>
                 <b>{c.task}</b> · {c.model} · {c.status}
-                {c.error ? ` (${c.error.slice(0, 160)})` : ""} · {t("tokens", { input: c.input_tokens, cached: c.cached_tokens, output: c.output_tokens, reasoning: c.reasoning_tokens })} · {t("images", { n: c.images })} · {usd(Number(c.cost_usd))}
+                {c.error ? ` (${c.error.slice(0, 160)})` : ""} · {t("tokens", { input: c.input_tokens, cached: c.cached_tokens, written: c.cache_write_tokens ?? 0, output: c.output_tokens, reasoning: c.reasoning_tokens })} · {t("images", { n: c.images })} · {usd(Number(c.cost_usd))}
                 {c.latency_ms !== null ? ` · ${(c.latency_ms / 1000).toFixed(1)} s` : ""}
               </li>
             ))}
@@ -345,7 +347,7 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
       {req.instructions || req.text ? (
         <details className="mt-2">
           <summary className="cursor-pointer text-sm font-semibold">{t("prompt")}</summary>
-          <pre className="mt-1 max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-mist/60 p-2 text-[11px]">{`${req.instructions ?? ""}\n\n———\n\n${req.text ?? ""}`}</pre>
+          <pre className="mt-1 max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-mist/60 p-2 text-[11px]">{`${req.instructions ?? ""}\n\n——— ${t("cacheMark", { n: 1 })} ———\n\n${req.stroke_context ? `${req.stroke_context}\n\n——— ${t("cacheMark", { n: 2 })} ———\n\n` : ""}${req.text ?? ""}`}</pre>
         </details>
       ) : null}
 

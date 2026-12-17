@@ -27,6 +27,7 @@ export * from "./vision/capture-plan";
 export * from "./vision/openai-eval";
 export * from "./vision/frame-plan";
 export * from "./vision/openai-eval-v2";
+export * from "./vision/openai-eval-essential";
 export * from "./vision/bias";
 export * from "./vision/lab-stats";
 export * from "./academy/training";

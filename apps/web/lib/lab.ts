@@ -1,7 +1,7 @@
 import "server-only";
 
-import { parseScoreBands, type InstructionsMeta, type Metric } from "@playnex/core";
-import { aiConfig, priceOf } from "./ai-openai";
+import { parseScoreBands, sha256Hex, type InstructionsMeta, type Metric } from "@playnex/core";
+import { aiConfig, priceKnown, priceOf } from "./ai-openai";
 import type { createClient } from "./supabase/server";
 import { coachMethodology, strokeGuides } from "./vision";
 import { buildVisionRequest, sheetPaths } from "./vision-visual";
@@ -13,11 +13,17 @@ import { buildVisionRequest, sheetPaths } from "./vision-visual";
 type DB = Awaited<ReturnType<typeof createClient>>;
 
 export type LabConfig = {
-  source: "stored" | "video";
+  /** stored: hojas guardadas del análisis · video: fotogramas nuevos del vídeo · frameset: los MISMOS fotogramas de una prueba anterior. */
+  source: "stored" | "video" | "frameset";
+  frameset: string | null;
   frames: number;
   resolution: number;
   grouping: "sheets" | "single" | "mixed";
   version: "v1" | "v2";
+  /** V2 completa o V2 Essential (misma evaluación, respuesta más breve). */
+  variant: "full" | "essential";
+  /** Esfuerzo de razonamiento (producción: high). */
+  effort: "high" | "medium";
   /** «current» (PROMPT MAESTRO de la V1), «v2» (versión neutral) o un id del historial. */
   prompt: string;
   model: string;
@@ -31,18 +37,38 @@ export const PRESETS: Record<"A" | "B" | "C", Partial<LabConfig>> = {
   C: { source: "video", frames: 24, resolution: 280, grouping: "mixed" },
 };
 
+/** Configuraciones de la comparación de modelos (fase 3): misma entrada, mismo PROMPT MAESTRO V2. */
+export const COMPARE: Record<"A" | "B" | "C" | "D", Pick<LabConfig, "version" | "prompt" | "model" | "variant" | "effort">> = {
+  A: { version: "v2", prompt: "v2", model: "gpt-6.3-astra", variant: "full", effort: "high" },
+  B: { version: "v2", prompt: "v2", model: "gpt-6.3-astra", variant: "essential", effort: "high" },
+  C: { version: "v2", prompt: "v2", model: "gpt-6.3-astra", variant: "essential", effort: "medium" },
+  D: { version: "v2", prompt: "v2", model: "gpt-6.2-sol", variant: "essential", effort: "high" },
+};
+/** Letra A-D de una configuración guardada (las antiguas, sin variante ni esfuerzo, son V2 completa y alto). */
+export function compareLetter(c: { version?: unknown; prompt?: unknown; model?: unknown; variant?: unknown; effort?: unknown }): "A" | "B" | "C" | "D" | null {
+  const v = { version: c.version, prompt: c.prompt, model: c.model, variant: c.variant ?? "full", effort: c.effort ?? "high" };
+  for (const [k, x] of Object.entries(COMPARE)) if (x.version === v.version && x.prompt === v.prompt && x.model === v.model && x.variant === v.variant && x.effort === v.effort) return k as "A";
+  return null;
+}
+
 /** Valida la configuración que llega del navegador. */
 export function parseConfig(x: unknown): LabConfig | null {
   const c = (x ?? {}) as Partial<LabConfig>;
   const n = (v: unknown, lo: number, hi: number, d: number) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Math.round(Number(v)))) : d);
-  if (c.source !== "stored" && c.source !== "video") return null;
+  if (c.source !== "stored" && c.source !== "video" && c.source !== "frameset") return null;
   if (!/^[a-z0-9.\-:_]{2,80}$/i.test(String(c.model ?? ""))) return null;
+  const frameset = /^[0-9a-f-]{36}$/i.test(String(c.frameset ?? "")) ? String(c.frameset) : null;
+  if (c.source === "frameset" && !frameset) return null;
+  const version = c.version === "v1" ? "v1" : "v2";
   return {
     source: c.source,
+    frameset: c.source === "frameset" ? frameset : null,
     frames: n(c.frames, 4, 24, 24),
     resolution: n(c.resolution, 128, 1024, 280),
     grouping: c.grouping === "single" || c.grouping === "mixed" ? c.grouping : "sheets",
-    version: c.version === "v1" ? "v1" : "v2",
+    version,
+    variant: version === "v2" && c.variant === "essential" ? "essential" : "full",
+    effort: c.effort === "medium" ? "medium" : "high",
     prompt: /^(current|v2|\d{1,12})$/.test(String(c.prompt)) ? String(c.prompt) : "v2",
     model: String(c.model),
     repetitions: n(c.repetitions, 1, 3, 1),
@@ -113,13 +139,25 @@ export async function listModels(): Promise<string[]> {
   return [...new Set([cfg.model, ...ids])].sort();
 }
 
-/** Salida media (tokens) de evaluaciones anteriores de la misma versión, para estimar. */
-export async function typicalOutput(supabase: DB, version: "v1" | "v2"): Promise<number> {
-  const { data } = await supabase.from("vision_lab_runs").select("usage, config").eq("kind", "eval").eq("status", "completed").limit(50);
-  const outs = ((data ?? []) as { usage: { output?: number } | null; config: { version?: string } }[]).filter((r) => r.config.version === version && r.usage?.output).map((r) => r.usage!.output!);
-  if (outs.length) return Math.round(outs.reduce((a, b) => a + b, 0) / outs.length);
-  return version === "v1" ? 5749 : 8000; // v1: medida real del análisis de 75,5; v2: supuesto prudente
+/**
+ * Salida media (tokens, incluido el razonamiento) de pruebas anteriores con la MISMA versión,
+ * variante, esfuerzo y modelo. Sin datos, un supuesto prudente (por encima de lo esperado).
+ */
+export async function typicalOutput(supabase: DB, cfg: Pick<LabConfig, "version" | "variant" | "effort" | "model">): Promise<{ tokens: number; measured: number }> {
+  const { data } = await supabase.from("vision_lab_runs").select("usage, config").eq("kind", "eval").eq("status", "completed").limit(100);
+  const outs = ((data ?? []) as { usage: { output?: number } | null; config: { version?: string; variant?: string; effort?: string; model?: string } }[])
+    .filter((r) => r.config.version === cfg.version && (r.config.variant ?? "full") === cfg.variant && (r.config.effort ?? "high") === cfg.effort && r.config.model === cfg.model && r.usage?.output)
+    .map((r) => r.usage!.output!);
+  if (outs.length) return { tokens: Math.round(outs.reduce((a, b) => a + b, 0) / outs.length), measured: outs.length };
+  // v1: 5.749 medidos; V2 completa con Astra: 4.016 medidos (17-12-2026). Essential: supuesto prudente
+  // (≈ 629 de razonamiento + ≈ 1.500 de respuesta, con margen); otros modelos razonan distinto → más margen.
+  const astra = /astra/.test(cfg.model);
+  const tokens = cfg.version === "v1" ? 5749 : cfg.variant === "full" ? (astra ? 4100 : 5000) : astra ? 2400 : 3000;
+  return { tokens, measured: 0 };
 }
+
+/** Tokens aproximados de un texto en español (≈ 3,1 caracteres por token, calibrado con la prueba real). */
+export const textTokens = (s: string) => Math.ceil(s.length / 3.1);
 
 /**
  * Petición de evaluación del laboratorio: misma construcción que producción (buildVisionRequest),
@@ -176,6 +214,7 @@ export async function buildLabRequest(
     laterality: vid.laterality,
     view: vid.camera_view,
     version: cfg.version,
+    variant: cfg.variant,
     bands: parseScoreBands((pub as { vision_score_bands?: unknown } | null)?.vision_score_bands),
     promptOverride,
   });
@@ -183,19 +222,50 @@ export async function buildLabRequest(
   const text = (req.content as { type: string; text?: string }[]).find((c) => c.type === "text")?.text ?? "";
   const stored = (req.content as { type: string; data?: string; path?: string }[]).filter((c) => c.type === "image") as { type: "image"; data: string; path: string }[];
   const sizes = images === "stored" ? await storedSheetSizes(supabase, an.keyframes_path) : images;
-  const inTok = Math.round((req.system.length + text.length + 400) / 3.6) + sizes.reduce((a, s) => a + imageTokens(s.w, s.h), 0);
-  const outTok = await typicalOutput(supabase, cfg.version);
+  // Bloques de la petición: 1 y 2 se guardan en caché; 3 (imágenes y datos del análisis), nunca
+  const fixed = textTokens(req.system) + textTokens(req.stroke);
+  const variable = textTokens(text) + 300 + sizes.reduce((a, s) => a + imageTokens(s.w, s.h), 0);
+  const inTok = fixed + variable;
+  const out = await typicalOutput(supabase, cfg);
+  const outTok = out.tokens;
   const price = priceOf(cfg.model);
-  const estimate = ((inTok * price.input + outTok * price.output) / 1_000_000) * cfg.repetitions;
-  return { req, text, stored, estimate, inTok, outTok, priceKnown: /astra/.test(cfg.model), ownerId: an.user_id as string, stroke: vid.stroke };
+  // Peor caso (para reservar presupuesto): todas las repeticiones escriben la caché (sin lecturas)
+  const cold = (fixed * price.write + variable * price.input + outTok * price.output) / 1_000_000;
+  // Con caché: la 2.ª repetición y siguientes (en menos de 30 min) leen el bloque fijo
+  const warm = (fixed * price.cached + variable * price.input + outTok * price.output) / 1_000_000;
+  const estimate = cold * cfg.repetitions;
+  const probable = cold + warm * (cfg.repetitions - 1);
+  return { req, text, stored, estimate, probable, cold, warm, inTok, fixedTok: fixed, variableTok: variable, outTok, outMeasured: out.measured, priceKnown: priceKnown(cfg.model), ownerId: an.user_id as string, stroke: vid.stroke };
 }
 
 /** Descripción de las imágenes de la prueba (se añade al mensaje; las instrucciones no cambian). */
-export function layoutText(cfg: LabConfig): string {
+export function layoutText(cfg: Pick<LabConfig, "source" | "grouping" | "resolution">): string {
   if (cfg.source === "stored")
     return "FORMATO DE IMÁGENES DE ESTA PRUEBA: las hojas guardadas con el análisis (12 fotogramas cada una, en orden). Si hay 4 hojas: la 1 es el vídeo completo (tiempo desde el inicio) y las 2-4, cámara lenta cada 1/18 s respecto al impacto (puede haber repetidos).";
   if (cfg.grouping === "single") return `FORMATO DE IMÁGENES DE ESTA PRUEBA: cada fotograma original va como imagen suelta de hasta ${cfg.resolution} px de ancho, en orden temporal (su tiempo está en la etiqueta).`;
   if (cfg.grouping === "mixed")
     return `FORMATO DE IMÁGENES DE ESTA PRUEBA: primero hojas (4 × 3) con los fotogramas originales de preparación y terminación (${cfg.resolution} px); después, como imágenes sueltas de 512 px, los 8 fotogramas más próximos al impacto. Ordena todos por la etiqueta de tiempo.`;
   return `FORMATO DE IMÁGENES DE ESTA PRUEBA: hojas de hasta 12 fotogramas originales (4 × 3, en orden), ${cfg.resolution} px de ancho cada uno.`;
+}
+
+export type LabImage = { data: string; label: string; w: number; h: number };
+export type FramesetSettings = { frames: number; resolution: number; grouping: LabConfig["grouping"] };
+
+/**
+ * Guarda (una sola vez) los fotogramas EXACTOS de una prueba, identificados por su huella SHA-256,
+ * para repetir la comparación con otras configuraciones con la misma entrada.
+ */
+export async function saveFrameset(supabase: DB, analysisId: string, images: LabImage[], settings: FramesetSettings): Promise<{ id: string; sha256: string } | null> {
+  const sha256 = await sha256Hex(JSON.stringify(images.map((i) => [i.label, i.w, i.h, i.data])));
+  const { data: found } = await supabase.from("vision_lab_framesets").select("id").eq("analysis_id", analysisId).eq("sha256", sha256).maybeSingle();
+  if (found) return { id: found.id as string, sha256 };
+  const { data, error } = await supabase.from("vision_lab_framesets").insert({ analysis_id: analysisId, sha256, settings, images }).select("id").single();
+  if (error || !data) return null;
+  return { id: data.id as string, sha256 };
+}
+
+export async function loadFrameset(supabase: DB, id: string, analysisId: string): Promise<{ id: string; sha256: string; settings: FramesetSettings; images: LabImage[] } | null> {
+  const { data } = await supabase.from("vision_lab_framesets").select("id, sha256, settings, images").eq("id", id).eq("analysis_id", analysisId).maybeSingle();
+  if (!data) return null;
+  return { id: data.id as string, sha256: data.sha256 as string, settings: data.settings as FramesetSettings, images: data.images as LabImage[] };
 }

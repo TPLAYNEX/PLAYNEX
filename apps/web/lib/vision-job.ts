@@ -160,6 +160,7 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
   const t1 = Date.now();
   const created = await aiBackgroundCreate({
     system: req.system,
+    stroke: req.stroke,
     content: req.content,
     maxTokens: 16000,
     effort: "high",
@@ -167,7 +168,7 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
     cacheKey: `gnohub-vision-review-${version}`,
   });
   const createMs = Date.now() - t1;
-  const server = { version, memory_ms: req.memoryMs, prepare_ms: prepMs, create_ms: createMs, sheets: req.frames, request_bytes: JSON.stringify(req.content).length + req.system.length };
+  const server = { version, memory_ms: req.memoryMs, prepare_ms: prepMs, create_ms: createMs, sheets: req.frames, request_bytes: JSON.stringify(req.content).length + req.system.length + req.stroke.length, cache_mode: created.ok ? created.cacheMode : null };
   if (!created.ok) {
     await logCall(log, {
       model: aiConfig()!.model,
@@ -273,7 +274,7 @@ export async function pollJob(supabase: DB, userId: string, analysisId: string):
           collect_ms: Date.now() - t0 - saveMs,
           save_ms: saveMs,
           total_ms: j.started_at ? Date.now() - Date.parse(j.started_at) : null,
-          tokens: { input: usage?.input_tokens ?? 0, cached: usage?.input_tokens_details?.cached_tokens ?? 0, output: usage?.output_tokens ?? 0, reasoning: usage?.output_tokens_details?.reasoning_tokens ?? 0 },
+          tokens: { input: usage?.input_tokens ?? 0, cached: usage?.input_tokens_details?.cached_tokens ?? 0, cache_write: usage?.input_tokens_details?.cache_write_tokens ?? 0, output: usage?.output_tokens ?? 0, reasoning: usage?.output_tokens_details?.reasoning_tokens ?? 0 },
           cost_usd: Math.round(costOf(st.model, usage) * 1e6) / 1e6,
           calls: 1,
         },

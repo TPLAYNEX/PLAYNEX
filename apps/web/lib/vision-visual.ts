@@ -214,6 +214,19 @@ const RULES_V2 = (bands: QualityBand[]) =>
     NAMING,
   ].join("\n");
 
+/**
+ * GNOHUB V2 Essential (solo laboratorio): va DESPUÉS de las reglas V2 y del PROMPT MAESTRO, que no
+ * cambian. Solo reduce la EXTENSIÓN de la respuesta; el análisis se hace completo.
+ */
+export const ESSENTIAL_FORMAT = [
+  "FORMATO ESENCIAL (GNOHUB V2 Essential). Sustituye solo al punto 8 (FORMATO): cambia la EXTENSIÓN de la respuesta, NO el análisis. Haz íntegramente y con el mismo rigor todos los pasos y criterios anteriores (identificación del golpe, análisis temporal por fases, cadena cinética por segmentos, 6 apartados con sus máximos, errores trazables, una deficiencia resta en un solo apartado, separación entre error, hipótesis e incertidumbre, neutralidad y proporcionalidad). Escribir menos no es analizar menos ni puntuar distinto.",
+  "- phases y segments: status y confidence siempre; note vacía si status es ok; si no, hasta 12 palabras.",
+  "- errors: todos los campos de trazabilidad (kind, basis, fase, segmento, observed, frames, at, severity, confidence, primary, deducted, secondary con su justificación obligatoria si resta). why reúne causa, repercusión funcional y por qué resta o no (hasta 30 palabras). correction hasta 15 palabras. Sin ejercicio: se dará en el chat si el jugador lo pide.",
+  "- points: por apartado points, confidence, positives (hasta 3, de hasta 10 palabras), deficiencies (ids), evidence (1-2, de hasta 12 palabras, con su instante y su base), missing_for_higher (hasta 15 palabras; vacío si tiene el máximo) y justification (hasta 25 palabras).",
+  "- limitations: las limitaciones de observación relevantes, una sola vez (hasta 4, de hasta 12 palabras). checks: SOLO las mediciones dudosas o incorrectas (wrong o unclear), con nota de hasta 10 palabras; las correctas no se escriben.",
+  "- card como siempre (frases de hasta 20 palabras); summary: 1-2 frases. Las explicaciones extensas se generarán después en el chat a partir de esta evaluación, los fotogramas y las mediciones.",
+].join("\n");
+
 /** Reglas propias de la volea cortada de ataque (derecha y revés). */
 const VOLEA_CORTADA_RULES = [
   "REGLAS ESPECÍFICAS · VOLEA CORTADA DE ATAQUE (derecha o revés):",
@@ -242,7 +255,11 @@ const profileText = (p: StrokeProfile) =>
 
 /** Petición completa de la evaluación (lista para enviar a OpenAI en segundo plano). */
 export type VisionRequest = {
+  /** Reglas + instructions del propietario + PROMPT MAESTRO (1.er punto de caché). */
   system: string;
+  /** Contexto fijo del golpe (2.º punto de caché). */
+  stroke: string;
+  /** Fotogramas y datos de este análisis. */
   content: AiContent;
   frames: number;
   debug: Record<string, unknown>;
@@ -271,6 +288,8 @@ export async function buildVisionRequest(
     /** v1 (producción) o v2 (trazable, en pruebas administrativas). */
     version?: "v1" | "v2";
     bands?: QualityBand[];
+    /** Laboratorio: V2 completa (por defecto) o V2 Essential (misma evaluación, respuesta más breve). */
+    variant?: "full" | "essential";
     /** Laboratorio: otra versión del PROMPT MAESTRO (del historial). */
     promptOverride?: { text: string; meta: Partial<InstructionsMeta> | null; label: string } | null;
   },
@@ -297,6 +316,7 @@ export async function buildVisionRequest(
     version === "v2" ? RULES_V2(opts.bands ?? DEFAULT_SCORE_BANDS) : RULES,
     ...(memory.ownerInstructions ? [`INSTRUCCIONES PERMANENTES DEL PROPIETARIO:\n${memory.ownerInstructions}`] : []),
     ...(prompt.text ? [`INSTRUCCIONES PERMANENTES PARA EVALUAR GOLPES:\n${prompt.text}`] : []),
+    ...(version === "v2" && opts.variant === "essential" ? [ESSENTIAL_FORMAT] : []),
   ].join("\n\n");
   const integrity = async (text: string, meta: Partial<InstructionsMeta> | null) => {
     const sent = system.includes(text) ? text : "";
@@ -312,38 +332,48 @@ export async function buildVisionRequest(
     };
   };
 
-  const text = [
-    `Golpe indicado por el jugador: ${opts.strokeName} (${opts.stroke}). Compruébalo en stroke_check.`,
-    `Lateralidad indicada por el jugador: ${opts.laterality === "left" ? "zurdo" : opts.laterality === "right" ? "diestro" : "sin indicar"}. Perspectiva elegida: ${persp !== null ? `${persp}°` : opts.view ?? "sin indicar"}. Compruébalas en laterality_seen y perspective_seen.`,
+  // CONTEXTO FIJO DEL GOLPE (2.º punto de caché): igual para todos los análisis de este golpe
+  const ownSteps = Boolean(opts.coachText); // con metodología de un entrenador, los pasos son del jugador
+  const stroke = [
     memory.profile ? profileText(memory.profile) : "Perfil del golpe: no hay perfil importado para este golpe.",
     ...(version === "v2" && /^volea_cortada/.test(opts.stroke) ? [VOLEA_CORTADA_RULES] : []),
     ...(memory.engine?.spec ? [`REGLA DEL MOTOR (Documento 03, versión ${memory.engine.version}) para este golpe — rangos de referencia, armado esperado y secuencia:\n${JSON.stringify(memory.engine.spec).slice(0, 5000)}`] : []),
     ...(memory.engine?.rules.length ? [`Reglas biomecánicas de su familia:\n${memory.engine.rules.map((r) => `- ${r.label}: ${r.correction}`).join("\n")}`] : []),
     ...(opts.guide?.objective ? [`Objetivo del golpe (nuestra guía): ${opts.guide.objective}`] : []),
-    ...(steps ? [`Pasos del golpe (${opts.coachText ? "metodología del entrenador" : "nuestra metodología"}):\n${steps}`] : []),
-    ...(opts.coachText ? [`Metodología del entrenador:\n${opts.coachText.slice(0, 3000)}`] : []),
+    ...(steps && !ownSteps ? [`Pasos del golpe (nuestra metodología):\n${steps}`] : []),
     ...(memory.knowledge.length ? [`Conocimientos relacionados:\n${memory.knowledge.map((k) => `## ${k.title}\n${k.body}`).join("\n\n")}`] : []),
     ...(memory.corrections.length
       ? [`CORRECCIONES DE ENTRENADORES en análisis anteriores de este golpe (aplícalas):\n${memory.corrections.map((c) => `- ${c.item_label ?? ""} → ${c.verdict === "reject" ? "rechazado" : "modificado"}${c.modified_text ? `: ${c.modified_text}` : ""}${c.comment ? ` (${c.comment})` : ""}`).join("\n")}`]
       : []),
+  ].join("\n\n");
+  // DATOS DE ESTE ANÁLISIS (cambian siempre: van después de los fotogramas y no se guardan en caché)
+  const text = [
+    `Golpe indicado por el jugador: ${opts.strokeName} (${opts.stroke}). Compruébalo en stroke_check.`,
+    `Lateralidad indicada por el jugador: ${opts.laterality === "left" ? "zurdo" : opts.laterality === "right" ? "diestro" : "sin indicar"}. Perspectiva elegida: ${persp !== null ? `${persp}°` : opts.view ?? "sin indicar"}. Compruébalas en laterality_seen y perspective_seen.`,
+    ...(steps && ownSteps ? [`Pasos del golpe (metodología del entrenador):\n${steps}`] : []),
+    ...(opts.coachText ? [`Metodología del entrenador:\n${opts.coachText.slice(0, 3000)}`] : []),
     measureText ? `MEDICIONES CORPORALES calculadas del esqueleto (los ÚNICOS números válidos):\n${measureText}` : "No hay mediciones corporales válidas para este vídeo.",
     "Evalúa el golpe completo y responde con el JSON del esquema.",
   ].join("\n\n");
 
   return {
     system,
+    stroke,
     content: [...sheets.map((s) => ({ type: "image" as const, data: s.data, path: s.path })), { type: "text" as const, text }],
     frames: sheets.length,
     memoryMs,
     debug: {
       instructions: system,
+      stroke_context: stroke,
       text,
+      cache: { breakpoints: ["instructions", "stroke_context"], variable: "images + text" },
       images: sheets.map((s) => s.path),
       measurements,
       vision_instructions: { ...(await integrity(prompt.text, prompt.meta)), prompt: prompt.label },
       owner_instructions: await integrity(memory.ownerInstructions, memory.ownerMeta),
       version,
-      context: { system_chars: countChars(system), text_chars: countChars(text), est_tokens: Math.round((system.length + text.length) / 3.5) + sheets.length * 1500 },
+      variant: version === "v2" && opts.variant === "essential" ? "essential" : "full",
+      context: { system_chars: countChars(system), stroke_chars: countChars(stroke), text_chars: countChars(text), est_tokens: Math.round((system.length + stroke.length + text.length) / 3.5) + sheets.length * 1500 },
       memory: {
         profile: memory.profile?.title ?? null,
         engine: memory.engine ? { version: memory.engine.version, spec: Boolean(memory.engine.spec), rules: memory.engine.rules.map((r) => r.code) } : null,
@@ -357,10 +387,11 @@ export async function buildVisionRequest(
 }
 
 /** Reglas internas que pueden condicionar la nota, con su procedencia (para el detector de sesgos). */
-export function internalRules(): { source: "rules_v1" | "rules_v2" | "rules_volley"; text: string }[] {
+export function internalRules(): { source: "rules_v1" | "rules_v2" | "rules_volley" | "rules_essential"; text: string }[] {
   return [
     { source: "rules_v1", text: RULES },
     { source: "rules_v2", text: RULES_V2(DEFAULT_SCORE_BANDS) },
     { source: "rules_volley", text: VOLEA_CORTADA_RULES },
+    { source: "rules_essential", text: ESSENTIAL_FORMAT },
   ];
 }

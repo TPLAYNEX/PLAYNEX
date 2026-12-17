@@ -7,9 +7,9 @@ import { buttonClass } from "@/components/ui";
 import { useRouter } from "@/i18n/navigation";
 import { Markdown } from "@/components/vision/markdown";
 
-type Cfg = { source: "stored" | "video"; frames: number; resolution: number; grouping: "sheets" | "single" | "mixed"; version: "v1" | "v2"; prompt: string; model: string; repetitions: number; maxUsd: number };
-type Img = { data: string; label: string; w: number; h: number };
-type Estimate = { estimate: number; perRun?: number; inTok: number; outTok: number; priceKnown?: boolean; budget: { limit: number; spent: number; reserved: number; remaining: number }; images?: number };
+export type Cfg = { source: "stored" | "video" | "frameset"; frameset: string | null; frames: number; resolution: number; grouping: "sheets" | "single" | "mixed"; version: "v1" | "v2"; variant: "full" | "essential"; effort: "high" | "medium"; prompt: string; model: string; repetitions: number; maxUsd: number };
+export type Img = { data: string; label: string; w: number; h: number };
+export type Estimate = { estimate: number; probable?: number; perRun?: number; cold?: number; warm?: number; inTok: number; fixedTok?: number; variableTok?: number; outTok: number; outMeasured?: number; priceKnown?: boolean; budget: { limit: number; spent: number; reserved: number; remaining: number }; images?: number };
 
 const PRESETS: Record<"A" | "B" | "C", Partial<Cfg>> = {
   A: { source: "video", frames: 24, resolution: 280, grouping: "sheets" },
@@ -28,7 +28,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Ma
  * Fotogramas ORIGINALES del vídeo para la prueba: mismo plan que la web (16-24, más densos en el
  * impacto), al ancho pedido pero NUNCA mayor que el original, sin repetidos, con su etiqueta.
  */
-async function extractFrames(videoUrl: string, contactT: number, cfg: Cfg, onProgress: (n: number) => void): Promise<{ images: Img[]; native: { w: number; h: number }; duplicates: number }> {
+export async function extractFrames(videoUrl: string, contactT: number, cfg: Cfg, onProgress: (n: number) => void): Promise<{ images: Img[]; native: { w: number; h: number }; duplicates: number }> {
   const v = document.createElement("video");
   v.crossOrigin = "anonymous";
   v.muted = true;
@@ -119,10 +119,10 @@ async function extractFrames(videoUrl: string, contactT: number, cfg: Cfg, onPro
   return { images, native, duplicates };
 }
 
-export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, defaults }: { analysisId: string; videoUrl: string | null; contactT: number | null; models: string[]; prompts: { value: string; label: string }[]; defaults: { model: string } }) {
+export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, defaults, framesets }: { analysisId: string; videoUrl: string | null; contactT: number | null; models: string[]; prompts: { value: string; label: string }[]; defaults: { model: string }; framesets: { id: string; label: string }[] }) {
   const t = useTranslations("AdminLab");
   const router = useRouter();
-  const [cfg, setCfg] = useState<Cfg>({ source: videoUrl ? "video" : "stored", frames: 24, resolution: 280, grouping: "sheets", version: "v2", prompt: "v2", model: defaults.model, repetitions: 1, maxUsd: 0.6 });
+  const [cfg, setCfg] = useState<Cfg>({ source: videoUrl ? "video" : "stored", frameset: null, frames: 24, resolution: 280, grouping: "sheets", version: "v2", variant: "full", effort: "high", prompt: "v2", model: defaults.model, repetitions: 1, maxUsd: 0.6 });
   const [images, setImages] = useState<Img[] | null>(null);
   const [prep, setPrep] = useState<string | null>(null);
   const [est, setEst] = useState<Estimate | null>(null);
@@ -145,7 +145,7 @@ export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, def
         const out = await extractFrames(videoUrl, contactT, cfg, (n) => setPrep(t("extracting", { n })));
         imgs = out.images;
         setPrep(t("prepared", { images: imgs.length, frames: cfg.frames - out.duplicates, dup: out.duplicates, w: out.native.w, h: out.native.h, sizes: [...new Set(imgs.map((i) => `${i.w}×${i.h}`))].join(", ") }));
-      } else setPrep(t("storedPrepared"));
+      } else setPrep(t(cfg.source === "frameset" ? "framesetPrepared" : "storedPrepared"));
       setImages(imgs);
       const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "estimate", analysisId, config: cfg, sizes: imgs.map((i) => ({ w: i.w, h: i.h })) }) });
       const j = (await res.json()) as Estimate & { error?: string };
@@ -214,16 +214,28 @@ export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, def
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-sm">
           {t("source")}
-          <select className={`${sel} mt-1 w-full`} value={cfg.source} onChange={(e) => set({ source: e.target.value as Cfg["source"] })}>
+          <select
+            className={`${sel} mt-1 w-full`}
+            value={cfg.source === "frameset" ? `fs:${cfg.frameset}` : cfg.source}
+            onChange={(e) => {
+              const v = e.target.value;
+              set(v.startsWith("fs:") ? { source: "frameset", frameset: v.slice(3) } : { source: v as Cfg["source"], frameset: null });
+            }}
+          >
             <option value="stored">{t("sourceStored")}</option>
             <option value="video" disabled={!videoUrl}>
               {t("sourceVideo")}
             </option>
+            {framesets.map((f) => (
+              <option key={f.id} value={`fs:${f.id}`}>
+                {t("sourceFrameset", { label: f.label })}
+              </option>
+            ))}
           </select>
         </label>
         <label className="text-sm">
           {t("frames")}
-          <select className={`${sel} mt-1 w-full`} value={cfg.frames} disabled={cfg.source === "stored"} onChange={(e) => set({ frames: Number(e.target.value) })}>
+          <select className={`${sel} mt-1 w-full`} value={cfg.frames} disabled={cfg.source !== "video"} onChange={(e) => set({ frames: Number(e.target.value) })}>
             {[16, 20, 24].map((n) => (
               <option key={n}>{n}</option>
             ))}
@@ -231,7 +243,7 @@ export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, def
         </label>
         <label className="text-sm">
           {t("resolution")}
-          <select className={`${sel} mt-1 w-full`} value={cfg.resolution} disabled={cfg.source === "stored"} onChange={(e) => set({ resolution: Number(e.target.value) })}>
+          <select className={`${sel} mt-1 w-full`} value={cfg.resolution} disabled={cfg.source !== "video"} onChange={(e) => set({ resolution: Number(e.target.value) })}>
             {[280, 384, 512, 768].map((n) => (
               <option key={n} value={n}>
                 {n} px
@@ -241,7 +253,7 @@ export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, def
         </label>
         <label className="text-sm">
           {t("grouping")}
-          <select className={`${sel} mt-1 w-full`} value={cfg.grouping} disabled={cfg.source === "stored"} onChange={(e) => set({ grouping: e.target.value as Cfg["grouping"] })}>
+          <select className={`${sel} mt-1 w-full`} value={cfg.grouping} disabled={cfg.source !== "video"} onChange={(e) => set({ grouping: e.target.value as Cfg["grouping"] })}>
             <option value="sheets">{t("groupSheets")}</option>
             <option value="single">{t("groupSingle")}</option>
             <option value="mixed">{t("groupMixed")}</option>
@@ -252,6 +264,20 @@ export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, def
           <select className={`${sel} mt-1 w-full`} value={cfg.version} onChange={(e) => set({ version: e.target.value as Cfg["version"] })}>
             <option value="v1">V1</option>
             <option value="v2">V2</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          {t("variant")}
+          <select className={`${sel} mt-1 w-full`} value={cfg.variant} disabled={cfg.version !== "v2"} onChange={(e) => set({ variant: e.target.value as Cfg["variant"] })}>
+            <option value="full">{t("variantFull")}</option>
+            <option value="essential">{t("variantEssential")}</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          {t("effort")}
+          <select className={`${sel} mt-1 w-full`} value={cfg.effort} onChange={(e) => set({ effort: e.target.value as Cfg["effort"] })}>
+            <option value="high">{t("effortHigh")}</option>
+            <option value="medium">{t("effortMedium")}</option>
           </select>
         </label>
         <label className="text-sm">
@@ -293,6 +319,7 @@ export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, def
       {est ? (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="lab-estimate-box">
           <p className="font-bold">{t("estimateLine", { v: usd(est.estimate), reps: cfg.repetitions, inTok: est.inTok, outTok: est.outTok })}</p>
+          {est.probable !== undefined ? <p>{t("probableLine", { v: usd(est.probable), fixed: est.fixedTok ?? 0, variable: est.variableTok ?? 0, measured: est.outMeasured ?? 0 })}</p> : null}
           <p>{t("budgetLine", { spent: usd(est.budget.spent), reserved: usd(est.budget.reserved), remaining: usd(est.budget.remaining), limit: est.budget.limit })}</p>
           {est.priceKnown === false ? <p>{t("priceUnknown")}</p> : null}
           {est.estimate > est.budget.remaining || est.estimate > cfg.maxUsd ? (

@@ -2463,7 +2463,7 @@
         "month": "Usage this month: {cost} of {budget} USD ({calls} calls)",
         "none": "This analysis has no recorded OpenAI calls (it may predate the migration).",
         "analysisCost": "Cost of this analysis: {cost} ({n} calls)",
-        "tokens": "tokens: {input} input ({cached} cached) · {output} output ({reasoning} reasoning)",
+        "tokens": "tokens: {input} input ({cached} read from cache, {written} written to cache) · {output} output ({reasoning} reasoning)",
         "images": "{n} images",
         "frames": "Frames sent ({n})",
         "sheet": "Sheet {n}",
@@ -2565,7 +2565,8 @@
           "noDeduct": "Hypotheses, optimizations and limitations that did NOT deduct points: {n}",
           "notEvaluable": "Not evaluable: {v}"
         },
-        "openLab": "Open in the Calibration lab"
+        "openLab": "Open in the Calibration lab",
+        "cacheMark": "cache breakpoint {n}"
       }
     },
     "setup": {
@@ -3130,6 +3131,7 @@
         "rules_v1": "Internal rules V1 (players, unchanged until validated)",
         "rules_v2": "Internal rules V2 (admins)",
         "rules_volley": "Slice volley rules (V2)",
+        "rules_essential": "V2 Essential format (lab)",
         "vision_instructions": "MASTER PROMPT (V1, players)",
         "vision_instructions_v2": "MASTER PROMPT V2",
         "instructions": "General instructions"
@@ -3167,9 +3169,9 @@
     "no": "no",
     "noUpscale": "Images are never upscaled: if you ask for more resolution than the video has, the video's is used.",
     "preset": {
-      "A": "Test A · 24 × 280 px in sheets",
-      "B": "Test B · 24 × 512 px single",
-      "C": "Test C · 16 × 280 px + 8 × 512 px"
+      "A": "Image set 1 · 24 × 280 px in sheets",
+      "B": "Image set 2 · 24 × 512 px single",
+      "C": "Image set 3 · 16 × 280 px + 8 × 512 px"
     },
     "source": "Frames",
     "sourceStored": "Stored sheets",
@@ -3226,12 +3228,17 @@
       "hand": "Hand",
       "persp": "Angle",
       "total": "Score",
-      "confirmed": "Confirmed errors",
+      "confirmed": "Errors (conf./possible/improvable)",
       "hyp": "Hypotheses",
       "conf": "Confidence",
       "time": "Time",
-      "tokens": "Tokens (in/cached/out/reasoning)",
-      "cost": "Cost USD"
+      "tokens": "Tokens (in/out/reason.)",
+      "cost": "Cost USD",
+      "coachDiff": "Coach diff",
+      "qc": "Quality control",
+      "cache": "Cache (read/written)",
+      "frames": "Frames",
+      "review": "Team review"
     },
     "g": {
       "sheets": "in sheets",
@@ -3265,6 +3272,63 @@
     "delete": "Delete",
     "chatResults": "Chat test results",
     "chatRow": "{status} · {s} s · {cost} USD · frames: {images} · tokens {tokens}",
-    "showAnswer": "Show the full answer ({n} characters)"
+    "showAnswer": "Show the full answer ({n} characters)",
+    "sourceFrameset": "Same frames · {label}",
+    "framesetPrepared": "Exactly the same saved frames of a previous test will be used.",
+    "variant": "Response",
+    "variantFull": "Full V2",
+    "variantEssential": "V2 Essential (shorter)",
+    "effort": "Reasoning",
+    "effortHigh": "high",
+    "effortMedium": "medium",
+    "probableLine": "Likely with cache: {v} · fixed block ≈ {fixed} tokens (cached) · variable ≈ {variable} · output measured in {measured} test(s) (0 = cautious assumption)",
+    "framesUnsaved": "not saved",
+    "tableNote2": "Tokens: input/output/reasoning (reasoning is part of output). Cache: tokens read/written. Frames: fingerprint of the images sent (same fingerprint = same frames). Coach diff: score − coach average out of 100 (target < 5). Quality control: automatic warnings (repeated penalties, deductions for hypotheses…). A higher score does not mean a better evaluation.",
+    "spread": "{letter}: {n} repetitions with frames {frames} · score spread {range} points out of 100 (target ≤ 3)",
+    "rev": {
+      "add": "Review",
+      "done": "Invented {inv} · unjustified {unj} · corrections {cor}/5 · evidence {ev}/5",
+      "invented": "Invented errors",
+      "unjustified": "Unjustified",
+      "corrections": "Corrections (1-5)",
+      "evidence": "Evidence (1-5)",
+      "note": "Coach notes",
+      "save": "Save review"
+    },
+    "cmp": {
+      "title": "A-D configuration comparison (same frames, measurements and methodology)",
+      "hint": "Estimate the cost first (free). After confirming, tests run one by one: consecutive repetitions read the fixed block from cache and cost less. Without saved frames, the first test extracts 24 frames at 280 px in sheets (like the V2 reference test) and the rest use exactly those.",
+      "frames": "Frames",
+      "framesSaved": "Saved · {label}",
+      "framesNew": "Extract from the video (24 × 280 px in sheets) and save them",
+      "config": "Configuration",
+      "reps": "Repetitions",
+      "perRun": "Per test (no cache / cached)",
+      "tokens": "Estimated tokens",
+      "max": "Maximum",
+      "probable": "Likely",
+      "label": {
+        "A": "GPT-6.3 Astra · full V2 · high reasoning",
+        "B": "GPT-6.3 Astra · V2 Essential · high reasoning",
+        "C": "GPT-6.3 Astra · V2 Essential · medium reasoning",
+        "D": "GPT-6.2 Sol · V2 Essential · high reasoning"
+      },
+      "reference": "A reference result already exists: 0 repetitions reuses it at no cost.",
+      "modelMissing": "Note: {m} is not among the models available to the key; if OpenAI rejects it, nothing is charged.",
+      "coldWarm": "{cold} / {warm}",
+      "tok": "fixed {fixed} · variable {variable} · output {out} ({m})",
+      "measured": "measured",
+      "assumed": "cautious assumption",
+      "estimate": "Estimate comparison cost",
+      "total": "{n} tests · maximum {max} (no cache) · likely {prob}",
+      "remaining": "Remaining session budget: {v}",
+      "over": "The maximum exceeds the remaining budget: reduce repetitions.",
+      "confirm": "Confirm and run {n} tests (maximum {max})",
+      "progress": "Test {n} of {total} · configuration {k} · repetition {rep} · OpenAI working…",
+      "stopped": "Stopped at configuration {k} ({error}). Completed tests are in the table.",
+      "done": "Comparison finished: see the comparison table.",
+      "noVideo": "No original video: choose saved frames.",
+      "extracting": "Extracting frame {n}…"
+    }
   }
 }

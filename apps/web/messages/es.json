@@ -2463,7 +2463,7 @@
         "month": "Consumo del mes: {cost} de {budget} USD ({calls} llamadas)",
         "none": "Este análisis no tiene llamadas a OpenAI registradas (puede ser anterior a la migración).",
         "analysisCost": "Coste de este análisis: {cost} ({n} llamadas)",
-        "tokens": "tokens: {input} entrada ({cached} en caché) · {output} salida ({reasoning} de razonamiento)",
+        "tokens": "tokens: {input} entrada ({cached} leídos de caché, {written} escritos en caché) · {output} salida ({reasoning} de razonamiento)",
         "images": "{n} imágenes",
         "frames": "Fotogramas enviados ({n})",
         "sheet": "Hoja {n}",
@@ -2565,7 +2565,8 @@
           "noDeduct": "Hipótesis, optimizaciones y limitaciones que NO han restado puntos: {n}",
           "notEvaluable": "No evaluable: {v}"
         },
-        "openLab": "Abrir en el Laboratorio de calibración"
+        "openLab": "Abrir en el Laboratorio de calibración",
+        "cacheMark": "punto de corte de caché {n}"
       }
     },
     "setup": {
@@ -3130,6 +3131,7 @@
         "rules_v1": "Reglas internas V1 (jugadores, sin cambios hasta validar)",
         "rules_v2": "Reglas internas V2 (administración)",
         "rules_volley": "Reglas de volea cortada (V2)",
+        "rules_essential": "Formato V2 Essential (laboratorio)",
         "vision_instructions": "PROMPT MAESTRO (V1, jugadores)",
         "vision_instructions_v2": "PROMPT MAESTRO V2",
         "instructions": "Instrucciones generales"
@@ -3167,9 +3169,9 @@
     "no": "no",
     "noUpscale": "Las imágenes nunca se amplían: si pides más resolución que la del vídeo, se usa la del vídeo.",
     "preset": {
-      "A": "Prueba A · 24 × 280 px en hojas",
-      "B": "Prueba B · 24 × 512 px sueltas",
-      "C": "Prueba C · 16 × 280 px + 8 × 512 px"
+      "A": "Imagen 1 · 24 × 280 px en hojas",
+      "B": "Imagen 2 · 24 × 512 px sueltas",
+      "C": "Imagen 3 · 16 × 280 px + 8 × 512 px"
     },
     "source": "Fotogramas",
     "sourceStored": "Hojas guardadas",
@@ -3226,12 +3228,17 @@
       "hand": "Mano",
       "persp": "Persp.",
       "total": "Nota",
-      "confirmed": "Errores confirmados",
+      "confirmed": "Errores (conf./posibles/mejorables)",
       "hyp": "Hipótesis",
       "conf": "Confianza",
       "time": "Tiempo",
-      "tokens": "Tokens (ent./caché/sal./razon.)",
-      "cost": "Coste USD"
+      "tokens": "Tokens (ent./sal./razon.)",
+      "cost": "Coste USD",
+      "coachDiff": "Dif. entrenadores",
+      "qc": "Control calidad",
+      "cache": "Caché (leída/escrita)",
+      "frames": "Fotogramas",
+      "review": "Valoración del equipo"
     },
     "g": {
       "sheets": "en hojas",
@@ -3265,6 +3272,63 @@
     "delete": "Eliminar",
     "chatResults": "Resultados de las pruebas de chat",
     "chatRow": "{status} · {s} s · {cost} USD · fotogramas: {images} · tokens {tokens}",
-    "showAnswer": "Ver la respuesta completa ({n} caracteres)"
+    "showAnswer": "Ver la respuesta completa ({n} caracteres)",
+    "sourceFrameset": "Mismos fotogramas · {label}",
+    "framesetPrepared": "Se usarán exactamente los mismos fotogramas guardados de una prueba anterior.",
+    "variant": "Respuesta",
+    "variantFull": "V2 completa",
+    "variantEssential": "V2 Essential (más breve)",
+    "effort": "Razonamiento",
+    "effortHigh": "alto",
+    "effortMedium": "medio",
+    "probableLine": "Probable con caché: {v} · bloque fijo ≈ {fixed} tokens (se guarda en caché) · variable ≈ {variable} · salida medida en {measured} prueba/s (0 = supuesto prudente)",
+    "framesUnsaved": "no guardados",
+    "tableNote2": "Tokens: entrada/salida/razonamiento (el razonamiento va dentro de la salida). Caché: tokens leídos/escritos. Fotogramas: huella de las imágenes enviadas (misma huella = mismos fotogramas). Dif. entrenadores: nota − media de entrenadores sobre 100 (objetivo < 5). Control de calidad: avisos automáticos (penalizaciones repetidas, descuentos por hipótesis…). Una nota más alta no significa una evaluación mejor.",
+    "spread": "{letter}: {n} repeticiones con los fotogramas {frames} · variación de la nota {range} puntos sobre 100 (objetivo ≤ 3)",
+    "rev": {
+      "add": "Valorar",
+      "done": "Inventados {inv} · injustif. {unj} · correcciones {cor}/5 · evidencias {ev}/5",
+      "invented": "Errores inventados",
+      "unjustified": "Injustificados",
+      "corrections": "Correcciones (1-5)",
+      "evidence": "Evidencias (1-5)",
+      "note": "Observaciones del entrenador",
+      "save": "Guardar valoración"
+    },
+    "cmp": {
+      "title": "Comparación de configuraciones A-D (mismos fotogramas, mediciones y metodología)",
+      "hint": "Calcula primero el coste (no gasta nada). Al confirmar, las pruebas se hacen una a una: las repeticiones seguidas leen el bloque fijo de la caché y salen más baratas. Si no hay fotogramas guardados, la primera prueba extrae 24 fotogramas a 280 px en hojas (como la prueba V2 de referencia) y las demás usan exactamente esos.",
+      "frames": "Fotogramas",
+      "framesSaved": "Guardados · {label}",
+      "framesNew": "Extraer del vídeo (24 × 280 px en hojas) y guardarlos",
+      "config": "Configuración",
+      "reps": "Repeticiones",
+      "perRun": "Por prueba (sin caché / con caché)",
+      "tokens": "Tokens estimados",
+      "max": "Máximo",
+      "probable": "Probable",
+      "label": {
+        "A": "GPT-6.3 Astra · V2 completa · razonamiento alto",
+        "B": "GPT-6.3 Astra · V2 Essential · razonamiento alto",
+        "C": "GPT-6.3 Astra · V2 Essential · razonamiento medio",
+        "D": "GPT-6.2 Sol · V2 Essential · razonamiento alto"
+      },
+      "reference": "Ya hay un resultado de referencia: 0 repeticiones lo reutiliza sin gastar.",
+      "modelMissing": "Atención: {m} no aparece en los modelos disponibles con la clave; si OpenAI lo rechaza, no se cobra.",
+      "coldWarm": "{cold} / {warm}",
+      "tok": "fijo {fixed} · variable {variable} · salida {out} ({m})",
+      "measured": "medida",
+      "assumed": "supuesto prudente",
+      "estimate": "Calcular coste de la comparación",
+      "total": "{n} pruebas · máximo {max} (sin caché) · probable {prob}",
+      "remaining": "Presupuesto restante de la sesión: {v}",
+      "over": "El máximo supera el presupuesto restante: reduce las repeticiones.",
+      "confirm": "Confirmar y ejecutar {n} pruebas (máximo {max})",
+      "progress": "Prueba {n} de {total} · configuración {k} · repetición {rep} · OpenAI trabajando…",
+      "stopped": "Se ha detenido en la configuración {k} ({error}). Las pruebas ya hechas están en la tabla.",
+      "done": "Comparación terminada: mira la tabla comparativa.",
+      "noVideo": "No hay vídeo original: elige fotogramas guardados.",
+      "extracting": "Extrayendo fotograma {n}…"
+    }
   }
 }

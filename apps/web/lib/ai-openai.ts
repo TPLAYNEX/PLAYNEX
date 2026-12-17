@@ -26,26 +26,61 @@ export function aiConfig(kind: "vision" | "chat" = "vision"): { key: string; mod
   return { key, model: kind === "chat" ? process.env.OPENAI_CHAT_MODEL || vision : vision };
 }
 
-/** Precio por millón de tokens (USD). Se puede cambiar con OPENAI_PRICE_INPUT/CACHED/OUTPUT. */
-const PRICES: Record<string, { input: number; cached: number; output: number }> = {
-  "gpt-6.3-astra": { input: 8, cached: 0.4, output: 40 },
-  "gpt-6.2-astra": { input: 8, cached: 0.4, output: 40 },
-  "gpt-6-astra": { input: 10, cached: 1, output: 50 },
+/**
+ * Tarifas oficiales por millón de tokens (USD, Standard, contexto corto; precios de OpenAI
+ * revisados el 17-12-2026): entrada, lectura de caché, ESCRITURA de caché de 30 min (1,25 × entrada)
+ * y salida. Se pueden cambiar con OPENAI_PRICE_INPUT/CACHED/CACHE_WRITE/OUTPUT.
+ */
+const PRICES: Record<string, { input: number; cached: number; write: number; output: number }> = {
+  "gpt-6.3-astra": { input: 8, cached: 0.4, write: 10, output: 40 },
+  "gpt-6.2-astra": { input: 8, cached: 0.4, write: 10, output: 40 },
+  "gpt-6-astra": { input: 10, cached: 1, write: 12.5, output: 50 },
+  "gpt-6.2-sol": { input: 2, cached: 0.1, write: 2.5, output: 10 },
+  "gpt-6-sol": { input: 2, cached: 0.2, write: 2.5, output: 10 },
+  "gpt-6.1-terra": { input: 1, cached: 0.05, write: 1.25, output: 5 },
+  "gpt-6-luna": { input: 0.1, cached: 0.01, write: 0.125, output: 0.5 },
 };
+/** ¿Tenemos la tarifa oficial de este modelo? (si no, se usa la de gpt-6.3-astra, la más cara de la lista). */
+export const priceKnown = (model: string) => model in PRICES;
 export function priceOf(model: string) {
   const base = PRICES[model] ?? PRICES["gpt-6.3-astra"]!;
   const n = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
-  return { input: n(process.env.OPENAI_PRICE_INPUT, base.input), cached: n(process.env.OPENAI_PRICE_CACHED, base.cached), output: n(process.env.OPENAI_PRICE_OUTPUT, base.output) };
+  // Las variables de entorno solo ajustan el modelo de producción (no los del laboratorio)
+  const env = model === (process.env.OPENAI_MODEL || "gpt-6.3-astra");
+  return {
+    input: env ? n(process.env.OPENAI_PRICE_INPUT, base.input) : base.input,
+    cached: env ? n(process.env.OPENAI_PRICE_CACHED, base.cached) : base.cached,
+    write: env ? n(process.env.OPENAI_PRICE_CACHE_WRITE, base.write) : base.write,
+    output: env ? n(process.env.OPENAI_PRICE_OUTPUT, base.output) : base.output,
+  };
 }
 export const MONTHLY_BUDGET_USD = Number(process.env.AI_MONTHLY_BUDGET_USD) || 20;
 
-export type Usage = { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number }; output_tokens_details?: { reasoning_tokens?: number } };
+export type Usage = {
+  input_tokens?: number;
+  output_tokens?: number;
+  input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number; cache_write_tokens_details?: { ttl_30m_tokens?: number; ttl_12h_tokens?: number } };
+  output_tokens_details?: { reasoning_tokens?: number };
+};
+/** Tokens escritos en la caché (OpenAI los informa «cuando están disponibles»). */
+export const cacheWriteOf = (u: Usage | null | undefined) => Math.max(0, u?.input_tokens_details?.cache_write_tokens ?? 0);
+
+/**
+ * Coste real de una llamada. input_tokens INCLUYE los leídos de caché y los escritos en caché:
+ * cada token se cobra UNA sola vez, a su tarifa (normal, lectura o escritura). Escritura de 12 h
+ * (no la usamos) = 2,5 × entrada.
+ */
 export function costOf(model: string, u: Usage | null | undefined): number {
   if (!u) return 0;
   const p = priceOf(model);
-  const cached = u.input_tokens_details?.cached_tokens ?? 0;
-  const input = Math.max(0, (u.input_tokens ?? 0) - cached);
-  return (input * p.input + cached * p.cached + (u.output_tokens ?? 0) * p.output) / 1_000_000;
+  const total = Math.max(0, u.input_tokens ?? 0);
+  const cached = Math.min(total, Math.max(0, u.input_tokens_details?.cached_tokens ?? 0));
+  const write = Math.min(total - cached, cacheWriteOf(u));
+  const d = u.input_tokens_details?.cache_write_tokens_details;
+  const w12 = Math.min(write, Math.max(0, d?.ttl_12h_tokens ?? 0));
+  const w30 = write - w12;
+  const plain = total - cached - write;
+  return (plain * p.input + cached * p.cached + w30 * p.write + w12 * p.input * 2.5 + (u.output_tokens ?? 0) * p.output) / 1_000_000;
 }
 
 /** Consumo del mes (todas las llamadas). */
@@ -79,6 +114,7 @@ export async function logCall(log: CallLog | undefined, row: { model: string; st
       error: row.error?.slice(0, 1000) ?? null,
       input_tokens: u.input_tokens ?? 0,
       cached_tokens: u.input_tokens_details?.cached_tokens ?? 0,
+      cache_write_tokens: cacheWriteOf(u),
       output_tokens: u.output_tokens ?? 0,
       reasoning_tokens: u.output_tokens_details?.reasoning_tokens ?? 0,
       images: row.images,
@@ -409,6 +445,8 @@ export async function verifyConnection(): Promise<{ configured: boolean; ok: boo
  */
 export async function aiBackgroundCreate(opts: {
   system: string;
+  /** Contexto FIJO del golpe (perfil, regla del motor, conocimientos, correcciones): 2.º punto de caché. */
+  stroke?: string;
   content: AiContent;
   maxTokens: number;
   effort: "low" | "medium" | "high";
@@ -416,30 +454,64 @@ export async function aiBackgroundCreate(opts: {
   cacheKey: string;
   /** Laboratorio: otro modelo de OpenAI (por defecto, el de producción). */
   model?: string;
-}): Promise<{ ok: true; id: string; requestId: string | null } | { ok: false; status: number; code: string; message: string; requestId: string | null }> {
+}): Promise<{ ok: true; id: string; requestId: string | null; cacheMode: "explicit" | "legacy" } | { ok: false; status: number; code: string; message: string; requestId: string | null }> {
   const base = aiConfig();
   const cfg = base ? { ...base, model: opts.model || base.model } : null;
   if (!cfg) return { ok: false, status: 0, code: "not_configured", message: "OPENAI_API_KEY no está configurada", requestId: null };
-  const res = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}` },
-    body: JSON.stringify({
-      model: cfg.model,
-      instructions: opts.system,
-      input: [{ role: "user", content: toInput(opts.content) }],
-      max_output_tokens: opts.maxTokens,
-      reasoning: { effort: opts.effort },
-      background: true,
-      store: true,
-      prompt_cache_key: opts.cacheKey,
-      text: { format: { type: "json_schema", name: opts.schema.name, schema: opts.schema.schema, strict: true } },
-    }),
-    signal: AbortSignal.timeout(30000),
-  }).catch((e: unknown) => ({ ok: false, status: 0, headers: new Headers(), json: async () => ({ error: { message: String(e).slice(0, 300), code: "network" } }) }) as unknown as Response);
+  const common = {
+    model: cfg.model,
+    max_output_tokens: opts.maxTokens,
+    reasoning: { effort: opts.effort },
+    background: true,
+    store: true,
+    prompt_cache_key: opts.cacheKey,
+    text: { format: { type: "json_schema", name: opts.schema.name, schema: opts.schema.schema, strict: true } },
+  };
+  /**
+   * CACHÉ (documentación oficial de OpenAI, modelos GPT-5.6 y posteriores): las instrucciones
+   * reutilizables van en un mensaje «developer» (las «instructions» de nivel superior no admiten
+   * punto de corte) y se marcan con prompt_cache_breakpoint. Orden, de lo fijo a lo variable:
+   *   1. reglas + instrucciones del propietario + PROMPT MAESTRO (iguales para todos los golpes) ← corte 1
+   *   2. contexto fijo del golpe (perfil biomecánico, motor, conocimientos, correcciones)          ← corte 2
+   *   3. fotogramas, mediciones y datos del jugador (cambian en cada análisis; no se escriben en caché)
+   * Modo explícito: solo se escribe en caché hasta los puntos marcados.
+   */
+  const bp = { prompt_cache_breakpoint: { mode: "explicit" } };
+  const explicit = {
+    ...common,
+    prompt_cache_options: { mode: "explicit" },
+    input: [
+      { role: "developer", content: [{ type: "input_text", text: opts.system, ...bp }] },
+      ...(opts.stroke ? [{ role: "user", content: [{ type: "input_text", text: opts.stroke, ...bp }] }] : []),
+      { role: "user", content: toInput(opts.content) },
+    ],
+  };
+  // Formato anterior (sin puntos de corte), solo si OpenAI rechazara el nuevo: mismo texto
+  const legacy = {
+    ...common,
+    instructions: opts.system,
+    input: [{ role: "user", content: [...(opts.stroke ? [{ type: "input_text", text: opts.stroke }] : []), ...toInput(opts.content)] }],
+  };
+  const send = (body: unknown) =>
+    fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    }).catch((e: unknown) => ({ ok: false, status: 0, headers: new Headers(), json: async () => ({ error: { message: String(e).slice(0, 300), code: "network" } }) }) as unknown as Response);
+  let cacheMode: "explicit" | "legacy" = "explicit";
+  let res = await send(explicit);
+  type J = Omit<ResponseJson, "error"> & { error?: { message?: string; code?: string; param?: string } | null };
+  let j = ((await res.json().catch(() => null)) ?? {}) as J;
+  // Un 400 por los parámetros de caché no se cobra: se repite al momento con el formato anterior
+  if (res.status === 400 && /prompt_cache|breakpoint/i.test(`${j.error?.param ?? ""} ${j.error?.message ?? ""}`)) {
+    cacheMode = "legacy";
+    res = await send(legacy);
+    j = ((await res.json().catch(() => null)) ?? {}) as J;
+  }
   const requestId = res.headers.get("x-request-id");
-  const j = ((await res.json().catch(() => null)) ?? {}) as ResponseJson;
   if (!res.ok || !j.id) return { ok: false, status: res.status, code: j.error?.code ?? `http_${res.status}`, message: (j.error?.message ?? `HTTP ${res.status}`).slice(0, 500), requestId };
-  return { ok: true, id: j.id, requestId };
+  return { ok: true, id: j.id, requestId, cacheMode };
 }
 
 export type BackgroundState =

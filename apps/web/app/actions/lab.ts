@@ -35,3 +35,29 @@ export async function deleteLabReference(formData: FormData): Promise<void> {
   await s.supabase.from("vision_lab_references").delete().eq("id", id);
   revalidatePath("/[locale]/admin/vision/lab", "page");
 }
+
+/**
+ * Valoración MANUAL de una prueba del laboratorio (errores inventados o injustificados, calidad de
+ * correcciones y de evidencias). Es del equipo: no cambia ninguna nota ni se envía al modelo.
+ */
+export async function saveLabRunReview(formData: FormData): Promise<void> {
+  const s = await staff();
+  if (!s) return;
+  const id = String(formData.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  const int = (k: string, lo: number, hi: number) => {
+    const v = String(formData.get(k) ?? "").trim();
+    return v && Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Math.round(Number(v)))) : null;
+  };
+  const review = {
+    invented: int("invented", 0, 50),
+    unjustified: int("unjustified", 0, 50),
+    corrections: int("corrections", 1, 5),
+    evidence: int("evidence", 1, 5),
+    note: String(formData.get("note") ?? "").trim().slice(0, 1500) || null,
+    by: s.user.id,
+    at: new Date().toISOString(),
+  };
+  await s.supabase.from("vision_lab_runs").update({ review }).eq("id", id);
+  revalidatePath("/[locale]/admin/vision/lab", "page");
+}
