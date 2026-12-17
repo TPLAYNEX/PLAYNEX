@@ -414,8 +414,11 @@ export async function aiBackgroundCreate(opts: {
   effort: "low" | "medium" | "high";
   schema: { name: string; schema: Record<string, unknown> };
   cacheKey: string;
+  /** Laboratorio: otro modelo de OpenAI (por defecto, el de producción). */
+  model?: string;
 }): Promise<{ ok: true; id: string; requestId: string | null } | { ok: false; status: number; code: string; message: string; requestId: string | null }> {
-  const cfg = aiConfig();
+  const base = aiConfig();
+  const cfg = base ? { ...base, model: opts.model || base.model } : null;
   if (!cfg) return { ok: false, status: 0, code: "not_configured", message: "OPENAI_API_KEY no está configurada", requestId: null };
   const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",

@@ -7,8 +7,8 @@ type DB = Awaited<ReturnType<typeof createClient>>;
 type Row = { task: string; status: string; cost_usd: number | string; user_id: string | null; analysis_id: string | null; created_at: string; request: { conversation?: string | null } | null };
 
 /** Tipo de coste de cada llamada. */
-export const costCategory = (task: string): "evaluation" | "analysisChat" | "generalChat" | "other" =>
-  task === "vision_review" || task === "stroke_check" ? "evaluation" : task === "chat_analysis" ? "analysisChat" : task === "chat_general" || task === "chat" ? "generalChat" : "other";
+export const costCategory = (task: string): "evaluation" | "analysisChat" | "generalChat" | "lab" | "other" =>
+  task.startsWith("lab_") || task.startsWith("calibration_") ? "lab" : task === "vision_review" || task === "stroke_check" ? "evaluation" : task === "chat_analysis" ? "analysisChat" : task === "chat_general" || task === "chat" ? "generalChat" : "other";
 
 /**
  * Control económico de la IA (solo administración): consumo de hoy y del mes por tipo, medias por
@@ -31,7 +31,7 @@ export async function AiCosts({ supabase, alerts }: { supabase: DB; alerts: numb
   const sum = (rs: Row[]) => rs.reduce((a, r) => a + cost(r), 0);
   const month = sum(rows);
   const today = sum(rows.filter((r) => Date.parse(r.created_at) >= dayStart.getTime()));
-  const cats = ["evaluation", "analysisChat", "generalChat", "other"] as const;
+  const cats = ["evaluation", "analysisChat", "generalChat", "lab", "other"] as const;
   const byCat = Object.fromEntries(cats.map((c) => [c, rows.filter((r) => costCategory(r.task) === c)])) as Record<(typeof cats)[number], Row[]>;
   const analyses = new Set(byCat.evaluation.filter((r) => r.task === "vision_review" && r.status === "ok").map((r) => r.analysis_id).filter(Boolean));
   const convs = new Set([...byCat.analysisChat, ...byCat.generalChat].map((r) => r.request?.conversation).filter(Boolean));

@@ -2,8 +2,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { deleteAiDocument, deleteAiKnowledge, runAiTask, setAiKnowledgeStatus } from "@/app/actions/ai";
 import { AiCosts } from "@/components/admin/ai-costs";
 import { OpenAiStatus } from "@/components/admin/openai-status";
-import { manageCorrection } from "@/app/actions/ai";
-import { DEFAULT_SCORE_BANDS, parseScoreBands } from "@playnex/core";
+import { manageCorrection, restoreInstructions } from "@/app/actions/ai";
+import { internalRules } from "@/lib/vision-visual";
+import { DEFAULT_SCORE_BANDS, parseScoreBands, scanBias } from "@playnex/core";
 import { AdvancedForm, CapacityTest, KnowledgeForm, PdfUpload, SettingsForm } from "@/components/ai-admin-forms";
 import { Badge, buttonClass, Card, cn } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -53,6 +54,13 @@ export default async function AdminAiPage({
     supabase.from("ai_documents").select("id, title, status, error, pages, created_at").order("created_at", { ascending: false }).limit(30),
     supabase.from("ai_settings").select("key, value"),
   ]);
+  const { data: history } = await supabase.from("ai_settings_history").select("id, key, value, meta, saved_at").order("saved_at", { ascending: false }).limit(20);
+  // Detector de sesgos por procedencia: reglas internas y cada texto de instrucciones guardado
+  const sources: { source: string; text: string }[] = [
+    ...internalRules(),
+    ...(["vision_instructions", "vision_instructions_v2", "instructions"] as const).filter((k) => typeof set.get(k) === "string").map((k) => ({ source: k, text: set.get(k) as string })),
+  ];
+  const biasHits = sources.flatMap((x) => scanBias(x.text).map((h) => ({ ...h, where: x.source })));
   const { data: corrections } = await supabase
     .from("vision_diagnosis_reviews")
     .select("id, item_label, verdict, modified_text, comment, active, created_at, vision_analyses(vision_videos(stroke))")
@@ -92,6 +100,48 @@ export default async function AdminAiPage({
             limits={{ chat_daily: Number((set.get("ai_limits") as { chat_daily?: number } | undefined)?.chat_daily ?? 40), analysis_chat_daily: Number((set.get("ai_limits") as { analysis_chat_daily?: number } | undefined)?.analysis_chat_daily ?? 30) }}
           />
         </div>
+      </Card>
+      <Card data-testid="ai-neutrality">
+        <h2 className="font-bold">{t("neutrality.title")}</h2>
+        <ul className="mt-2 space-y-1 text-sm" data-testid="neutrality-sources">
+          {sources.map((x) => {
+            const n = biasHits.filter((h) => h.where === x.source).length;
+            return (
+              <li key={x.source} className={n ? "text-red-800" : ""}>
+                {n ? "⚠" : "✓"} {t(`neutrality.source.${x.source}` as "neutrality.source.rules_v1")}: {n ? t("neutrality.found", { n }) : t("neutrality.none")}
+              </li>
+            );
+          })}
+        </ul>
+        {biasHits.length ? (
+          <ul className="mt-2 space-y-1 text-sm text-red-800" data-testid="neutrality-hits">
+            {biasHits.map((h, i) => (
+              <li key={i}>
+                ⚠ <b>{t(`neutrality.code.${h.code}` as "neutrality.code.doubt_lower")}</b> ({t(`neutrality.source.${h.where}` as "neutrality.source.rules_v1")}): «{h.sentence}»
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="mt-2 text-xs text-muted">{t("neutrality.disclaimer")}</p>
+        <p className="mt-1 text-xs text-muted">{t("neutrality.hint")}</p>
+        <h3 className="mt-4 text-sm font-bold">{t("history.title")}</h3>
+        {(history ?? []).length ? (
+          <ul className="mt-1 divide-y divide-ink/10 text-sm" data-testid="instructions-history">
+            {((history ?? []) as { id: number; key: string; value: unknown; meta: { version?: number } | null; saved_at: string }[]).map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                <span>
+                  {h.key === "vision_instructions" ? t("history.vision") : h.key === "vision_instructions_v2" ? t("history.visionV2") : t("history.general")} · v{h.meta?.version ?? "—"} · {typeof h.value === "string" ? Array.from(h.value).length.toLocaleString(locale) : 0} {t("history.chars")} · {df.format(new Date(h.saved_at))}
+                </span>
+                <form action={restoreInstructions}>
+                  <input type="hidden" name="id" value={h.id} />
+                  <button className="text-xs font-semibold text-petrol hover:underline">{t("history.restore")}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-xs text-muted">{t("history.empty")}</p>
+        )}
       </Card>
       <Card data-testid="ai-corrections">
         <h2 className="font-bold">{t("corrections.title")}</h2>
@@ -289,6 +339,7 @@ export default async function AdminAiPage({
               <SettingsForm
                 instructions={typeof set.get("instructions") === "string" ? (set.get("instructions") as string) : ""}
                 visionInstructions={typeof set.get("vision_instructions") === "string" ? (set.get("vision_instructions") as string) : ""}
+                visionInstructionsV2={typeof set.get("vision_instructions_v2") === "string" ? (set.get("vision_instructions_v2") as string) : null}
                 topics={Array.isArray(set.get("research_topics")) ? (set.get("research_topics") as string[]) : []}
                 every={Number(set.get("research_every_hours") ?? 168)}
                 research={configured}

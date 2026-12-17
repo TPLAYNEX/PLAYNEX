@@ -2323,7 +2323,8 @@
       "engineNone": "Motor biomecánico: sin configuración (importa el archivo)",
       "provisional": "provisional, pendiente de validación",
       "validatedCfg": "validada",
-      "openValidate": "Abrir el modo de validación"
+      "openValidate": "Abrir el modo de validación",
+      "openLab": "Laboratorio de calibración"
     },
     "biomech": {
       "title": "Motor biomecánico GNOHUB",
@@ -2549,12 +2550,22 @@
           "visibility_deduction": "Descuento por falta de visibilidad",
           "unexplained_gap": "Puntos no obtenidos sin error registrado",
           "unknown_error_ref": "Referencia a un error inexistente",
-          "no_positive_evidence": "Nota alta sin evidencias positivas"
+          "no_positive_evidence": "Nota alta sin evidencias positivas",
+          "aesthetic_deduction": "Descuento por una diferencia estética"
         },
         "qcNone": "Sin incidencias.",
         "qcV1": "El control de calidad necesita la evaluación v2.",
         "contradictions": "Mediciones contradichas por el vídeo: {n} · no comprobables: {unclear}",
-        "rawResponse": "Respuesta estructurada original"
+        "rawResponse": "Respuesta estructurada original",
+        "neutrality": {
+          "title": "Neutralidad de este análisis",
+          "ok": "Las instrucciones enviadas no contienen ninguna regla que obligue a bajar o subir la nota sin justificación.",
+          "noRequest": "No se guardaron las instrucciones enviadas en este análisis.",
+          "criteria": "Criterios: 6 apartados con sus pesos (10/15/25/25/15/10); la nota es la suma del servidor, sin multiplicadores ni límites añadidos.",
+          "noDeduct": "Hipótesis, optimizaciones y limitaciones que NO han restado puntos: {n}",
+          "notEvaluable": "No evaluable: {v}"
+        },
+        "openLab": "Abrir en el Laboratorio de calibración"
       }
     },
     "setup": {
@@ -3063,7 +3074,8 @@
         "evaluation": "Evaluaciones biomecánicas",
         "analysisChat": "Chat de cada análisis",
         "generalChat": "Entrenador IA (chat general)",
-        "other": "Otras funciones"
+        "other": "Otras funciones",
+        "lab": "Laboratorio de calibración"
       }
     },
     "advanced": {
@@ -3095,6 +3107,164 @@
         "reject": "Rechazada",
         "modify": "Modificada"
       }
-    }
+    },
+    "neutrality": {
+      "title": "Neutralidad de la puntuación",
+      "ok": "No hay ninguna instrucción activa que obligue a reducir (o subir) una nota sin justificación biomecánica.",
+      "rules": "reglas internas",
+      "instructions": "instrucciones permanentes",
+      "hint": "Se revisan las reglas internas y tus instrucciones permanentes guardadas. Si aparece algo, edítalo arriba: la versión anterior queda en el historial.",
+      "code": {
+        "doubt_lower": "Ante la duda, bajar la nota",
+        "lower_when_unsure": "Bajar la nota cuando falta información",
+        "avoid_high": "Evitar notas altas",
+        "conservative": "Ser conservador con las notas",
+        "reserve_top": "Reservar las notas máximas",
+        "cap_pro": "Límite de nota para un nivel",
+        "always_errors": "Buscar siempre errores",
+        "penalize_unverifiable": "Penalizar lo que no se puede comprobar",
+        "fixed_distribution": "Distribución fija de notas",
+        "identity": "Identidad o nivel del jugador"
+      },
+      "source": {
+        "rules_v1": "Reglas internas V1 (jugadores, sin cambios hasta validar)",
+        "rules_v2": "Reglas internas V2 (administración)",
+        "rules_volley": "Reglas de volea cortada (V2)",
+        "vision_instructions": "PROMPT MAESTRO (V1, jugadores)",
+        "vision_instructions_v2": "PROMPT MAESTRO V2",
+        "instructions": "Instrucciones generales"
+      },
+      "found": "{n} posibles instrucciones problemáticas",
+      "none": "no se han encontrado expresiones problemáticas",
+      "disclaimer": "El detector busca expresiones conocidas que sesgan la nota. Que no encuentre ninguna NO garantiza que no haya sesgos: los resultados deben validarse con vídeos reales y valoraciones de entrenadores en el Laboratorio de calibración."
+    },
+    "history": {
+      "title": "Historial de instrucciones (reversible)",
+      "vision": "Instrucciones de Vision",
+      "general": "Instrucciones generales",
+      "chars": "caracteres",
+      "restore": "Restaurar esta versión",
+      "empty": "Todavía no hay versiones anteriores: se guardan a partir de ahora cada vez que cambies las instrucciones.",
+      "visionV2": "PROMPT MAESTRO V2"
+    },
+    "fVisionInstructionsV2": "PROMPT MAESTRO V2 (evaluación V2 · solo administración)",
+    "fVisionInstructionsV2Hint": "Versión del PROMPT MAESTRO con el principio de neutralidad. Solo la usa la evaluación V2 (administración y laboratorio). La V1 de los jugadores sigue con el PROMPT MAESTRO de arriba."
+  },
+  "AdminLab": {
+    "title": "Laboratorio de calibración",
+    "subtitle": "Pruebas de la evaluación con OpenAI solo para administración. No cambian las evaluaciones ni las notas de los jugadores; al modelo no se le envían notas anteriores, el nivel ni la identidad del jugador.",
+    "budget": "Presupuesto de la sesión de validación: gastado {spent} USD · en marcha {reserved} USD · quedan {remaining} USD de {limit} USD",
+    "offline": "OpenAI no está configurado en el servidor.",
+    "pick": "1. Elige el análisis",
+    "pickHint": "Análisis con fotogramas guardados (los más recientes primero). Para probar un vídeo nuevo, analízalo primero en Vision y vuelve aquí:",
+    "newVideo": "subir un vídeo nuevo",
+    "left": "zurdo",
+    "right": "diestro",
+    "hasVideo": "vídeo original",
+    "notFound": "No se encuentra el análisis.",
+    "videoInfo": "Vídeo original {w} × {h} px · {d} s · impacto estimado en {impact} s · vídeo disponible: {video} · hojas guardadas: {sheets}",
+    "yes": "sí",
+    "no": "no",
+    "noUpscale": "Las imágenes nunca se amplían: si pides más resolución que la del vídeo, se usa la del vídeo.",
+    "preset": {
+      "A": "Prueba A · 24 × 280 px en hojas",
+      "B": "Prueba B · 24 × 512 px sueltas",
+      "C": "Prueba C · 16 × 280 px + 8 × 512 px"
+    },
+    "source": "Fotogramas",
+    "sourceStored": "Hojas guardadas",
+    "sourceVideo": "Del vídeo original",
+    "frames": "Número de fotogramas",
+    "resolution": "Resolución (ancho)",
+    "grouping": "Agrupación",
+    "groupSheets": "En hojas (4 × 3)",
+    "groupSingle": "Sueltos",
+    "groupMixed": "Mixto (8 del impacto a 512 px sueltos)",
+    "version": "Versión de metodología",
+    "prompt": "PROMPT MAESTRO",
+    "promptV2": "V2 (con el principio de neutralidad)",
+    "promptV1": "V1 (el de los jugadores)",
+    "promptHistory": "Historial",
+    "promptShort": "prompt {v}",
+    "model": "Modelo de OpenAI",
+    "repetitions": "Repeticiones",
+    "maxUsd": "Máximo de esta prueba (USD)",
+    "estimate": "Preparar y calcular coste",
+    "preparing": "Preparando…",
+    "extracting": "Extrayendo fotograma {n}…",
+    "prepared": "{images} imágenes con {frames} fotogramas originales ({dup} repetidos quitados) · vídeo {w}×{h} · tamaños {sizes}",
+    "storedPrepared": "Se usarán las hojas guardadas del análisis.",
+    "noVideo": "No hay vídeo original disponible para este análisis.",
+    "estimateLine": "Coste estimado: {v} ({reps} repetición/es · ≈ {inTok} tokens de entrada y {outTok} de salida por prueba)",
+    "budgetLine": "Sesión: gastado {spent} · en marcha {reserved} · quedan {remaining} de {limit} USD",
+    "priceUnknown": "Atención: el precio de este modelo no está verificado; la estimación usa el precio del modelo de producción.",
+    "overBudget": "Esta prueba superaría el presupuesto: no se puede ejecutar.",
+    "confirm": "Confirmar y ejecutar ({v})",
+    "running": "OpenAI trabajando · {n} prueba/s · {s} s",
+    "done": "Prueba terminada: mira la tabla comparativa.",
+    "chatTests": "2. Pruebas de los chats",
+    "chatAnalysis": "Chat del análisis",
+    "chatGeneral": "Entrenador IA",
+    "imagesNeeded": "fotogramas adjuntos: {n}",
+    "chatInfo": "Tiempo {s} s (primera palabra a los {ttft} s) · coste {cost} · fotogramas enviados: {images}",
+    "errors": {
+      "generic": "No se ha podido ejecutar la prueba.",
+      "budget": "No queda presupuesto suficiente.",
+      "over_test_budget": "Supera el máximo fijado para esta prueba.",
+      "no_images": "Primero hay que preparar los fotogramas.",
+      "duplicate": "Esta prueba ya se había lanzado (no se cobra dos veces).",
+      "bad_config": "Configuración no válida.",
+      "ai_offline": "OpenAI no responde.",
+      "forbidden": "Solo administración.",
+      "notFound": "No se encuentra el análisis.",
+      "bad_request": "Petición no válida."
+    },
+    "compare": "3. Comparativa de resultados",
+    "col": {
+      "test": "Prueba",
+      "stroke": "Golpe",
+      "hand": "Mano",
+      "persp": "Persp.",
+      "total": "Nota",
+      "confirmed": "Errores confirmados",
+      "hyp": "Hipótesis",
+      "conf": "Confianza",
+      "time": "Tiempo",
+      "tokens": "Tokens (ent./caché/sal./razon.)",
+      "cost": "Coste USD"
+    },
+    "g": {
+      "sheets": "en hojas",
+      "single": "sueltas",
+      "mixed": "mixto"
+    },
+    "status": {
+      "running": "en marcha…",
+      "finishing": "guardando…",
+      "failed": "falló",
+      "completed": "terminada"
+    },
+    "original": "Evaluación original ({v})",
+    "tableNote": "Puntuaciones sobre 10 por apartado (pesos originales sobre 100 conservados). * En la V1 no se distinguen errores confirmados de hipótesis. La confianza la declara OpenAI: no es una probabilidad validada.",
+    "coachReviews": "Correcciones de entrenadores en este análisis: {n} (ver Debug Lab).",
+    "calTitle": "4. Calibración con entrenadores",
+    "calHint": "Introduce la valoración de referencia de un entrenador por apartado (/10). Se guarda aparte y NUNCA se envía al modelo.",
+    "calSummary": "Error medio absoluto: {mae} puntos sobre 10 · tendencia {bias} ({trend})",
+    "over": "la IA sobrevalora",
+    "under": "la IA infravalora",
+    "neutral": "sin tendencia clara",
+    "calRef": "Referencia (media entrenadores)",
+    "calMae": "Error absoluto medio",
+    "calBias": "Tendencia (IA − entrenador)",
+    "consistency": "Consistencia entre {n} repeticiones de la misma configuración: desviación de la nota {sd} sobre 100",
+    "noConsistency": "Para medir la consistencia, repite una misma configuración (Repeticiones: 2 o 3).",
+    "noRefs": "Todavía no hay valoraciones de entrenadores para este análisis.",
+    "coachName": "Nombre del entrenador",
+    "explanation": "Explicación técnica (opcional)",
+    "saveRef": "Guardar valoración de referencia",
+    "delete": "Eliminar",
+    "chatResults": "Resultados de las pruebas de chat",
+    "chatRow": "{status} · {s} s · {cost} USD · fotogramas: {images} · tokens {tokens}",
+    "showAnswer": "Ver la respuesta completa ({n} caracteres)"
   }
 }

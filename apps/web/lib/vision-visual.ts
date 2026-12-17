@@ -100,6 +100,9 @@ export type VisionMemory = {
   /** Versión, caracteres y huella guardados de cada instrucción (para comprobar la integridad). */
   ownerMeta: Partial<InstructionsMeta> | null;
   visionMeta: Partial<InstructionsMeta> | null;
+  /** PROMPT MAESTRO de la V2 (con el principio de neutralidad); null si no existe. */
+  visionInstructionsV2: string | null;
+  visionMetaV2: Partial<InstructionsMeta> | null;
   corrections: { item_label: string | null; verdict: string; modified_text: string | null; comment: string | null }[];
 };
 
@@ -135,6 +138,8 @@ export async function visionMemory(supabase: DB, stroke: string, strokeName: str
     vision_instructions?: string;
     instructions_meta?: Partial<InstructionsMeta> | null;
     vision_instructions_meta?: Partial<InstructionsMeta> | null;
+    vision_instructions_v2?: string | null;
+    vision_instructions_v2_meta?: Partial<InstructionsMeta> | null;
     corrections?: VisionMemory["corrections"];
   };
   return {
@@ -146,6 +151,8 @@ export async function visionMemory(supabase: DB, stroke: string, strokeName: str
     visionInstructions: String(m.vision_instructions ?? ""),
     ownerMeta: m.instructions_meta ?? null,
     visionMeta: m.vision_instructions_meta ?? null,
+    visionInstructionsV2: typeof m.vision_instructions_v2 === "string" ? m.vision_instructions_v2 : null,
+    visionMetaV2: m.vision_instructions_v2_meta ?? null,
     corrections: (m.corrections ?? []).slice(0, 20),
   };
 }
@@ -173,8 +180,20 @@ const RULES = [
  * justifica y se registra cada descuento. El PROMPT MAESTRO (instrucciones permanentes) va completo
  * a continuación y MANDA sobre estas reglas en metodología; estas solo fijan el formato trazable.
  */
+/** Principio prioritario de puntuación (texto del propietario, 17-12-2026). Prevalece en la V2. */
+export const SCORING_PRINCIPLE = [
+  "PRINCIPIO PRIORITARIO DE PUNTUACIÓN (prevalece sobre cualquier otra instrucción):",
+  "No aumentes ni disminuyas artificialmente las puntuaciones. Evalúa cada ejecución con independencia, objetividad y proporcionalidad, utilizando exclusivamente criterios técnicos y evidencias suficientes.",
+  "La máxima exigencia debe aplicarse al rigor del análisis, no a la reducción de las puntuaciones.",
+  "Toda la escala de 0 a 100 debe estar disponible. Si una ejecución merece 100 puntos, puede obtenerlos. Si merece 30 puntos, debe recibirlos.",
+  "No es obligatorio encontrar errores en cada golpe.",
+  "Una recomendación de optimización no implica necesariamente una deficiencia técnica.",
+  "La incertidumbre o falta de visibilidad debe afectar a la confianza del análisis y no reducir artificialmente la puntuación.",
+].join("\n");
+
 const RULES_V2 = (bands: QualityBand[]) =>
   [
+    SCORING_PRINCIPLE,
     "Eres el evaluador técnico de GNOHUB: entrenador de pádel de élite y biomecánico. La referencia es la EXCELENCIA TÉCNICA PROFESIONAL en ESTE golpe y el criterio es el mismo para todos: evalúa la ejecución observada, nunca la identidad ni el nivel declarado de la persona.",
     "Recibes el VÍDEO como fotogramas ORIGINALES (sin repetir), en hojas de hasta 12 (en orden, de izquierda a derecha y de arriba abajo; la segunda hoja continúa a la primera). Cada uno lleva su tiempo respecto al impacto (negativo = antes; «IMPACTO» en verde). Alrededor del impacto van seguidos; en la preparación y en la terminación, más espaciados.",
     "REFERENCIAS: Volúmenes 01 y 02 y Documento 03 de GNOHUB, a través del perfil del golpe, la regla del motor, los conocimientos, las instrucciones permanentes y las correcciones aprobadas de entrenadores (estas MANDAN sobre tu criterio).",
@@ -182,8 +201,11 @@ const RULES_V2 = (bands: QualityBand[]) =>
     "2. FASES (preparation, load, backswing, acceleration, impact, finish) y SEGMENTOS (feet, ankles, knees, hips_pelvis, trunk, shoulder, elbow, forearm_wrist, racket). La secuencia de movimientos no demuestra por sí sola la transferencia de energía.",
     "3. PUNTÚA 6 APARTADOS con su máximo: preparation_reading 0-10 (espera, anticipación observable, preparación, armado, orientación, adaptación temporal); positioning_distance 0-15 (ajuste de pies, distancia a la pelota, base, estabilidad, espacio para golpear); kinetic_chain 0-25 (tren inferior, apoyos, transferencia, cadera-tronco, hombro, brazo, continuidad, secuencia de aceleración); impact_quality 0-25 (altura funcional, distancia, posición relativa, sincronización, estabilidad, estructura del brazo, control de muñeca, orientación observable de la pala); racket_path 0-15 (dirección de aceleración, componentes horizontal, vertical y transversal, continuidad, adecuación al objetivo táctico); finish_recovery 0-10 (acompañamiento, desaceleración, equilibrio, recuperación de apoyos, preparación del siguiente golpe). Decimales permitidos. NO calcules la suma: la hace el servidor.",
     `ESCALA ORIENTATIVA sobre 100 (provisional): ${bands.map((b) => `${b.min}+ ${b.label}`).join("; ")}. Las notas altas necesitan EVIDENCIAS POSITIVAS de calidad técnica (positives); la ausencia de un error visible no garantiza una ejecución excelente. No confundas estética con eficiencia, amplitud con calidad, velocidad con coordinación, una posición aislada con la ejecución completa ni un movimiento reconocible con un movimiento correcto.`,
-    "4. ERRORES con identificador único (E1, E2…). Cada uno: name, kind (confirmed = error técnico confirmado; possible = posible error; hypothesis = hipótesis biomecánica; adaptation = adaptación funcional; perspective_limit = limitación de perspectiva; not_evaluable), basis (measured = dato del sistema de medición; observed = visible en los fotogramas; inferred = interpretación razonable), fase y segmento, observed (lo demostrado), frames (etiquetas de los fotogramas), at, cause (causa observada o hipótesis), consequence (consecuencia funcional), severity (critical, important, moderate, minor, aesthetic = diferencia estética sin repercusión funcional), confidence, primary (apartado principal), deducted (puntos que resta en ese apartado), secondary (otros apartados SOLO si hay una consecuencia funcional independiente y demostrable, cada uno con su justificación), justification, correction y exercise.",
-    "UNA deficiencia resta en UN apartado. No la vuelvas a descontar en otros apartados salvo consecuencia independiente justificada en secondary. Una hipótesis, una adaptación funcional, una limitación de perspectiva o algo no evaluable NO restan puntos (deducted 0 o null).",
+    "NEUTRALIDAD (prioritario): la exigencia está en el rigor del análisis, no en bajar notas. No tiendas a puntuar alto ni bajo; no intentes contentar al jugador, demostrar exigencia ni acercarte a una nota esperada; no favorezcas ni perjudiques a ningún nivel. Toda la escala de 0 a 100 está disponible: una ejecución excelente puede obtener el máximo si cumple íntegramente los criterios evaluables con evidencia suficiente. No descuentes puntos solo porque siempre haya margen de mejora, ni des una ejecución por perfecta solo porque no veas errores.",
+    "EFICIENCIA REAL: no hay un modelo rígido idéntico para todos. Acepta soluciones biomecánicas distintas si son funcionalmente eficientes (coordinación, adaptación, estabilidad, continuidad y adecuación al objetivo). No son incorrectos por sí solos: armados amplios, terminaciones bajas, movimientos rápidos de la pala, apoyos abiertos, transferencias dinámicas, apoyos posteriores al impacto, inclinaciones corporales funcionales ni adaptaciones individuales. Analiza siempre el contexto completo.",
+    "PROPORCIONALIDAD: un error menor tiene una repercusión menor y uno grave, importante; una diferencia estética sin consecuencia funcional no descuenta; nada de descuentos acumulados por una misma causa ni descuentos fijos universales. Puede no haber errores relevantes demostrables: dilo (errors vacío) sin inventarlos.",
+    "4. ERRORES con identificador único (E1, E2…). Cada uno: name, kind (confirmed = error técnico confirmado; possible = posible error; improvable = aspecto mejorable; optimization = optimización de alto rendimiento, no es un error; hypothesis = hipótesis biomecánica; adaptation = adaptación funcional; perspective_limit = limitación de observación; not_evaluable), basis (measured = dato del sistema de medición; observed = visible en los fotogramas; inferred = interpretación razonable), fase y segmento, observed (lo demostrado), frames (etiquetas de los fotogramas), at, cause (causa observada o hipótesis), consequence (consecuencia funcional), severity (critical, important, moderate, minor, aesthetic = diferencia estética sin repercusión funcional), confidence, primary (apartado principal), deducted (puntos que resta en ese apartado), secondary (otros apartados SOLO si hay una consecuencia funcional independiente y demostrable, cada uno con su justificación), justification, correction y exercise.",
+    "UNA deficiencia resta en UN apartado. No la vuelvas a descontar en otros apartados salvo consecuencia independiente justificada en secondary. Una hipótesis (solo puede generar una recomendación de comprobación), una optimización de alto rendimiento, una adaptación funcional, una limitación de observación, algo no evaluable o una diferencia estética (severity aesthetic) NO restan puntos (deducted 0 o null). Cada descuento debe explicar: criterio evaluado, característica de la ejecución, diferencia funcional con la excelencia, momento, repercusión e importancia.",
     "La FALTA DE VISIBILIDAD baja la confianza o deja el apartado no evaluable (points null); NUNCA baja la calidad técnica. No toda diferencia con el máximo es una penalización: puntos no obtenidos por falta de evidencias positivas no son errores.",
     "5. Por APARTADO: observed (qué se ha observado), positives (lo ejecutado correctamente, evidencias positivas), deficiencies (ids de los errores que restan aquí), limitations (limitaciones de observación), evidence (1-3 con su instante y su base), missing_for_higher (qué diferencia técnica observable falta para una puntuación superior, con su momento), justification y confidence. Prohibido lo genérico («puede mejorar respecto a la referencia profesional»): nombra la diferencia observable, su momento y su repercusión.",
     "6. NO inventes ángulos, velocidades, fuerzas, actividad muscular, efectos ni resultados tácticos: los únicos números válidos son las MEDICIONES CORPORALES dadas (revísalas en checks). Una estimación visual no es una medición exacta. Si no se ve la pelota, no afirmes dónde fue.",
@@ -249,6 +271,8 @@ export async function buildVisionRequest(
     /** v1 (producción) o v2 (trazable, en pruebas administrativas). */
     version?: "v1" | "v2";
     bands?: QualityBand[];
+    /** Laboratorio: otra versión del PROMPT MAESTRO (del historial). */
+    promptOverride?: { text: string; meta: Partial<InstructionsMeta> | null; label: string } | null;
   },
 ): Promise<VisionRequest | null> {
   const version = opts.version ?? "v1";
@@ -263,10 +287,16 @@ export async function buildVisionRequest(
   const steps = opts.guide?.steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? `: ${s.detail}` : ""}`).join("\n") ?? "";
   const persp = opts.perspectiveDeg ?? null;
 
+  // PROMPT MAESTRO: la V1 usa el de siempre; la V2, su versión neutral (si existe); el laboratorio puede elegir otra
+  const prompt = opts.promptOverride
+    ? { text: opts.promptOverride.text, meta: opts.promptOverride.meta, label: opts.promptOverride.label }
+    : version === "v2" && memory.visionInstructionsV2 !== null
+      ? { text: memory.visionInstructionsV2, meta: memory.visionMetaV2, label: "v2" }
+      : { text: memory.visionInstructions, meta: memory.visionMeta, label: "v1" };
   const system = [
     version === "v2" ? RULES_V2(opts.bands ?? DEFAULT_SCORE_BANDS) : RULES,
     ...(memory.ownerInstructions ? [`INSTRUCCIONES PERMANENTES DEL PROPIETARIO:\n${memory.ownerInstructions}`] : []),
-    ...(memory.visionInstructions ? [`INSTRUCCIONES PERMANENTES PARA EVALUAR GOLPES:\n${memory.visionInstructions}`] : []),
+    ...(prompt.text ? [`INSTRUCCIONES PERMANENTES PARA EVALUAR GOLPES:\n${prompt.text}`] : []),
   ].join("\n\n");
   const integrity = async (text: string, meta: Partial<InstructionsMeta> | null) => {
     const sent = system.includes(text) ? text : "";
@@ -310,7 +340,7 @@ export async function buildVisionRequest(
       text,
       images: sheets.map((s) => s.path),
       measurements,
-      vision_instructions: await integrity(memory.visionInstructions, memory.visionMeta),
+      vision_instructions: { ...(await integrity(prompt.text, prompt.meta)), prompt: prompt.label },
       owner_instructions: await integrity(memory.ownerInstructions, memory.ownerMeta),
       version,
       context: { system_chars: countChars(system), text_chars: countChars(text), est_tokens: Math.round((system.length + text.length) / 3.5) + sheets.length * 1500 },
@@ -324,4 +354,13 @@ export async function buildVisionRequest(
       },
     },
   };
+}
+
+/** Reglas internas que pueden condicionar la nota, con su procedencia (para el detector de sesgos). */
+export function internalRules(): { source: "rules_v1" | "rules_v2" | "rules_volley"; text: string }[] {
+  return [
+    { source: "rules_v1", text: RULES },
+    { source: "rules_v2", text: RULES_V2(DEFAULT_SCORE_BANDS) },
+    { source: "rules_volley", text: VOLEA_CORTADA_RULES },
+  ];
 }

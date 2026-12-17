@@ -1,6 +1,7 @@
-import { POINTS_KEYS, POINTS_MAX, POINTS_NAMES, qualityControl, reliabilityIndicators, type OpenAiEvalV2, type StoredOpenAiReview } from "@playnex/core";
+import { POINTS_KEYS, POINTS_MAX, POINTS_NAMES, qualityControl, reliabilityIndicators, scanBias, type OpenAiEvalV2, type StoredOpenAiReview } from "@playnex/core";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
 import { MONTHLY_BUDGET_USD, monthUsage } from "@/lib/ai-openai";
 import { sheetPaths } from "@/lib/vision-visual";
 import type { createClient } from "@/lib/supabase/server";
@@ -49,6 +50,9 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
   const vidInfo = (anaRow?.vision_videos ?? null) as unknown as { width: number | null; height: number | null; duration_seconds: number | null } | null;
   const engine = bioRow ? { confidence: Number(bioRow.confidence), factors: ((bioRow.result as { confidenceFactors?: Record<string, number> } | null)?.confidenceFactors ?? {}) as Record<string, number> } : null;
   const rel = review ? reliabilityIndicators({ review: review as never, metrics: (metricRows ?? []) as { kind: string }[], engine }) : null;
+  const sentInstr = String((mainResp?.request as { instructions?: string } | null)?.instructions ?? "");
+  const bias = sentInstr ? scanBias(sentInstr) : [];
+  const noDeduct = v2 ? v2.errors.filter((e) => (e.deducted ?? 0) <= 0 && !e.secondary.some((x) => (x.deducted ?? 0) > 0)) : [];
   const pctv = (x: number | null | undefined) => (x === null || x === undefined ? "—" : `${Math.round(x * 100)} %`);
   type Perf = {
     client?: { video_duration_s?: number; fps?: number; original_frames?: number; planned_frames?: number; sent_frames?: number; duplicate_frames?: number; frames_ms?: number; mediapipe_ms?: number; upload_ms?: number; frame_labels?: string[] } | null;
@@ -76,7 +80,12 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
 
   return (
     <Card>
-      <h3 className="font-bold">{t("title")}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">{t("title")}</h3>
+        <Link href={`/admin/vision/lab?analysis=${analysisId}`} className="text-sm font-bold text-petrol underline" data-testid="open-lab">
+          {t("openLab")}
+        </Link>
+      </div>
       <p className="text-xs text-muted">{t("month", { cost: usd(month.cost), budget: MONTHLY_BUDGET_USD, calls: month.calls })}</p>
       {!calls.length ? (
         <p className="mt-2 text-sm text-muted">{t("none")}</p>
@@ -234,6 +243,39 @@ export async function OpenAiDebug({ supabase, analysisId, keyframesPath, review 
             {t("contradictions", { n: ((raw.checks as { verdict: string }[] | undefined) ?? []).filter((c) => c.verdict === "wrong").length, unclear: ((raw.checks as { verdict: string }[] | undefined) ?? []).filter((c) => c.verdict === "unclear").length })}
           </p>
         ) : null}
+      </details>
+
+      <details className="mt-2" data-testid="audit-neutrality">
+        <summary className="cursor-pointer text-sm font-semibold">{t("neutrality.title")}</summary>
+        {sentInstr ? (
+          bias.length ? (
+            <ul className="mt-1 text-[11px] text-red-800">
+              {bias.map((b, i) => (
+                <li key={i}>
+                  ⚠ {b.code}: «{b.sentence}»
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-[11px] font-semibold">✓ {t("neutrality.ok")}</p>
+          )
+        ) : (
+          <p className="mt-1 text-[11px] text-muted">{t("neutrality.noRequest")}</p>
+        )}
+        <p className="mt-1 text-[11px]">{t("neutrality.criteria")}</p>
+        {v2 ? (
+          <>
+            <p className="mt-1 text-[11px] font-semibold">{t("neutrality.noDeduct", { n: noDeduct.length })}</p>
+            <ul className="text-[11px]">
+              {noDeduct.map((e) => (
+                <li key={e.id}>
+                  {e.id} · {e.kind} · {e.name}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {raw ? <p className="mt-1 text-[11px]">{t("neutrality.notEvaluable", { v: ((raw.not_evaluable as string[] | undefined) ?? []).join(" · ") || "—" })}</p> : null}
       </details>
 
       {raw ? (

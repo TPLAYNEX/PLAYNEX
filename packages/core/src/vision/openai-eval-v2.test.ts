@@ -84,3 +84,16 @@ describe("evaluación v2 trazable", () => {
     expect(EVAL_SCHEMA_V2.required).toContain("card");
   });
 });
+
+describe("neutralidad (apartado 7)", () => {
+  it("una optimización o una diferencia estética no pueden restar", () => {
+    const qc = qualityControl(ev([err({ kind: "optimization" }), err({ id: "E2", severity: "aesthetic", deducted: 1 })]));
+    expect(qc.some((q) => q.code === "unconfirmed_deduction" && q.errorId === "E1")).toBe(true);
+    expect(qc.some((q) => q.code === "aesthetic_deduction" && q.errorId === "E2")).toBe(true);
+  });
+  it("una evaluación sin errores es válida y suma sus puntos", () => {
+    const s = toStoredReviewV2(ev([], { positioning_distance: sec(15), kinetic_chain: sec(25), impact_quality: sec(25), racket_path: sec(15), finish_recovery: sec(10), preparation_reading: sec(10) }));
+    expect(s.total.score100).toBe(100);
+    expect(s.gno.errors).toEqual([]);
+  });
+});

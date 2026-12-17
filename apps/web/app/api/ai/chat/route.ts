@@ -1,9 +1,8 @@
-import { MIN_ANSWER_SCORE, POINTS_KEYS, POINTS_MAX, POINTS_NAMES, searchKnowledge } from "@playnex/core";
 import type { AiSource } from "@/lib/ai-types";
 import { aiChatStream, aiConfig } from "@/lib/ai-openai";
 import { getUser } from "@/lib/auth";
-import { coachMethodology, knowledgeDocs, playerContext } from "@/lib/vision";
-import { parseStoredReview, videoSheets, visionMemory } from "@/lib/vision-visual";
+import { analysisChatContext, gnohubMemory, playerMemory, type AnalysisRef } from "@/lib/chat-context";
+import { coachMethodology } from "@/lib/vision";
 
 /**
  * Chat con OpenAI (la única IA de GNOHUB), con respuesta en directo:
@@ -14,7 +13,6 @@ import { parseStoredReview, videoSheets, visionMemory } from "@/lib/vision-visua
  * Cada usuario solo ve sus conversaciones (RLS). Límite diario por tipo (Administración → IA).
  * Coste separado por tipo: chat_general / chat_analysis.
  */
-const VISUAL_Q = /\b(v[ií]deo|fotograma|se ve|ver|mira|momento|instante|cu[aá]ndo|pies|codo|mu[ñn]eca|hombro|cadera|rodilla|apoyo|pala|tarde|pronto)\b/i;
 
 export async function POST(request: Request) {
   if (!aiConfig("chat")) return Response.json({ error: "ai_offline" }, { status: 503 });
@@ -50,7 +48,7 @@ export async function POST(request: Request) {
   if ((count ?? 0) >= limit) return Response.json({ error: "vision_rate_limited" }, { status: 429 });
 
   // Análisis: solo si el usuario puede verlo (RLS: el dueño; su entrenador vinculado también lo ve)
-  let analysis: { id: string; user_id: string; keyframes_path: string | null; contact_t: number | null; stroke: string; laterality: string | null; perspective: number | null } | null = null;
+  let analysis: AnalysisRef | null = null;
   if (analysisId) {
     const { data } = await supabase
       .from("vision_analyses")
@@ -99,99 +97,11 @@ export async function POST(request: Request) {
     await supabase.from("ai_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
   }
 
-  // Memoria personal del jugador
-  const context: string[] = [];
+  // Memoria personal del jugador, memoria de GNOHUB y (si es de un análisis) su evaluación guardada
   const intro = typeof body.context === "string" ? body.context.trim().slice(0, 4000) : "";
-  if (intro) context.push(`El chat empezó con este resumen del golpe que el jugador acaba de analizar:\n${intro}`);
-  try {
-    const p = await playerContext(supabase, user.id);
-    context.push(
-      `Nivel ${p.level.toFixed(2)}${p.age ? `, ${p.age} años` : ""}${p.dominantHand ? `, ${p.dominantHand === "left" ? "zurdo" : "diestro"}` : ""}` +
-        (p.profile ? `, ${p.profile.experience_years ?? "?"} años jugando, objetivos: ${(p.profile.goals ?? []).join(", ") || "—"}` : "") +
-        ". El nivel solo sirve para adaptar explicaciones y ejercicios, nunca para cambiar puntuaciones.",
-    );
-    const { data: evals } = await supabase
-      .from("vision_evaluations")
-      .select("overall, issues, strengths, areas, created_at, vision_analyses(vision_videos(stroke))")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(10);
-    for (const e of (evals ?? []) as unknown as {
-      overall: number | null;
-      issues: { label: string }[];
-      strengths: { label: string }[];
-      areas: { code: string; name: string; score: number | null }[];
-      created_at: string;
-      vision_analyses: { vision_videos: { stroke: string | null } | null } | null;
-    }[]) {
-      const stroke = e.vision_analyses?.vision_videos?.stroke ?? "golpe";
-      const pts = e.areas.filter((a) => a.code.startsWith("pts_") && a.score !== null).map((a) => `${a.name.replace(/\s*\(.*$/, "")} ${a.score}/10`);
-      context.push(
-        `Análisis ${e.created_at.slice(0, 10)} · ${stroke}: nota ${e.overall ?? "—"}/10${pts.length ? ` (${pts.join(", ")})` : ""}. A mejorar: ${e.issues.map((i) => i.label).slice(0, 4).join("; ") || "—"}. Puntos fuertes: ${e.strengths.map((i) => i.label).slice(0, 3).join("; ") || "—"}.`,
-      );
-    }
-  } catch {
-    /* sin contexto: la IA responde igualmente */
-  }
-
-  // Memoria de GNOHUB
-  const knowledge: Parameters<typeof aiChatStream>[0]["knowledge"] = [];
-  let instructions = "";
-  try {
-    const docs = await knowledgeDocs(supabase);
-    const byId = new Map(docs.map((d) => [d.id, d]));
-    const q = analysis ? `${message} ${analysis.stroke.replace(/_/g, " ")}` : message;
-    for (const h of searchKnowledge(q, docs, 3).filter((x) => x.score >= MIN_ANSWER_SCORE)) {
-      knowledge.push({ title: h.title, body: (byId.get(h.id)?.text ?? h.snippet).slice(0, 4000), kind: "playnex", ref: h.id, url: null });
-    }
-    const { data } = await supabase.rpc("ai_chat_context", { p_q: message });
-    const ctx = (data ?? {}) as { instructions?: string; knowledge?: { title: string; body: string; source: string; origin_url: string | null }[] };
-    instructions = ctx.instructions ?? "";
-    for (const k of ctx.knowledge ?? []) knowledge.push({ title: k.title, body: k.body, kind: k.source === "external" ? "approved_external" : "own", ref: k.title, url: k.origin_url });
-  } catch {
-    /* sin memoria: responde igualmente */
-  }
-
-  // Contexto del análisis (evaluación guardada, sin volver a evaluar)
-  let analysisCtx: Parameters<typeof aiChatStream>[0]["analysis"] = null;
-  if (analysis) {
-    const [{ data: rev }, { data: ev }, { data: mets }, mem] = await Promise.all([
-      supabase.from("ai_analysis_reviews").select("content").eq("analysis_id", analysis.id).eq("kind", "visual").maybeSingle(),
-      supabase.from("vision_evaluations").select("overall").eq("analysis_id", analysis.id).maybeSingle(),
-      supabase.from("vision_metrics").select("code, value, unit, kind").eq("analysis_id", analysis.id),
-      visionMemory(supabase, analysis.stroke, analysis.stroke.replace(/_/g, " "), null).catch(() => null),
-    ]);
-    const { points } = parseStoredReview(rev?.content);
-    let raw: Record<string, unknown> = {};
-    try {
-      raw = rev?.content ? (JSON.parse(rev.content) as Record<string, unknown>) : {};
-    } catch {
-      raw = {};
-    }
-    const lines: string[] = [];
-    lines.push(`Golpe: ${analysis.stroke.replace(/_/g, " ")} · mano: ${analysis.laterality === "left" ? "zurdo" : analysis.laterality === "right" ? "diestro" : "—"} · perspectiva: ${analysis.perspective ?? "—"}°`);
-    lines.push(`Nota global: ${ev?.overall ?? "sin nota"}/10`);
-    if (points) {
-      lines.push(
-        `Puntuaciones (máximos originales): ${POINTS_KEYS.map((k) => `${POINTS_NAMES[k]} ${points.total.byKey[k] ?? "no evaluable"}/${POINTS_MAX[k]}`).join("; ")}. Evaluable: ${points.total.maxEvaluated}/100.`,
-      );
-    }
-    // Evaluación estructurada completa (justificaciones, evidencias, errores, fortalezas, limitaciones)
-    const keep = ["points", "v2", "card", "gno", "checks", "stroke_check", "perspective_seen", "overall_confidence", "summary"];
-    lines.push(JSON.stringify(Object.fromEntries(keep.filter((k) => k in raw).map((k) => [k, raw[k]]))).slice(0, 40000));
-    const ms = ((mets ?? []) as { code: string; value: number | null; unit: string; kind: string }[]).filter((m) => m.value !== null && m.kind !== "not_evaluable");
-    if (ms.length) lines.push(`Mediciones corporales (únicos números válidos): ${ms.map((m) => `${m.code} ${m.value} ${m.unit} (${m.kind === "measured" ? "medido" : "estimado"})`).join("; ")}`);
-    if (mem?.profile) lines.push(`Perfil del golpe: objetivo ${mem.profile.objective}`);
-    if (mem?.corrections.length) lines.push(`Correcciones aprobadas de entrenadores para este golpe: ${mem.corrections.map((c) => `${c.item_label ?? ""} → ${c.modified_text ?? c.verdict}`).join("; ")}`);
-    // Etiquetas de fotogramas que existen (para citar instantes sin inventarlos)
-    const labels = new Set<string>(["IMPACTO"]);
-    const ev2 = raw.points as Record<string, { evidence?: { t: number | null }[] }> | undefined;
-    for (const k of Object.keys(ev2 ?? {})) for (const e of ev2?.[k]?.evidence ?? []) if (typeof e.t === "number") labels.add(fmtT(e.t));
-    // Fotogramas solo si la pregunta necesita mirar el vídeo
-    const look = body.look === true || VISUAL_Q.test(message);
-    const images = look ? await videoSheets(supabase, analysis.keyframes_path).catch(() => []) : [];
-    analysisCtx = { context: lines.join("\n"), images, labels: [...labels] };
-  }
+  const context = [...(intro ? [`El chat empezó con este resumen del golpe que el jugador acaba de analizar:\n${intro}`] : []), ...(await playerMemory(supabase, user.id))];
+  const { knowledge, instructions } = await gnohubMemory(supabase, message, analysis?.stroke ?? null);
+  const analysisCtx = analysis ? await analysisChatContext(supabase, analysis, message, body.look === true) : null;
 
   const coach = await coachMethodology(supabase, user.id).catch(() => null);
   const upstreamBody = await aiChatStream(
@@ -262,9 +172,4 @@ export async function POST(request: Request) {
   return new Response(stream, {
     headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", "x-accel-buffering": "no" },
   });
-}
-
-function fmtT(t: number): string {
-  if (Math.abs(t) < 0.005) return "IMPACTO";
-  return `${t < 0 ? "-" : "+"}${Math.abs(t).toFixed(2).replace(".", ",")} s`;
 }

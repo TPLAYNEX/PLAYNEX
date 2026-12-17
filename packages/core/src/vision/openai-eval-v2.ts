@@ -23,7 +23,7 @@ const strArr = { type: "array", items: str } as const;
 const obj = (properties: Record<string, unknown>) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
 const STATUS = { type: "string", enum: ["ok", "improve", "error", "not_evaluable"] } as const;
 
-export const ERROR_KINDS = ["confirmed", "possible", "hypothesis", "adaptation", "perspective_limit", "not_evaluable"] as const;
+export const ERROR_KINDS = ["confirmed", "possible", "improvable", "optimization", "hypothesis", "adaptation", "perspective_limit", "not_evaluable"] as const;
 export const SEVERITIES = ["critical", "important", "moderate", "minor", "aesthetic"] as const;
 export const BASES = ["measured", "observed", "inferred", "not_evaluable"] as const;
 export type ErrorKind = (typeof ERROR_KINDS)[number];
@@ -145,10 +145,11 @@ export type OpenAiEvalV2 = {
 };
 
 /** Hallazgo del control de calidad (para el Debug Lab). */
-export type QcFinding = { code: "duplicate_penalty" | "unconfirmed_deduction" | "visibility_deduction" | "unexplained_gap" | "unknown_error_ref" | "no_positive_evidence"; section: PointsKey | null; errorId: string | null; detail: string; points: number | null };
+export type QcFinding = { code: "duplicate_penalty" | "unconfirmed_deduction" | "visibility_deduction" | "aesthetic_deduction" | "unexplained_gap" | "unknown_error_ref" | "no_positive_evidence"; section: PointsKey | null; errorId: string | null; detail: string; points: number | null };
 
 const INFLUENCE: Record<Severity, "high" | "medium" | "low"> = { critical: "high", important: "high", moderate: "medium", minor: "low", aesthetic: "low" };
-const NON_CONFIRMED: ErrorKind[] = ["hypothesis", "perspective_limit", "not_evaluable", "adaptation"];
+/** No pueden restar puntos: hipótesis, optimización, adaptación funcional, límite de observación y no evaluable. */
+const NON_CONFIRMED: ErrorKind[] = ["hypothesis", "optimization", "perspective_limit", "not_evaluable", "adaptation"];
 
 /**
  * Control de calidad del SERVIDOR (no cambia la nota):
@@ -165,6 +166,7 @@ export function qualityControl(e: Pick<OpenAiEvalV2, "errors" | "points">): QcFi
   for (const err of e.errors) {
     if (NON_CONFIRMED.includes(err.kind) && ((err.deducted ?? 0) > 0 || err.secondary.some((s) => (s.deducted ?? 0) > 0)))
       out.push({ code: err.kind === "perspective_limit" || err.kind === "not_evaluable" ? "visibility_deduction" : "unconfirmed_deduction", section: err.primary, errorId: err.id, detail: `${err.kind}`, points: (err.deducted ?? 0) + err.secondary.reduce((a, s) => a + (s.deducted ?? 0), 0) });
+    if (err.severity === "aesthetic" && ((err.deducted ?? 0) > 0 || err.secondary.some((x) => (x.deducted ?? 0) > 0))) out.push({ code: "aesthetic_deduction", section: err.primary, errorId: err.id, detail: "aesthetic_without_functional_consequence", points: err.deducted });
     for (const s of err.secondary) {
       if ((s.deducted ?? 0) > 0 && s.justification.trim().length < 15) out.push({ code: "duplicate_penalty", section: s.section, errorId: err.id, detail: "secondary_without_justification", points: s.deducted });
     }
@@ -223,9 +225,9 @@ export function toStoredReviewV2(e: OpenAiEvalV2) {
       segments: e.segments,
       coordination: null,
       criteria: {},
-      // Solo los errores CONFIRMADOS o POSIBLES pasan a «a mejorar»; hipótesis y limitaciones no
+      // Solo errores confirmados, posibles y aspectos mejorables pasan a «a mejorar»; hipótesis, optimizaciones y limitaciones no
       errors: e.errors
-        .filter((x) => x.kind === "confirmed" || x.kind === "possible")
+        .filter((x) => x.kind === "confirmed" || x.kind === "possible" || x.kind === "improvable")
         .map((x) => ({
           phase: x.phase === "none" ? null : x.phase,
           segment: x.segment === "none" ? null : x.segment,

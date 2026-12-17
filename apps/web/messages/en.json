@@ -2323,7 +2323,8 @@
       "engineNone": "Biomechanics engine: no configuration (import the file)",
       "provisional": "provisional, pending validation",
       "validatedCfg": "validated",
-      "openValidate": "Open validation mode"
+      "openValidate": "Open validation mode",
+      "openLab": "Calibration lab"
     },
     "biomech": {
       "title": "GNOHUB biomechanics engine",
@@ -2549,12 +2550,22 @@
           "visibility_deduction": "Deduction for lack of visibility",
           "unexplained_gap": "Points not scored without a recorded error",
           "unknown_error_ref": "Reference to a missing error",
-          "no_positive_evidence": "High score without positive evidence"
+          "no_positive_evidence": "High score without positive evidence",
+          "aesthetic_deduction": "Deduction for an aesthetic difference"
         },
         "qcNone": "No issues.",
         "qcV1": "Quality control needs evaluation v2.",
         "contradictions": "Measurements contradicted by the video: {n} · not checkable: {unclear}",
-        "rawResponse": "Original structured response"
+        "rawResponse": "Original structured response",
+        "neutrality": {
+          "title": "Neutrality of this analysis",
+          "ok": "The instructions sent contain no rule forcing the score down or up without justification.",
+          "noRequest": "The instructions sent were not saved for this analysis.",
+          "criteria": "Criteria: 6 sections with their weights (10/15/25/25/15/10); the score is the server's sum, with no multipliers or added caps.",
+          "noDeduct": "Hypotheses, optimizations and limitations that did NOT deduct points: {n}",
+          "notEvaluable": "Not evaluable: {v}"
+        },
+        "openLab": "Open in the Calibration lab"
       }
     },
     "setup": {
@@ -3063,7 +3074,8 @@
         "evaluation": "Biomechanical evaluations",
         "analysisChat": "Per-analysis chat",
         "generalChat": "AI Coach (general chat)",
-        "other": "Other features"
+        "other": "Other features",
+        "lab": "Calibration lab"
       }
     },
     "advanced": {
@@ -3095,6 +3107,164 @@
         "reject": "Rejected",
         "modify": "Modified"
       }
-    }
+    },
+    "neutrality": {
+      "title": "Score neutrality",
+      "ok": "No active instruction forces lowering (or raising) a score without biomechanical justification.",
+      "rules": "internal rules",
+      "instructions": "permanent instructions",
+      "hint": "Internal rules and your saved permanent instructions are checked. If something shows up, edit it above: the previous version stays in the history.",
+      "code": {
+        "doubt_lower": "When in doubt, lower the score",
+        "lower_when_unsure": "Lower the score when information is missing",
+        "avoid_high": "Avoid high scores",
+        "conservative": "Be conservative with scores",
+        "reserve_top": "Reserve top scores",
+        "cap_pro": "Score cap for a level",
+        "always_errors": "Always look for errors",
+        "penalize_unverifiable": "Penalize what cannot be verified",
+        "fixed_distribution": "Fixed score distribution",
+        "identity": "Player identity or level"
+      },
+      "source": {
+        "rules_v1": "Internal rules V1 (players, unchanged until validated)",
+        "rules_v2": "Internal rules V2 (admins)",
+        "rules_volley": "Slice volley rules (V2)",
+        "vision_instructions": "MASTER PROMPT (V1, players)",
+        "vision_instructions_v2": "MASTER PROMPT V2",
+        "instructions": "General instructions"
+      },
+      "found": "{n} possibly problematic instructions",
+      "none": "no problematic expressions found",
+      "disclaimer": "The detector looks for known expressions that bias scores. Finding none does NOT guarantee there is no bias: results must be validated with real videos and coach ratings in the Calibration lab."
+    },
+    "history": {
+      "title": "Instruction history (reversible)",
+      "vision": "Vision instructions",
+      "general": "General instructions",
+      "chars": "characters",
+      "restore": "Restore this version",
+      "empty": "No previous versions yet: from now on they are kept each time you change the instructions.",
+      "visionV2": "MASTER PROMPT V2"
+    },
+    "fVisionInstructionsV2": "MASTER PROMPT V2 (evaluation V2 · admins only)",
+    "fVisionInstructionsV2Hint": "Version of the MASTER PROMPT with the neutrality principle. Only used by evaluation V2 (admins and lab). Players' V1 keeps the MASTER PROMPT above."
+  },
+  "AdminLab": {
+    "title": "Calibration lab",
+    "subtitle": "OpenAI evaluation tests for admins only. Players' evaluations and scores do not change; the model is not sent previous scores, the player's level or identity.",
+    "budget": "Validation session budget: spent {spent} USD · running {reserved} USD · {remaining} USD left of {limit} USD",
+    "offline": "OpenAI is not configured on the server.",
+    "pick": "1. Choose the analysis",
+    "pickHint": "Analyses with stored frames (most recent first). To test a new video, analyse it in Vision first and come back:",
+    "newVideo": "upload a new video",
+    "left": "left-handed",
+    "right": "right-handed",
+    "hasVideo": "original video",
+    "notFound": "Analysis not found.",
+    "videoInfo": "Original video {w} × {h} px · {d} s · estimated impact at {impact} s · video available: {video} · stored sheets: {sheets}",
+    "yes": "yes",
+    "no": "no",
+    "noUpscale": "Images are never upscaled: if you ask for more resolution than the video has, the video's is used.",
+    "preset": {
+      "A": "Test A · 24 × 280 px in sheets",
+      "B": "Test B · 24 × 512 px single",
+      "C": "Test C · 16 × 280 px + 8 × 512 px"
+    },
+    "source": "Frames",
+    "sourceStored": "Stored sheets",
+    "sourceVideo": "From the original video",
+    "frames": "Number of frames",
+    "resolution": "Resolution (width)",
+    "grouping": "Grouping",
+    "groupSheets": "In sheets (4 × 3)",
+    "groupSingle": "Single",
+    "groupMixed": "Mixed (8 impact frames at 512 px single)",
+    "version": "Methodology version",
+    "prompt": "MASTER PROMPT",
+    "promptV2": "V2 (with the neutrality principle)",
+    "promptV1": "V1 (players')",
+    "promptHistory": "History",
+    "promptShort": "prompt {v}",
+    "model": "OpenAI model",
+    "repetitions": "Repetitions",
+    "maxUsd": "Max for this test (USD)",
+    "estimate": "Prepare and estimate cost",
+    "preparing": "Preparing…",
+    "extracting": "Extracting frame {n}…",
+    "prepared": "{images} images with {frames} original frames ({dup} duplicates removed) · video {w}×{h} · sizes {sizes}",
+    "storedPrepared": "The analysis's stored sheets will be used.",
+    "noVideo": "No original video available for this analysis.",
+    "estimateLine": "Estimated cost: {v} ({reps} repetition(s) · ≈ {inTok} input and {outTok} output tokens per test)",
+    "budgetLine": "Session: spent {spent} · running {reserved} · {remaining} left of {limit} USD",
+    "priceUnknown": "Note: this model's price is not verified; the estimate uses the production model's price.",
+    "overBudget": "This test would exceed the budget: it cannot run.",
+    "confirm": "Confirm and run ({v})",
+    "running": "OpenAI working · {n} test(s) · {s} s",
+    "done": "Test finished: see the comparison table.",
+    "chatTests": "2. Chat tests",
+    "chatAnalysis": "Analysis chat",
+    "chatGeneral": "AI Coach",
+    "imagesNeeded": "frames attached: {n}",
+    "chatInfo": "Time {s} s (first word at {ttft} s) · cost {cost} · frames sent: {images}",
+    "errors": {
+      "generic": "The test could not run.",
+      "budget": "Not enough budget left.",
+      "over_test_budget": "Over the maximum set for this test.",
+      "no_images": "Prepare the frames first.",
+      "duplicate": "This test was already launched (no double charge).",
+      "bad_config": "Invalid configuration.",
+      "ai_offline": "OpenAI is not responding.",
+      "forbidden": "Admins only.",
+      "notFound": "Analysis not found.",
+      "bad_request": "Invalid request."
+    },
+    "compare": "3. Results comparison",
+    "col": {
+      "test": "Test",
+      "stroke": "Stroke",
+      "hand": "Hand",
+      "persp": "Angle",
+      "total": "Score",
+      "confirmed": "Confirmed errors",
+      "hyp": "Hypotheses",
+      "conf": "Confidence",
+      "time": "Time",
+      "tokens": "Tokens (in/cached/out/reasoning)",
+      "cost": "Cost USD"
+    },
+    "g": {
+      "sheets": "in sheets",
+      "single": "single",
+      "mixed": "mixed"
+    },
+    "status": {
+      "running": "running…",
+      "finishing": "saving…",
+      "failed": "failed",
+      "completed": "finished"
+    },
+    "original": "Original evaluation ({v})",
+    "tableNote": "Scores out of 10 per section (original weights over 100 kept). * V1 does not separate confirmed errors from hypotheses. Confidence is declared by OpenAI: it is not a validated probability.",
+    "coachReviews": "Coach corrections on this analysis: {n} (see Debug Lab).",
+    "calTitle": "4. Calibration with coaches",
+    "calHint": "Enter a coach's reference rating per section (/10). It is stored separately and NEVER sent to the model.",
+    "calSummary": "Mean absolute error: {mae} points out of 10 · trend {bias} ({trend})",
+    "over": "the AI overrates",
+    "under": "the AI underrates",
+    "neutral": "no clear trend",
+    "calRef": "Reference (coach average)",
+    "calMae": "Mean absolute error",
+    "calBias": "Trend (AI − coach)",
+    "consistency": "Consistency across {n} repetitions of the same configuration: score deviation {sd} out of 100",
+    "noConsistency": "To measure consistency, repeat the same configuration (Repetitions: 2 or 3).",
+    "noRefs": "No coach ratings for this analysis yet.",
+    "coachName": "Coach name",
+    "explanation": "Technical explanation (optional)",
+    "saveRef": "Save reference rating",
+    "delete": "Delete",
+    "chatResults": "Chat test results",
+    "chatRow": "{status} · {s} s · {cost} USD · frames: {images} · tokens {tokens}",
+    "showAnswer": "Show the full answer ({n} characters)"
   }
 }

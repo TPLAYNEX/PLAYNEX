@@ -57,7 +57,7 @@ function InstructionsField({
   onState,
 }: {
   id: string;
-  name: "instructions" | "vision_instructions";
+  name: "instructions" | "vision_instructions" | "vision_instructions_v2";
   label: string;
   hint: string;
   initial: string;
@@ -82,10 +82,10 @@ function InstructionsField({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [norm]);
-  const prefix = name === "vision_instructions" ? "vision" : "instructions";
+  const prefix = name === "vision_instructions" ? "vision" : name === "vision_instructions_v2" ? "visionv2" : "instructions";
   return (
     <Field label={label} htmlFor={id} hint={hint}>
-      <Textarea id={id} name={name} rows={name === "vision_instructions" ? 14 : 6} value={text} onChange={(e) => setText(e.target.value)} aria-describedby={`${id}-count`} />
+      <Textarea id={id} name={name} rows={name === "instructions" ? 6 : 14} value={text} onChange={(e) => setText(e.target.value)} aria-describedby={`${id}-count`} />
       <input type="hidden" name={`${prefix}_chars`} value={c.chars} />
       <input type="hidden" name={`${prefix}_sha256`} value={sha ?? ""} />
       <p id={`${id}-count`} data-testid={`${id}-count`} className={`mt-1 text-xs ${c.ok ? "text-muted" : "font-semibold text-red-700"}`} aria-live="polite">
@@ -97,7 +97,7 @@ function InstructionsField({
 }
 
 /** Instrucciones permanentes de la IA (Vision y generales) y temas de investigación periódica. */
-export function SettingsForm({ instructions, visionInstructions, topics, every, research }: { instructions: string; visionInstructions: string; topics: string[]; every: number; research: boolean }) {
+export function SettingsForm({ instructions, visionInstructions, visionInstructionsV2, topics, every, research }: { instructions: string; visionInstructions: string; visionInstructionsV2: string | null; topics: string[]; every: number; research: boolean }) {
   const t = useTranslations("AdminAi");
   const [state, action] = useActionState(saveAiSettings, initialFormState as SettingsState);
   const [fields, setFields] = useState<Record<string, { over: boolean; pending: boolean }>>({});
@@ -105,6 +105,7 @@ export function SettingsForm({ instructions, visionInstructions, topics, every, 
   const pending = Object.values(fields).some((f) => f.pending);
   const vInit = state.values?.vision_instructions ?? visionInstructions;
   const iInit = state.values?.instructions ?? instructions;
+  const v2Init = state.values?.vision_instructions_v2 ?? visionInstructionsV2;
   return (
     <form action={action} className="space-y-3">
       <FormMessage state={state} />
@@ -130,6 +131,17 @@ export function SettingsForm({ instructions, visionInstructions, topics, every, 
         initial={vInit}
         onState={(x) => setFields((f) => ({ ...f, vision: x }))}
       />
+      {v2Init !== null ? (
+        <InstructionsField
+          key={`v2-${v2Init.length}-${state.success ?? ""}`}
+          id="ai-vision-instructions-v2"
+          name="vision_instructions_v2"
+          label={t("fVisionInstructionsV2")}
+          hint={t("fVisionInstructionsV2Hint")}
+          initial={v2Init}
+          onState={(x) => setFields((f) => ({ ...f, v2: x }))}
+        />
+      ) : null}
       <InstructionsField
         key={`i-${iInit.length}-${state.success ?? ""}`}
         id="ai-instructions"

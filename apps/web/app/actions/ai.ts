@@ -78,7 +78,7 @@ export async function deleteAiDocument(formData: FormData): Promise<void> {
 
 /** Resultado del guardado de las instrucciones: con la comprobación de integridad. */
 export type SettingsState = FormState & {
-  check?: { field: "instructions" | "vision_instructions"; chars: number; version: number; sha256: string; intact: boolean }[];
+  check?: { field: "instructions" | "vision_instructions" | "vision_instructions_v2"; chars: number; version: number; sha256: string; intact: boolean }[];
   over?: { field: string; chars: number }[];
 };
 
@@ -89,7 +89,7 @@ export type SettingsState = FormState & {
  */
 async function saveInstruction(
   supabase: NonNullable<Awaited<ReturnType<typeof staff>>>,
-  key: "instructions" | "vision_instructions",
+  key: "instructions" | "vision_instructions" | "vision_instructions_v2",
   text: string,
   browser: { chars: number | null; sha256: string | null },
 ): Promise<{ field: typeof key; chars: number; version: number; sha256: string; intact: boolean } | null> {
@@ -123,9 +123,12 @@ export async function saveAiSettings(_prev: SettingsState, formData: FormData): 
   // Sin recortes: el texto se guarda tal cual (solo se unifican los saltos de línea del formulario)
   const instructions = normalizeInstructions(String(formData.get("instructions") ?? ""));
   const visionInstructions = normalizeInstructions(String(formData.get("vision_instructions") ?? ""));
-  const values = { instructions, vision_instructions: visionInstructions };
+  const hasV2 = formData.has("vision_instructions_v2");
+  const visionV2 = normalizeInstructions(String(formData.get("vision_instructions_v2") ?? ""));
+  const values = { instructions, vision_instructions: visionInstructions, ...(hasV2 ? { vision_instructions_v2: visionV2 } : {}) };
   const over = [
     { field: "vision_instructions", chars: countChars(visionInstructions) },
+    ...(hasV2 ? [{ field: "vision_instructions_v2", chars: countChars(visionV2) }] : []),
     { field: "instructions", chars: countChars(instructions) },
   ].filter((x) => x.chars > INSTRUCTIONS_MAX);
   if (over.length) return { error: "instructionsTooLong", over, values };
@@ -146,6 +149,7 @@ export async function saveAiSettings(_prev: SettingsState, formData: FormData): 
   const check = [
     await saveInstruction(supabase, "vision_instructions", visionInstructions, { chars: num("vision_chars"), sha256: str("vision_sha256") }),
     await saveInstruction(supabase, "instructions", instructions, { chars: num("instructions_chars"), sha256: str("instructions_sha256") }),
+    ...(hasV2 ? [await saveInstruction(supabase, "vision_instructions_v2", visionV2, { chars: num("visionv2_chars"), sha256: str("visionv2_sha256") })] : []),
   ];
   const { error } = await supabase.from("ai_settings").upsert([
     { key: "research_topics", value: topics },
@@ -232,5 +236,26 @@ export async function manageCorrection(formData: FormData): Promise<void> {
     const text = String(formData.get("text") ?? "").trim().slice(0, 1000);
     if (text) await supabase.from("vision_diagnosis_reviews").update({ verdict: "modify", modified_text: text, updated_at: new Date().toISOString() }).eq("id", id);
   }
+  done();
+}
+
+/** Restaura una versión anterior de las instrucciones (la actual queda guardada en el historial). */
+export async function restoreInstructions(formData: FormData): Promise<void> {
+  const supabase = await staff();
+  if (!supabase) return;
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const { data } = await supabase.from("ai_settings_history").select("key, value").eq("id", id).maybeSingle();
+  if (!data || typeof data.value !== "string") return;
+  const key = data.key as "instructions" | "vision_instructions" | "vision_instructions_v2";
+  const text = data.value;
+  const chars = countChars(text);
+  const sha256 = await sha256Hex(text);
+  const { data: prevRow } = await supabase.from("ai_settings").select("value").eq("key", `${key}_meta`).maybeSingle();
+  const meta = nextMeta(prevRow?.value as Partial<InstructionsMeta> | null, chars, sha256, new Date());
+  await supabase.from("ai_settings").upsert([
+    { key, value: text },
+    { key: `${key}_meta`, value: meta },
+  ]);
   done();
 }
