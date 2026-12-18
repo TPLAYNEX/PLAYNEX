@@ -61,6 +61,33 @@ export function withTimeout<T>(p: Promise<T>, ms: number, step: string, signal?:
   });
 }
 
+/**
+ * Vigilancia de INACTIVIDAD: corta solo si no hay progreso durante `idleMs` (cada paso completado
+ * reinicia el plazo). Una extracción lenta pero que avanza nunca se trunca.
+ */
+export function idleWatch(idleMs: number, now: () => number = () => Date.now()) {
+  let last = now();
+  return {
+    touch: () => void (last = now()),
+    guard(step: string, stepMs: number, signal?: AbortSignal): number {
+      if (signal?.aborted) throw new Cancelled();
+      const left = last + idleMs - now();
+      if (left <= 0) throw new TimedOut(`sin progreso (${step})`);
+      return Math.min(stepMs, left);
+    },
+  };
+}
+
+/**
+ * ¿Es este aviso de «fotograma mostrado» el de la búsqueda ACTUAL? Se descartan los avisos de una
+ * búsqueda anterior (otra generación) y los fotogramas que no pueden corresponder al instante pedido
+ * (posteriores al pedido o más de `maxBackS` antes). No relaja ninguna tolerancia: solo evita aceptar
+ * un fotograma viejo que el navegador tenía pendiente de mostrar.
+ */
+export function isFreshFrame(o: { gen: number; currentGen: number; mediaTime: number; seekS: number; maxBackS?: number }): boolean {
+  return o.gen === o.currentGen && o.mediaTime <= o.seekS + 0.002 && o.mediaTime >= o.seekS - (o.maxBackS ?? 0.25);
+}
+
 /** Límite TOTAL de una operación: se comprueba antes de cada paso y da el tiempo que queda a cada espera. */
 export function deadline(totalMs: number, now: () => number = () => Date.now()) {
   const end = now() + totalMs;

@@ -3497,7 +3497,9 @@
       },
       "mismatchWhy": "The sheets, skeleton and times belong to this analysis: crops from another video would not be valid, so it cannot be evaluated.",
       "matchStored": "Original video of the analysis",
-      "matchLocal": "Local video verified"
+      "matchLocal": "Local video verified",
+      "elapsedRunning": "Extracting: {s} s",
+      "elapsedDone": "Extraction: {s} s"
     },
     "sol": {
       "title": "Real evaluation with Sol (blind test)",
@@ -3517,7 +3519,9 @@
       "done": "Finished: {status} · cost {cost} USD",
       "score": "V3 score (lab): {score} · {status}",
       "excluded": "Excluded crops: {list}",
-      "renew": "Renew the authorization to 0.19 USD (single use · 24 h)"
+      "renew": "Renew the authorization to 0.19 USD (single use · 24 h)",
+      "elapsedRunning": "Evaluating: {s} s",
+      "elapsedDone": "Evaluation: {s} s"
     },
     "history": {
       "title": "History and balance (read-only, free)",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Cancelled, deadline, matchesStored, resolveFrames, StepFailed, TimedOut, visualCorrelation, visualVerdict, waitEvent, withTimeout, type CropPlan, type Extracted, type MatchVerdict } from "@playnex/core";
+import { Cancelled, idleWatch, isFreshFrame, matchesStored, resolveFrames, StepFailed, TimedOut, visualCorrelation, visualVerdict, waitEvent, withTimeout, type CropPlan, type Extracted, type MatchVerdict } from "@playnex/core";
 
 /**
  * GNOHUB V3 · extracción de recortes en el NAVEGADOR (iPhone/Safari incluido) sin esperas infinitas.
@@ -13,20 +13,31 @@ import { Cancelled, deadline, matchesStored, resolveFrames, StepFailed, TimedOut
  * Velocidad: se recorta en el mismo momento de elegir el fotograma (sin segunda búsqueda) y no se busca
  * si el vídeo ya está en esa posición. Precisión: el tiempo es el del fotograma PRESENTADO (rVFC); si el
  * navegador no lo da, ese recorte se excluye (no se usa el tiempo pedido).
+ *
+ * Corrección de la regresión en Chrome (PR #11): el play()+pause() solo se usa si el navegador no
+ * descodifica por sí mismo (iOS); cada búsqueda tiene su GENERACIÓN y se descartan los avisos de
+ * fotograma de búsquedas anteriores o imposibles para el instante pedido (p. ej. pedir 0,930 y recibir
+ * 0,798 pendiente de antes); la comprobación visual usa la misma búsqueda (su resultado se reutiliza) y
+ * los límites son de INACTIVIDAD: una extracción que avanza no se corta.
  */
 export const EXTRACT_LIMITS = {
   metadataMs: 20_000,
   remoteMetadataMs: 40_000,
+  /** Espera corta a que el navegador descodifique solo (Chrome); si no, se usa play()+pause() (iOS). */
+  selfDecodeMs: 3_000,
   decodeMs: 20_000,
   playMs: 5_000,
   seekMs: 8_000,
-  frameMs: 700,
-  totalLocalMs: 120_000,
-  totalRemoteMs: 180_000,
+  /** Espera del aviso del fotograma presentado tras buscar (vídeos 4K en Chrome pueden tardar). */
+  frameMs: 2_500,
+  /** Sin progreso durante este tiempo → se detiene (nunca por duración total si avanza). */
+  idleMs: 60_000,
   maxLocalBytes: 1_500_000_000,
+  /** Un fotograma «viejo» más allá de esto antes del instante pedido no es el de esta búsqueda. */
+  maxBackS: 0.1,
 } as const;
 
-export type Progress = { phase: "load" | "check" | "frames" | "done"; done: number; total: number };
+export type Progress = { phase: "load" | "check" | "frames" | "done"; done: number; total: number; elapsedMs: number };
 export type Correspondence = { dims: { ok: boolean; issues: string[] }; visual: MatchVerdict | null; source: "stored" | "local"; ok: boolean; reason: string };
 export type Shot = { role: string; blob: Blob; dataUrl: string; w: number; h: number };
 export type ExtractOut = { correspondence: Correspondence; got: Extracted[]; shots: Shot[] };
@@ -62,7 +73,9 @@ async function loadImage(url: string, signal: AbortSignal, ms: number): Promise<
 
 export async function extractCrops(o: { src: string; remote: boolean; plan: CropPlan; impactUrl: string | null; signal: AbortSignal; onProgress: (p: Progress) => void }): Promise<ExtractOut> {
   const { plan, signal } = o;
-  const total = deadline(o.remote ? EXTRACT_LIMITS.totalRemoteMs : EXTRACT_LIMITS.totalLocalMs);
+  const total = idleWatch(EXTRACT_LIMITS.idleMs);
+  const started = performance.now();
+  const progress = (phase: Progress["phase"], done: number) => (total.touch(), o.onProgress({ phase, done, total: plan.targets.length, elapsedMs: Math.round(performance.now() - started) }));
   const v = document.createElement("video");
   if (o.remote) v.crossOrigin = "anonymous";
   v.muted = true;
@@ -76,42 +89,92 @@ export async function extractCrops(o: { src: string; remote: boolean; plan: Crop
   v.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1";
   document.body.appendChild(v);
   try {
-    o.onProgress({ phase: "load", done: 0, total: plan.targets.length });
+    progress("load", 0);
     const meta = waitEvent(v, ["loadedmetadata"], { timeoutMs: total.guard("metadatos", o.remote ? EXTRACT_LIMITS.remoteMetadataMs : EXTRACT_LIMITS.metadataMs, signal), step: "cargar el vídeo", signal, fail: ["error"] });
     v.src = o.src;
     v.load();
     await meta;
-    // Forzar descodificación (iOS no la hace sin reproducir); si play() no responde, se sigue con límite
-    try {
-      await withTimeout(v.play(), total.guard("reproducir", EXTRACT_LIMITS.playMs, signal), "reproducir", signal);
-    } catch (e) {
-      if (e instanceof Cancelled) throw e;
+    total.touch();
+    // Chrome descodifica solo; iOS no sin reproducir: solo entonces play() silencioso + pausa, con límite
+    if (v.readyState < 2) {
+      try {
+        await waitEvent(v, ["loadeddata", "canplay"], { timeoutMs: total.guard("descodificar", EXTRACT_LIMITS.selfDecodeMs, signal), step: "descodificar el vídeo", signal, fail: ["error"] });
+      } catch (e) {
+        if (!(e instanceof TimedOut)) throw e;
+        try {
+          await withTimeout(v.play(), total.guard("reproducir", EXTRACT_LIMITS.playMs, signal), "reproducir", signal);
+        } catch (e2) {
+          if (e2 instanceof Cancelled) throw e2;
+        }
+        v.pause();
+        if (v.readyState < 2) await waitEvent(v, ["loadeddata", "canplay"], { timeoutMs: total.guard("descodificar", EXTRACT_LIMITS.decodeMs, signal), step: "descodificar el vídeo", signal, fail: ["error"] });
+      }
     }
-    v.pause();
-    if (v.readyState < 2) await waitEvent(v, ["loadeddata", "canplay"], { timeoutMs: total.guard("descodificar", EXTRACT_LIMITS.decodeMs, signal), step: "descodificar el vídeo", signal, fail: ["error"] });
-
     // 1) Correspondencia con el análisis: dimensiones y duración y, si hay, imagen del impacto guardada
-    o.onProgress({ phase: "check", done: 0, total: plan.targets.length });
+    progress("check", 0);
     const dims = matchesStored(plan.video, { w: v.videoWidth, h: v.videoHeight, duration: v.duration });
 
     const rvfc = (v as HTMLVideoElement & { requestVideoFrameCallback?: RVFC }).requestVideoFrameCallback;
-    const frameTime = () =>
+    let gen = 0;
+    // Un fotograma más antiguo que esto respecto al instante pedido es de otra búsqueda (≥ 1,5 fotogramas, mínimo 0,1 s)
+    const maxBackS = Math.max(EXTRACT_LIMITS.maxBackS, plan.fps > 0 ? 1.5 / plan.fps : 0);
+    /**
+     * Aviso del fotograma PRESENTADO para la búsqueda de generación `myGen`: se registra ANTES de buscar y
+     * se descartan avisos obsoletos (otra búsqueda o fotograma imposible), volviendo a esperar hasta el límite.
+     */
+    const freshFrame = (myGen: number, seekS: number, timeoutMs: number) =>
       new Promise<number | null>((res) => {
         if (!rvfc) return res(null);
-        const timer = setTimeout(() => res(null), EXTRACT_LIMITS.frameMs);
-        rvfc.call(v, (_n, m) => (clearTimeout(timer), res(m.mediaTime)));
+        let done = false;
+        const timer = setTimeout(() => ((done = true), res(null)), timeoutMs);
+        const onAbort = () => ((done = true), clearTimeout(timer), res(null));
+        signal.addEventListener("abort", onAbort, { once: true });
+        const arm = () =>
+          rvfc.call(v, (_n, m) => {
+            if (done) return;
+            if (isFreshFrame({ gen: myGen, currentGen: gen, mediaTime: m.mediaTime, seekS, maxBackS })) {
+              done = true;
+              clearTimeout(timer);
+              signal.removeEventListener("abort", onAbort);
+              res(m.mediaTime);
+            } else if (myGen === gen) arm(); // obsoleto: se espera el siguiente
+          });
+        arm();
       });
-    const seek = async (s: number) => {
-      if (Math.abs(v.currentTime - s) < 1e-4) return;
-      const done = waitEvent(v, ["seeked"], { timeoutMs: total.guard("buscar", EXTRACT_LIMITS.seekMs, signal), step: "buscar un fotograma", signal, fail: ["error"] });
-      v.currentTime = s;
-      await done;
+    const tiny = document.createElement("canvas");
+    tiny.width = 24;
+    tiny.height = 24;
+    const tctx = tiny.getContext("2d", { willReadFrequently: true })!;
+    const hashFrame = () => {
+      tctx.drawImage(v, 0, 0, 24, 24);
+      const d = tctx.getImageData(0, 0, 24, 24).data;
+      let h = 0x811c9dc5;
+      for (let i = 0; i < d.length; i += 4) h = Math.imul(h ^ (d[i]! >> 3) ^ ((d[i + 1]! >> 3) << 5) ^ ((d[i + 2]! >> 3) << 10), 0x01000193) >>> 0;
+      return h.toString(16);
+    };
+    // Una búsqueda = generación nueva: aviso del fotograma registrado antes, «seeked» y fotograma fresco
+    let last: { s: number; r: { mediaTime: number | null; hash: string | null } } | null = null;
+    const probe = async (s: number) => {
+      const at = Math.min(v.duration - 0.001, Math.max(0, s));
+      if (last && Math.abs(last.s - at) < 1e-6 && Math.abs(v.currentTime - at) < 1e-4) return last.r;
+      const myGen = ++gen;
+      const frame = freshFrame(myGen, at, total.guard("fotograma", EXTRACT_LIMITS.frameMs + EXTRACT_LIMITS.seekMs, signal));
+      const seeked = waitEvent(v, ["seeked"], { timeoutMs: total.guard("buscar", EXTRACT_LIMITS.seekMs, signal), step: "buscar un fotograma", signal, fail: ["error"] });
+      v.currentTime = at;
+      await seeked;
+      const mediaTime = await frame;
+      if (signal.aborted) throw new Cancelled();
+      const r = { mediaTime, hash: hashFrame() };
+      last = { s: at, r };
+      total.touch();
+      return r;
     };
     let visual: MatchVerdict | null = null;
     if (dims.ok && o.impactUrl) {
       try {
         const img = await loadImage(o.impactUrl, signal, total.guard("imagen del impacto", 15_000, signal));
-        await seek(Math.min(v.duration - 0.001, Math.max(0, plan.impactT)));
+        // Misma búsqueda que usará el recorte del impacto (se reutiliza: sin repetir ni quedarse sin aviso)
+        await probe(plan.impactT);
         const frame = grayThumb(v, v.videoWidth, v.videoHeight);
         const stored = grayThumb(img, img.naturalWidth, img.naturalHeight);
         const rotated = grayThumb(img, img.naturalWidth, img.naturalHeight, true);
@@ -131,27 +194,6 @@ export async function extractCrops(o: { src: string; remote: boolean; plan: Crop
     if (!ok) return { correspondence, got: [], shots: [] };
 
     // 2) Fotogramas REALES distintos y ordenados; el recorte se hace al elegir cada uno (sin segunda búsqueda)
-    const tiny = document.createElement("canvas");
-    tiny.width = 24;
-    tiny.height = 24;
-    const tctx = tiny.getContext("2d", { willReadFrequently: true })!;
-    const hashFrame = () => {
-      tctx.drawImage(v, 0, 0, 24, 24);
-      const d = tctx.getImageData(0, 0, 24, 24).data;
-      let h = 0x811c9dc5;
-      for (let i = 0; i < d.length; i += 4) h = Math.imul(h ^ (d[i]! >> 3) ^ ((d[i + 1]! >> 3) << 5) ^ ((d[i + 2]! >> 3) << 10), 0x01000193) >>> 0;
-      return h.toString(16);
-    };
-    let last: { s: number; r: { mediaTime: number | null; hash: string | null } } | null = null;
-    const probe = async (s: number) => {
-      const at = Math.min(v.duration - 0.001, Math.max(0, s));
-      if (last && Math.abs(last.s - at) < 1e-6 && Math.abs(v.currentTime - at) < 1e-4) return last.r;
-      const when = frameTime();
-      await seek(at);
-      const r = { mediaTime: await when, hash: hashFrame() };
-      last = { s: at, r };
-      return r;
-    };
     const shots: Shot[] = [];
     const got: Extracted[] = [];
     let n = 0;
@@ -185,7 +227,7 @@ export async function extractCrops(o: { src: string; remote: boolean; plan: Crop
           );
           shots.push({ role: tg.role, blob, dataUrl, w: c.width, h: c.height });
           got.push({ role: tg.role, tRequested: tg.tAbs, tObtained: f.tObtained, w: c.width, h: c.height, ms: Math.round(performance.now() - t0), adjusted: f.adjusted, hash: f.hash });
-          o.onProgress({ phase: "frames", done: ++n, total: plan.targets.length });
+          progress("frames", ++n);
         },
       },
     );
@@ -193,7 +235,7 @@ export async function extractCrops(o: { src: string; remote: boolean; plan: Crop
       const r = resolved[i]!;
       if (r.excluded || r.seekS === null) got.push({ role: tg.role, tRequested: tg.tAbs, tObtained: r.tObtained, w: 0, h: 0, ms: 0, excluded: r.excluded ?? "sin fotograma" });
     }
-    o.onProgress({ phase: "done", done: n, total: plan.targets.length });
+    progress("done", n);
     return { correspondence, got, shots };
   } finally {
     try {

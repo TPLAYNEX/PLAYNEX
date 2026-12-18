@@ -898,6 +898,37 @@ test("laboratorio V3: con un vídeo SINTÉTICO a 24 fps no se repiten fotogramas
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
+test("laboratorio V3: vídeo SINTÉTICO a 30 fps con 11 recortes vecinos y saltos rápidos → 11 de 11 con tiempo real, distintos y en orden", async ({ page }) => {
+  // Regresión PR #11 en Chrome: avisos de fotograma obsoletos daban «?» y tiempos de búsquedas anteriores
+  const box = { x: 60, y: 100, w: 240, h: 320 };
+  const times = [0.8, 0.833, 0.867, 0.9, 0.933, 0.967, 1, 1.033, 1.067, 1.1, 1.133];
+  const plan = {
+    video: { w: 360, h: 640, duration: 2 },
+    impactT: 1,
+    fps: 30,
+    targets: times.map((tAbs, i) => ({ role: `vecino ${i + 1}`, tAbs, box, outW: 240, outH: 320, tokens: 255, playerSeenPx: 250 })),
+    missing: [],
+    sheetTokens: 0,
+    quality: 0.8,
+  };
+  const impact30 = `data:image/jpeg;base64,${readFileSync("e2e/fixtures/impacto-30fps.jpg").toString("base64")}`;
+  await page.route("**/api/admin/lab/v3-video", (route) => route.fulfill({ json: { plan, original: { available: false, reason: "no_original" }, url: null, impactUrl: impact30 } }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, email);
+  await page.goto("/es/admin/vision/v3");
+  await page.locator("#v3-analysis").fill("00000000-0000-4000-8000-000000000000");
+  await page.getByTestId("v3-crops-file").setInputFiles("e2e/fixtures/sintetico-360x640.webm");
+  await expect(page.getByTestId("v3-crops-summary")).toContainText("11 de 11", { timeout: 60_000 });
+  const got = (await page.getByTestId("v3-crop-time").evaluateAll((els) => els.map((e) => e.getAttribute("data-obtained")))).map((x) => (x ? Number(x) : null));
+  test.info().annotations.push({ type: "30 fps vecinos", description: got.join(", ") });
+  expect(got.every((x) => x !== null)).toBe(true);
+  const ok = got as number[];
+  expect(new Set(ok).size).toBe(11);
+  expect([...ok].sort((a, b) => a - b)).toEqual(ok);
+  // Tiempo transcurrido visible al terminar
+  await expect(page.getByTestId("v3-crops-elapsed")).toContainText("Extracción:");
+});
+
 test("laboratorio V3: historial y saldo de solo lectura (sin IA ni cambios)", async ({ page, request }) => {
   const anon = await request.get("/api/admin/lab/v3-history?analysisId=00000000-0000-4000-8000-000000000000");
   expect(anon.status()).toBe(401);

@@ -1,7 +1,8 @@
 "use client";
 
 import { diagnoseCrops, withTimeout, type CropDiagnosis, type CropPlan } from "@playnex/core";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtSeconds, useElapsed } from "@/lib/use-elapsed";
 import { useEffect, useRef, useState } from "react";
 import { buttonClass, Card } from "@/components/ui";
 import { EXTRACT_LIMITS, extractCrops, isCancelled, timeoutStep, type Correspondence, type Progress } from "@/lib/v3-extract-browser";
@@ -22,6 +23,8 @@ export function V3Crops({ analysisId }: { analysisId: string }) {
   const t = useTranslations("AdminV3.crops");
   const [api, setApi] = useState<Api | null>(null);
   const [busy, setBusy] = useState(false);
+  const locale = useLocale();
+  const elapsed = useElapsed(busy);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [corr, setCorr] = useState<Correspondence | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +131,11 @@ export function V3Crops({ analysisId }: { analysisId: string }) {
       {busy && progress && (
         <p className="text-xs" data-testid="v3-crops-progress" aria-live="polite">
           {t(`progress.${progress.phase}`, { done: progress.done, total: progress.total })}
+        </p>
+      )}
+      {elapsed !== null && (
+        <p className="text-xs text-muted" data-testid="v3-crops-elapsed">
+          {t(busy ? "elapsedRunning" : "elapsedDone", { s: fmtSeconds(elapsed, locale) })}
         </p>
       )}
       <p className="text-xs text-muted">{t("privacy")}</p>
