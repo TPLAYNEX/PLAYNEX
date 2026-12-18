@@ -27,6 +27,9 @@ import { fingerprint, memoryStore, runV3, V3_OBSERVE_PROMPT, V3_PIPELINE_VERSION
 
 /** Marca de las pruebas cuyo coste ya aplica la tarifa de escritura en caché. */
 export const V3_COST_MODEL = "cache-write-aware-1";
+/** Topes autorizados por José (18-12-2026): por golpe ACUMULADO (incluye intentos anteriores) y conjunto del laboratorio V3. */
+export const V3_STROKE_CUMULATIVE_CAP_USD = 0.3;
+export const V3_LAB_JOINT_CAP_USD = 0.6;
 
 export type SolAnalysis = {
   id: string;
@@ -58,6 +61,8 @@ export type SolRunDeps = {
    * las contadas con el cálculo anterior, que no aplicaba la tarifa de escritura en caché, × 1,25).
    */
   previousSpentUsd(analysisId: string): Promise<number>;
+  /** Gasto de TODAS las pruebas V3 (mismo criterio prudente) para el tope conjunto. */
+  labTotalSpentUsd(): Promise<number>;
   /** Observación ya pagada en un intento anterior con la MISMA clave (entradas y versiones idénticas). */
   previousObservation(analysisId: string, key: string): Promise<string | null>;
   transport(): V3Transport | null;
@@ -190,9 +195,12 @@ export async function handleV3SolRun(raw: unknown, deps: SolRunDeps): Promise<Ou
   // Clave de la observación: mismas imágenes (huellas), plan, modelo y versiones; si cambia algo, no se reutiliza
   const obsKey = fingerprint({ pipeline: V3_PIPELINE_VERSION, prompt: V3_PROMPT_VERSION, model: auth.model, plan: providedPlan, crops: ordered.map((c) => c.hash), sheets: validSheets.map((s) => bytesHash(s.bytes)) });
   const alreadySpentUsd = Math.max(0, await deps.previousSpentUsd(a.id));
+  const labSpentUsd = Math.max(0, await deps.labTotalSpentUsd());
   const reuseObservation = await deps.previousObservation(a.id, obsKey);
   const evaluator = openaiV3Evaluator({
     alreadySpentUsd,
+    cumulativeCapUsd: V3_STROKE_CUMULATIVE_CAP_USD,
+    jointRemainingUsd: V3_LAB_JOINT_CAP_USD - labSpentUsd,
     reuseObservation,
     model: auth.model,
     transport,
@@ -221,6 +229,17 @@ export async function handleV3SolRun(raw: unknown, deps: SolRunDeps): Promise<Ou
 
   const consumed = await deps.consumeAuthorization(auth.id, a.id, worstUsd);
   if (!consumed) return { status: 409, body: { error: "authorization_used" } };
+
+  // Control ATÓMICO sin cambiar la base de datos: la ejecución ya está reservada (fila «en curso» con su peor
+  // caso); se vuelven a sumar TODAS las reservas y gastos. Si dos ejecuciones coinciden, ambas se ven y se
+  // cancelan sin llamar (nunca se supera un tope).
+  const strokeAfter = await deps.previousSpentUsd(a.id);
+  const jointAfter = await deps.labTotalSpentUsd();
+  if (!(strokeAfter <= V3_STROKE_CUMULATIVE_CAP_USD + 1e-9) || !(jointAfter <= V3_LAB_JOINT_CAP_USD + 1e-9)) {
+    const detail = `blocked: topes tras reservar — golpe ${Math.round(strokeAfter * 1e6) / 1e6}/${V3_STROKE_CUMULATIVE_CAP_USD}, conjunto ${Math.round(jointAfter * 1e6) / 1e6}/${V3_LAB_JOINT_CAP_USD}`;
+    await deps.finishRun(consumed.runId, { status: "failed", costUsd: 0, result: { status: "blocked", costModel: V3_COST_MODEL, reason: "cap_after_reserve" }, error: detail });
+    return { status: 409, body: { error: "blocked", detail } };
+  }
 
   let result: V3Result;
   try {

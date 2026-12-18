@@ -15,6 +15,16 @@ import { labBudget } from "@/lib/lab";
  */
 export const v3PaidEnabled = () => process.env.V3_LAB_PAID_ENABLED === "1";
 
+type RunRow = { status: string; cost_usd: number; planned_worst_usd: number; result: { costModel?: string } | null };
+/**
+ * Gasto prudente de pruebas V3: en curso → su peor caso reservado; terminadas → su coste, y las contadas con el
+ * cálculo anterior (sin tarifa de escritura en caché) × 1,25. Si no se puede leer, se bloquea (infinito).
+ */
+function spentOf(q: { data: unknown; error: unknown }): number {
+  if (q.error) return Number.POSITIVE_INFINITY;
+  return ((q.data ?? []) as RunRow[]).reduce((sum, r) => sum + (r.status === "running" ? Number(r.planned_worst_usd) : Number(r.cost_usd) * (r.result?.costModel === V3_COST_MODEL ? 1 : 1.25)), 0);
+}
+
 export async function v3SolDeps(): Promise<SolRunDeps | null> {
   const { supabase, user } = await getUser();
   if (!user) return null;
@@ -87,16 +97,8 @@ export async function v3SolDeps(): Promise<SolRunDeps | null> {
       const v3 = ((data ?? []) as { status: string; cost_usd: number; planned_worst_usd: number }[]).reduce((s, r) => s + (r.status === "running" ? Number(r.planned_worst_usd) : 0), 0);
       return Math.max(0, Math.min(MONTHLY_BUDGET_USD - month.cost, lab.remaining - v3));
     },
-    previousSpentUsd: async (analysisId) => {
-      const { data, error } = await supabase.from("vision_lab_v3_runs").select("status, cost_usd, planned_worst_usd, result").eq("analysis_id", analysisId);
-      // Si no se puede leer, se bloquea (se considera el tope ya gastado)
-      if (error) return Number.POSITIVE_INFINITY;
-      return ((data ?? []) as { status: string; cost_usd: number; planned_worst_usd: number; result: { costModel?: string } | null }[]).reduce((sum, r) => {
-        if (r.status === "running") return sum + Number(r.planned_worst_usd);
-        // Pruebas contadas con el cálculo anterior (sin la tarifa de escritura en caché): cota prudente × 1,25
-        return sum + Number(r.cost_usd) * (r.result?.costModel === V3_COST_MODEL ? 1 : 1.25);
-      }, 0);
-    },
+    previousSpentUsd: async (analysisId) => spentOf(await supabase.from("vision_lab_v3_runs").select("status, cost_usd, planned_worst_usd, result").eq("analysis_id", analysisId)),
+    labTotalSpentUsd: async () => spentOf(await supabase.from("vision_lab_v3_runs").select("status, cost_usd, planned_worst_usd, result")),
     previousObservation: async (analysisId, key) => {
       const { data } = await supabase.from("vision_lab_v3_runs").select("result").eq("analysis_id", analysisId).order("created_at", { ascending: false }).limit(10);
       for (const row of (data ?? []) as { result: { observation?: { key?: string; text?: string } | null } | null }[]) {

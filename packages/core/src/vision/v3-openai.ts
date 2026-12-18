@@ -182,8 +182,12 @@ export function openaiV3Evaluator(o: {
   images: V3ImageSource;
   authorization: V3Authorization | null;
   now?: () => Date;
-  /** Gasto ya hecho en intentos anteriores de ESTE golpe: el tope de 0,172 USD los incluye. */
+  /** Gasto ya hecho en intentos anteriores de ESTE golpe (cuenta en el tope ACUMULADO). */
   alreadySpentUsd?: number;
+  /** Tope acumulado del golpe (incluye intentos anteriores). Por defecto, el de la ejecución. */
+  cumulativeCapUsd?: number;
+  /** Margen que queda del tope CONJUNTO del laboratorio (todas las pruebas V3). */
+  jointRemainingUsd?: number;
   /** Observación ya pagada en un intento anterior con entradas y versiones IDÉNTICAS: se reutiliza sin llamar. */
   reuseObservation?: string | null;
 }): V3Evaluator & { ledger: { spentUsd: number; capUsd: number; calls: { phase: string; inputBound: number; worstUsd: number; costUsd: number }[] }; observation: () => string | null } {
@@ -260,9 +264,12 @@ export function openaiV3Evaluator(o: {
     observation: () => observation,
     async preflight(ctx: { images: ImagePlan; observePrompt: string; rubric: Rubric; rubricText: string }) {
       const { capUsd, price } = auth();
+      // Disponible = el menor de: tope de esta ejecución, lo que queda del acumulado del golpe y del conjunto
       const already = Math.max(0, o.alreadySpentUsd ?? 0);
-      ledger.capUsd = r6(capUsd - already);
-      if (!(ledger.capUsd > 0)) throw new V3Blocked("over_cap", `este golpe ya gastó ${r6(already)} USD de ${capUsd}`);
+      const cumulative = o.cumulativeCapUsd ?? capUsd;
+      const joint = o.jointRemainingUsd ?? Number.POSITIVE_INFINITY;
+      ledger.capUsd = r6(Math.min(capUsd, cumulative - already, joint));
+      if (!(ledger.capUsd > 0)) throw new V3Blocked("over_cap", `este golpe ya gastó ${r6(already)} USD de ${cumulative} acumulados o no queda margen conjunto`);
       const imgs = await imagesFor(ctx.images);
       // Observación: entrada exacta. Evaluación: con observación vacía + su máximo (no puede superar la salida de la observación).
       const obs = await bound(req("observe", ctx.observePrompt, [], imgs, null));
@@ -270,7 +277,7 @@ export function openaiV3Evaluator(o: {
       const rv = await bound(req("review", REVIEW_INSTRUCTIONS, ["[]"], imgs, V3_REVIEW_SCHEMA), REVIEW_TEXT_MAX_BYTES);
       const reuse = !!o.reuseObservation;
       const worstUsd = r6((reuse ? 0 : worstOf(obs, V3_MAX_OUTPUT.observe, price)) + worstOf(ev, V3_MAX_OUTPUT.evaluate, price) + worstOf(rv, V3_MAX_OUTPUT.review, price));
-      if (worstUsd > ledger.capUsd + 1e-9) throw new V3Blocked("over_cap", `peor caso ${reuse ? "de evaluación y revisión" : "de las tres fases"} ${worstUsd} > ${ledger.capUsd} disponible (tope ${capUsd}${already ? `, ya gastado ${r6(already)}` : ""})`);
+      if (worstUsd > ledger.capUsd + 1e-9) throw new V3Blocked("over_cap", `peor caso ${reuse ? "de evaluación y revisión" : "de las tres fases"} ${worstUsd} > ${ledger.capUsd} disponible (ejecución ≤ ${capUsd}; acumulado ${cumulative}${already ? `, ya gastado ${r6(already)}` : ""}${Number.isFinite(joint) ? `; conjunto restante ${r6(joint)}` : ""})`);
       return { worstUsd, capUsd: ledger.capUsd, inputBounds: { observe: obs, evaluate: ev, review: rv } };
     },
     async observe(r) {
