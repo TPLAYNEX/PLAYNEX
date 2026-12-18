@@ -3504,6 +3504,45 @@
       "score": "Nota V3 (laboratorio): {score} · {status}",
       "excluded": "Recortes excluidos: {list}",
       "renew": "Renovar la autorización a 0,19 USD (un solo uso · 24 h)"
+    },
+    "history": {
+      "title": "Historial y saldo (solo lectura, gratis)",
+      "intro": "Pruebas V3 de este análisis, autorizaciones y saldo prudente. No llama a ninguna IA ni cambia nada.",
+      "load": "Ver historial y saldo",
+      "loading": "Cargando…",
+      "error": "No se pudo leer el historial ({code})",
+      "balance": "Saldo prudente",
+      "stroke": "Este golpe: {spent} de {cap} · quedan {left}",
+      "joint": "Laboratorio V3 en total: {spent} de {cap} · quedan {left}",
+      "next": "Máximo para una nueva ejecución ahora: {max} (tope por ejecución {cap})",
+      "prudent": "Las pruebas en curso o interrumpidas cuentan su reserva completa; las del cálculo antiguo, su coste × 1,25.",
+      "authorizations": "Autorizaciones",
+      "none": "Ninguna",
+      "auth": {
+        "used": "usada",
+        "valid": "vigente",
+        "expired": "caducada"
+      },
+      "max": "máx. {max} USD",
+      "usedAt": "usada {at}",
+      "until": "válida hasta {at}",
+      "runs": "Pruebas",
+      "noRuns": "Ninguna prueba registrada",
+      "state": {
+        "completed": "terminada",
+        "failed": "fallida",
+        "running": "en curso",
+        "interrupted": "interrumpida"
+      },
+      "costs": "Coste registrado {cost} · reservado {reserved} · cuenta {counted}",
+      "oldModel": "Contada con el cálculo antiguo (× 1,25 en el saldo)",
+      "score": "Nota V3: {score} · {status} · confianza {band}",
+      "range": "rango {min}–{max}",
+      "noScore": "Sin nota",
+      "notEvaluable": "no evaluable",
+      "phases": "Fases: {list}",
+      "obsSaved": "Observación pagada guardada (reutilizable con entradas idénticas)",
+      "excluded": "Recortes excluidos: {list}"
     }
   }
 }

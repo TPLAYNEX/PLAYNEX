@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { buttonClass, Card } from "@/components/ui";
 import { V3Crops } from "./v3-crops";
+import { V3History } from "./v3-history";
 
 type Option = { id: string; label: string };
 type Check = {
@@ -115,6 +116,7 @@ export function V3Check({ options, superAdmin }: { options: Option[]; superAdmin
         </Card>
       )}
 
+      {superAdmin && /^[0-9a-f-]{36}$/i.test(id.trim()) && <V3History key={`h-${id.trim()}`} analysisId={id.trim()} />}
       {superAdmin && /^[0-9a-f-]{36}$/i.test(id.trim()) && <V3Crops key={id.trim()} analysisId={id.trim()} />}
 
       {sim && (

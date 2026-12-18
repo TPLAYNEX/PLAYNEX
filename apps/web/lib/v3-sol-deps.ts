@@ -1,6 +1,6 @@
 import "server-only";
 
-import { OPENAI_PRICES, openaiResponsesTransport, V3_COST_MODEL, type SolAuthorization, type SolRunDeps, type StoredSheet } from "@playnex/core";
+import { conservativeSpent, OPENAI_PRICES, openaiResponsesTransport, type RunRow, type SolAuthorization, type SolRunDeps, type StoredSheet } from "@playnex/core";
 import { aiConfig, MONTHLY_BUDGET_USD, monthUsage } from "@/lib/ai-openai";
 import { getPlatformRole, getUser } from "@/lib/auth";
 import { sheetPaths } from "@/lib/frames-meta";
@@ -15,14 +15,10 @@ import { labBudget } from "@/lib/lab";
  */
 export const v3PaidEnabled = () => process.env.V3_LAB_PAID_ENABLED === "1";
 
-type RunRow = { status: string; cost_usd: number; planned_worst_usd: number; result: { costModel?: string } | null };
-/**
- * Gasto prudente de pruebas V3: en curso → su peor caso reservado; terminadas → su coste, y las contadas con el
- * cálculo anterior (sin tarifa de escritura en caché) × 1,25. Si no se puede leer, se bloquea (infinito).
- */
+/** Gasto prudente (misma función que el historial). Si no se puede leer, se bloquea (infinito). */
 function spentOf(q: { data: unknown; error: unknown }): number {
   if (q.error) return Number.POSITIVE_INFINITY;
-  return ((q.data ?? []) as RunRow[]).reduce((sum, r) => sum + (r.status === "running" ? Number(r.planned_worst_usd) : Number(r.cost_usd) * (r.result?.costModel === V3_COST_MODEL ? 1 : 1.25)), 0);
+  return conservativeSpent((q.data ?? []) as RunRow[]);
 }
 
 export async function v3SolDeps(): Promise<SolRunDeps | null> {
