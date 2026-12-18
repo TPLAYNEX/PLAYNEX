@@ -256,8 +256,10 @@ export function openaiV3Evaluator(o: {
     let n: number;
     try {
       n = await o.transport.countInputTokens(r);
-    } catch {
-      throw new V3Blocked("no_input_bound", `no se pudo contar la entrada de ${r.phase}`);
+    } catch (e) {
+      // Solo el motivo seguro (código HTTP y código de error de OpenAI, ya saneados por el transporte); nunca cuerpos ni claves
+      const why = String((e as Error)?.message ?? "").slice(0, 80);
+      throw new V3Blocked("no_input_bound", `no se pudo contar la entrada de ${r.phase}${/^(HTTP \d{3}( [a-z0-9_.-]{1,60})?|sin clave del servidor|error de red|tiempo agotado|recuento no válido)$/i.test(why) ? ` (${why})` : ""}`);
     }
     if (!Number.isFinite(n) || n <= 0) throw new V3Blocked("no_input_bound", `recuento no válido en ${r.phase}`);
     return Math.ceil(n) + extraTokens;

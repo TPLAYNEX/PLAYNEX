@@ -4,7 +4,8 @@ import { RUBRIC_VOLEA_CORTADA } from "./rubric-volea";
 import { jpegSize, planFromSheets, toBase64, validateSheets, type StoredSheet } from "./sheets-plan";
 import { handleV3LabRun, type AuthorizationRow, type LabRunDeps, type LabRunRow, type StoredAnalysisV3 } from "./v3-lab-run";
 import { V3_TRIAL_CAP_USD, type V3Request } from "./v3-openai";
-import { openaiResponsesTransport, responsesBody } from "./v3-transport";
+import { COUNT_PARAMS, countBody, openaiResponsesTransport, responsesBody } from "./v3-transport";
+import { openaiV3Evaluator } from "./v3-openai";
 
 /** JPEG mínimo con cabecera SOF0 del tamaño indicado (solo para medir, no se descodifica). */
 const jpeg = (w: number, h: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255, 3, ...Array(24).fill(0)]);
@@ -72,6 +73,38 @@ describe("transporte del servidor (fetch simulado, sin red)", () => {
     expect(r.status).toBe("completed");
     expect(r.text).toBe("{}");
     expect(r.usage).toEqual({ input: 1200, output: 300, cached: 0, cacheWrite: 0, cacheWrite12h: 0 });
+  });
+  it("el recuento solo lleva parámetros que admite (sin prompt_cache_options, max_output_tokens ni store); la creación sí lleva la caché desactivada", () => {
+    const c = countBody(REQ);
+    expect(Object.keys(c).every((k) => (COUNT_PARAMS as readonly string[]).includes(k))).toBe(true);
+    expect(c).not.toHaveProperty("prompt_cache_options");
+    expect(c).not.toHaveProperty("max_output_tokens");
+    expect(c).not.toHaveProperty("store");
+    expect(Object.keys(c).sort()).toEqual(["input", "instructions", "model", "text"]);
+    expect(responsesBody(REQ).prompt_cache_options).toEqual({ mode: "explicit" });
+  });
+  it("con un fetch que rechaza parámetros no admitidos (como la API real), el recuento funciona y el mismo cuerpo de creación conserva lo suyo", async () => {
+    const strict = fakeFetch((url, body) => {
+      if (url.endsWith("/input_tokens")) {
+        const bad = Object.keys(body).find((k) => !(COUNT_PARAMS as readonly string[]).includes(k));
+        return bad ? { status: 400, json: { error: { code: "unknown_parameter" } } } : { status: 200, json: { input_tokens: 4321 } };
+      }
+      return { status: 200, json: OK };
+    });
+    const t = openaiResponsesTransport({ fetch: strict.f, apiKey: () => KEY });
+    expect(await t.countInputTokens(REQ)).toBe(4321);
+    await t.create(REQ);
+    expect(strict.calls[1]!.body.prompt_cache_options).toEqual({ mode: "explicit" });
+  });
+  it("si el recuento falla, el bloqueo indica el motivo SEGURO (código HTTP y de error), sin cuerpos ni claves, y no se envía nada", async () => {
+    const bad = fakeFetch((url) => (url.endsWith("/input_tokens") ? { status: 400, json: { error: { code: "unknown_parameter", message: `secreto ${KEY}` } } } : { status: 200, json: OK }));
+    const t = openaiResponsesTransport({ fetch: bad.f, apiKey: () => KEY });
+    const ev = openaiV3Evaluator({ model: "gpt-6.2-sol", transport: t, authorization: { approved: true, approvedBy: "u", until: "2026-12-31T00:00:00Z", model: "gpt-6.2-sol", maxUsdPerStroke: 0.172, prices: { input: 2, output: 10 } }, now: () => NOW, images: { render: async () => ({ sheets: [{ label: "h", w: 1120, h: 1494, dataUrl: "data:image/jpeg;base64,AA" }], crops: [] }) } });
+    const plan = planFromSheets(validateSheets([{ role: "overview", bytes: jpeg(1120, 1494) }, { role: "slow", bytes: jpeg(1120, 1494) }]));
+    const e = await ev.preflight!({ images: { ...plan, overviewTokens: imageTokens(1120, 1494), totalTokens: imageTokens(1120, 1494) }, observePrompt: "x", rubric: RUBRIC_VOLEA_CORTADA, rubricText: "y" }).catch((x) => x);
+    expect(String(e.message)).toBe("no_input_bound: no se pudo contar la entrada de observe (HTTP 400 unknown_parameter)");
+    expect(String(e.message)).not.toContain(KEY);
+    expect(bad.calls.filter((c) => !c.url.endsWith("/input_tokens")).length).toBe(0);
   });
   it("sin clave no llama y no se considera gasto", async () => {
     const { f, calls } = fakeFetch(() => ({ status: 200, json: OK }));
