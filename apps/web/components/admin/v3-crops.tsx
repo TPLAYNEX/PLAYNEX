@@ -1,9 +1,10 @@
 "use client";
 
-import { diagnoseCrops, matchesStored, type CropDiagnosis, type CropPlan, type Extracted } from "@playnex/core";
+import { diagnoseCrops, matchesStored, resolveFrames, type CropDiagnosis, type CropPlan, type Extracted } from "@playnex/core";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { buttonClass, Card } from "@/components/ui";
+import { V3SolPanel } from "./v3-sol-panel";
 
 type Api = { plan?: CropPlan; original?: { available: boolean; fromSource?: boolean; reason?: string }; url?: string | null; error?: string };
 type Preview = { role: string; src: string; w: number; h: number };
@@ -23,6 +24,7 @@ export function V3Crops({ analysisId }: { analysisId: string }) {
   const [diag, setDiag] = useState<CropDiagnosis | null>(null);
   const [previews, setPreviews] = useState<Preview[]>([]);
   const urls = useRef<string[]>([]);
+  const dataUrls = useRef(new Map<string, string>());
 
   const release = () => {
     urls.current.forEach((u) => URL.revokeObjectURL(u));
@@ -77,15 +79,48 @@ export function V3Crops({ analysisId }: { analysisId: string }) {
           v.addEventListener("seeked", done);
           v.currentTime = s;
         });
+      // Huella de píxeles del fotograma completo (24×24): detecta fotogramas repetidos aunque cambie su tiempo
+      const tiny = document.createElement("canvas");
+      tiny.width = 24;
+      tiny.height = 24;
+      const tctx = tiny.getContext("2d", { willReadFrequently: true })!;
+      const hashFrame = () => {
+        tctx.drawImage(v, 0, 0, 24, 24);
+        const d = tctx.getImageData(0, 0, 24, 24).data;
+        let h = 0x811c9dc5;
+        for (let i = 0; i < d.length; i += 4) h = Math.imul(h ^ (d[i]! >> 3) ^ ((d[i + 1]! >> 3) << 5) ^ ((d[i + 2]! >> 3) << 10), 0x01000193) >>> 0;
+        return h.toString(16);
+      };
+      // Posición actual del vídeo y el fotograma REAL que muestra: si ya está ahí, no se vuelve a buscar
+      // (el navegador no avisa de un fotograma nuevo si no cambia) y se usa el tiempo ya medido
+      let last: { s: number; r: { mediaTime: number | null; hash: string | null } } | null = null;
+      const probe = async (s: number) => {
+        const at = Math.min(v.duration - 0.001, Math.max(0, s));
+        if (last && Math.abs(last.s - at) < 1e-6 && Math.abs(v.currentTime - at) < 1e-6) return last.r;
+        const when = frameTime();
+        await seek(at);
+        const r = { mediaTime: await when, hash: hashFrame() };
+        last = { s: at, r };
+        return r;
+      };
+      // 1) Fotogramas REALES distintos y ordenados (o excluidos), sin suponer 30 fps
+      const resolved = await resolveFrames(plan.targets.map((tg) => ({ role: tg.role, tAbs: tg.tAbs })), probe);
       const got: Extracted[] = [];
       const shots: Preview[] = [];
-      for (const tg of plan.targets) {
+      dataUrls.current.clear();
+      for (const [i, tg] of plan.targets.entries()) {
         const t0 = performance.now();
-        // Centro del fotograma más cercano: evita caer en el fotograma vecino
-        const idx = Math.round(tg.tAbs * plan.fps);
-        const when = frameTime();
-        await seek(Math.min(v.duration - 0.001, Math.max(0, (idx + 0.5) / plan.fps)));
-        const tObtained = await when;
+        const r = resolved[i]!;
+        if (r.excluded || r.seekS === null) {
+          got.push({ role: tg.role, tRequested: tg.tAbs, tObtained: r.tObtained, w: 0, h: 0, ms: 0, excluded: r.excluded ?? "sin fotograma" });
+          continue;
+        }
+        // 2) Volver EXACTAMENTE a ese fotograma y comprobarlo antes de recortar
+        const again = await probe(r.seekS);
+        if (again.mediaTime === null || Math.abs(again.mediaTime - (r.tObtained ?? -1)) > 0.0005) {
+          got.push({ role: tg.role, tRequested: tg.tAbs, tObtained: again.mediaTime, w: 0, h: 0, ms: 0, excluded: "no se pudo volver al mismo fotograma" });
+          continue;
+        }
         const c = document.createElement("canvas");
         c.width = tg.outW;
         c.height = tg.outH;
@@ -97,8 +132,13 @@ export function V3Crops({ analysisId }: { analysisId: string }) {
         if (!blob) throw new Error("pixels");
         const u = URL.createObjectURL(blob);
         urls.current.push(u);
+        dataUrls.current.set(tg.role, await new Promise<string>((res) => {
+          const fr = new FileReader();
+          fr.onload = () => res(String(fr.result));
+          fr.readAsDataURL(blob);
+        }));
         shots.push({ role: tg.role, src: u, w: c.width, h: c.height });
-        got.push({ role: tg.role, tRequested: tg.tAbs, tObtained, w: c.width, h: c.height, ms: Math.round(performance.now() - t0) });
+        got.push({ role: tg.role, tRequested: tg.tAbs, tObtained: again.mediaTime, w: c.width, h: c.height, ms: Math.round(performance.now() - t0), adjusted: r.adjusted, hash: r.hash });
       }
       setPreviews(shots);
       setDiag(diagnoseCrops(plan, got));
@@ -172,22 +212,24 @@ export function V3Crops({ analysisId }: { analysisId: string }) {
           <p className="text-muted">{diag.estimate.ok ? t("estimate", { worst: diag.estimate.worstUsd.toFixed(3), expected: diag.estimate.expectedUsd.toFixed(3) }) : t("estimateBlocked")}</p>
           {api.plan.missing.length > 0 && <p className="text-muted">{t("missing", { list: api.plan.missing.join("; ") })}</p>}
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {diag.crops.map((c, i) => (
+            {diag.crops.map((c) => (
               <li key={c.role} className="rounded-lg border border-brand/20 p-1 text-xs" data-testid="v3-crop" data-usable={c.usable} data-size={`${c.w}x${c.h}`} data-planned={`${c.plannedW}x${c.plannedH}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- recorte local (blob), no optimizable */}
-                {previews[i] && <img src={previews[i]!.src} alt={c.role} className="h-auto w-full rounded" />}
+                {previews.find((p) => p.role === c.role) && <img src={previews.find((p) => p.role === c.role)!.src} alt={c.role} className="h-auto w-full rounded" />}
                 <p className="font-semibold">{c.role}</p>
                 <p>
                   {c.w}×{c.h} · {c.tokens} tok
                 </p>
-                <p>
+                <p data-testid="v3-crop-time" data-obtained={c.tObtained ?? ""}>
                   {t("time", { req: c.tRequested.toFixed(3), got: c.tObtained === null ? "?" : c.tObtained.toFixed(3) })}
                   {c.dtMs !== null ? ` (Δ ${c.dtMs} ms)` : ""}
+                  {c.usable && c.adjusted ? ` · ${t("adjusted")}` : ""}
                 </p>
                 <p className={c.usable ? "text-emerald-500" : "text-red-500"}>{c.usable ? t("usable") : c.issue}</p>
               </li>
             ))}
           </ul>
+          <V3SolPanel analysisId={analysisId} crops={() => diag.crops.filter((c) => c.usable && dataUrls.current.has(c.role)).map((c) => ({ role: c.role, tObtained: c.tObtained!, adjusted: c.adjusted === true, dataUrl: dataUrls.current.get(c.role)! }))} usable={diag.usable} hasImpact={diag.crops.some((c) => c.role === "impacto" && c.usable)} />
         </div>
       )}
     </Card>

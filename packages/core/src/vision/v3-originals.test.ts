@@ -63,6 +63,17 @@ describe("recortes reales: plan y diagnóstico", () => {
     expect(d.estimate.ok && d.estimate.worstUsd).toBeLessThanOrEqual(0.172);
     expect(d.totalMs).toBe(440);
   });
+  it("dos recortes con el MISMO fotograma real (caso del zurdo) → el segundo se excluye", () => {
+    const got = exact();
+    const a = plan.targets.findIndex((t) => t.role === "antes del impacto");
+    const b = plan.targets.findIndex((t) => t.role === "impacto");
+    got[a] = { ...got[a]!, tObtained: 0.982 };
+    got[b] = { ...got[b]!, tObtained: 0.982 };
+    const d = diagnoseCrops(plan, got);
+    expect(d.crops[a]!.usable).toBe(true);
+    expect(d.crops[b]!.issue).toBe("repite el fotograma anterior");
+    expect(d.crops[a]!.relS).toBe(-0.018);
+  });
   it("fotograma lejos del pedido, tamaño distinto o ampliado → no se usa ni cuenta en el coste", () => {
     const got = exact();
     got[0] = { ...got[0]!, tObtained: got[0]!.tRequested + 0.05 };

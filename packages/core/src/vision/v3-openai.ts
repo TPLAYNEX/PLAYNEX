@@ -175,7 +175,9 @@ export function openaiV3Evaluator(o: { model: string; transport: V3Transport; im
     }
     return [...rendered.sheets, ...rendered.crops];
   }
-  const req = (phase: V3Request["phase"], instructions: string, text: string[], images: RenderedImage[], schema: V3Request["schema"]): V3Request => ({ model: o.model, phase, instructions, text, images, schema, maxOutputTokens: V3_MAX_OUTPUT[phase], store: false });
+  // Índice de imágenes (qué es cada una y su tiempo REAL): va delante de todo, sin notas ni referencias
+  const indexText = (imgs: RenderedImage[]) => `IMÁGENES, en este orden:\n${imgs.map((im, i) => `${i + 1}. ${im.label} (${im.w}×${im.h} px)`).join("\n")}`;
+  const req = (phase: V3Request["phase"], instructions: string, text: string[], images: RenderedImage[], schema: V3Request["schema"]): V3Request => ({ model: o.model, phase, instructions, text: images.length ? [indexText(images), ...text] : text, images, schema, maxOutputTokens: V3_MAX_OUTPUT[phase], store: false });
 
   async function bound(r: V3Request, extraTokens = 0): Promise<number> {
     const bad = forbiddenReference([r.instructions, ...r.text]);
