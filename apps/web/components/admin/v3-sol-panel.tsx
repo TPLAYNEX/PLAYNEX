@@ -106,13 +106,13 @@ export function V3SolPanel({ analysisId, crops, usable, hasImpact, blockedReason
           <button type="button" className={`${buttonClass.primary} ${tap}`} onClick={() => setStep("confirmRun")} disabled={!ready || step === "busy"} data-testid="v3-sol-run-btn">
             {step === "busy" ? t("working") : t("run")}
           </button>
-          {elapsed !== null && (
-            <p className="text-xs text-muted" data-testid="v3-sol-elapsed" aria-live="polite">
-              {t(evaluating ? "elapsedRunning" : "elapsedDone", { s: fmtSeconds(elapsed, locale) })}
-            </p>
-          )}
         )}
       </div>
+      {elapsed !== null && (
+        <p className="text-xs text-muted" data-testid="v3-sol-elapsed" aria-live="polite">
+          {t(evaluating ? "elapsedRunning" : "elapsedDone", { s: fmtSeconds(elapsed, locale) })}
+        </p>
+      )}
 
       {out && (
         <div className="text-xs [overflow-wrap:anywhere]" data-testid="v3-sol-result">
