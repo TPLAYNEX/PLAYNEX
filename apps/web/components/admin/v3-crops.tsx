@@ -91,10 +91,12 @@ export function V3Crops({ analysisId }: { analysisId: string }) {
         for (let i = 0; i < d.length; i += 4) h = Math.imul(h ^ (d[i]! >> 3) ^ ((d[i + 1]! >> 3) << 5) ^ ((d[i + 2]! >> 3) << 10), 0x01000193) >>> 0;
         return h.toString(16);
       };
+      // Posición actual del vídeo y el fotograma REAL que muestra: si ya está ahí, no se vuelve a buscar
+      // (el navegador no avisa de un fotograma nuevo si no cambia) y se usa el tiempo ya medido
       let last: { s: number; r: { mediaTime: number | null; hash: string | null } } | null = null;
       const probe = async (s: number) => {
         const at = Math.min(v.duration - 0.001, Math.max(0, s));
-        if (last && Math.abs(last.s - at) < 1e-6) return last.r;
+        if (last && Math.abs(last.s - at) < 1e-6 && Math.abs(v.currentTime - at) < 1e-6) return last.r;
         const when = frameTime();
         await seek(at);
         const r = { mediaTime: await when, hash: hashFrame() };
@@ -114,7 +116,6 @@ export function V3Crops({ analysisId }: { analysisId: string }) {
           continue;
         }
         // 2) Volver EXACTAMENTE a ese fotograma y comprobarlo antes de recortar
-        last = null;
         const again = await probe(r.seekS);
         if (again.mediaTime === null || Math.abs(again.mediaTime - (r.tObtained ?? -1)) > 0.0005) {
           got.push({ role: tg.role, tRequested: tg.tAbs, tObtained: again.mediaTime, w: 0, h: 0, ms: 0, excluded: "no se pudo volver al mismo fotograma" });

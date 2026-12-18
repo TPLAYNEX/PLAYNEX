@@ -1,6 +1,6 @@
 -- Laboratorio V3 (evaluador real): autorización de un solo uso por análisis, solo super_admin.
 begin;
-select plan(13);
+select plan(14);
 
 select ok((select relrowsecurity from pg_class where oid = 'public.vision_lab_v3_authorizations'::regclass), 'las autorizaciones V3 tienen RLS');
 select ok((select relrowsecurity from pg_class where oid = 'public.vision_lab_v3_runs'::regclass), 'las pruebas V3 tienen RLS');
