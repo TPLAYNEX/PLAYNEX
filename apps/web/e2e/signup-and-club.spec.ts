@@ -894,3 +894,16 @@ test("laboratorio V3: con un vídeo SINTÉTICO a 24 fps no se repiten fotogramas
   expect((await run.json()).error).toBe("paid_disabled");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
+
+test("laboratorio V3: historial y saldo de solo lectura (sin IA ni cambios)", async ({ page, request }) => {
+  const anon = await request.get("/api/admin/lab/v3-history?analysisId=00000000-0000-4000-8000-000000000000");
+  expect(anon.status()).toBe(401);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, email);
+  await page.goto("/es/admin/vision/v3");
+  await page.locator("#v3-analysis").fill("00000000-0000-4000-8000-000000000000");
+  await page.getByTestId("v3-history-btn").click();
+  await expect(page.getByTestId("v3-history-balance")).toContainText("quedan");
+  await expect(page.getByTestId("v3-history-data")).toContainText("Ninguna prueba registrada");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});

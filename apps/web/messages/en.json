@@ -3504,6 +3504,45 @@
       "score": "V3 score (lab): {score} · {status}",
       "excluded": "Excluded crops: {list}",
       "renew": "Renew the authorization to 0.19 USD (single use · 24 h)"
+    },
+    "history": {
+      "title": "History and balance (read-only, free)",
+      "intro": "V3 tests of this analysis, authorizations and conservative balance. No AI is called and nothing changes.",
+      "load": "Show history and balance",
+      "loading": "Loading…",
+      "error": "Could not read the history ({code})",
+      "balance": "Conservative balance",
+      "stroke": "This stroke: {spent} of {cap} · {left} left",
+      "joint": "V3 lab in total: {spent} of {cap} · {left} left",
+      "next": "Maximum for a new run now: {max} (per-run cap {cap})",
+      "prudent": "Running or interrupted tests count their full reservation; those with the old calculation, their cost × 1.25.",
+      "authorizations": "Authorizations",
+      "none": "None",
+      "auth": {
+        "used": "used",
+        "valid": "valid",
+        "expired": "expired"
+      },
+      "max": "max {max} USD",
+      "usedAt": "used {at}",
+      "until": "valid until {at}",
+      "runs": "Tests",
+      "noRuns": "No tests recorded",
+      "state": {
+        "completed": "finished",
+        "failed": "failed",
+        "running": "running",
+        "interrupted": "interrupted"
+      },
+      "costs": "Recorded cost {cost} · reserved {reserved} · counts {counted}",
+      "oldModel": "Counted with the old calculation (× 1.25 in the balance)",
+      "score": "V3 score: {score} · {status} · confidence {band}",
+      "range": "range {min}–{max}",
+      "noScore": "No score",
+      "notEvaluable": "not evaluable",
+      "phases": "Phases: {list}",
+      "obsSaved": "Paid observation stored (reusable with identical inputs)",
+      "excluded": "Excluded crops: {list}"
     }
   }
 }

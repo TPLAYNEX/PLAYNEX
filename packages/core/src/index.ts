@@ -41,6 +41,7 @@ export * from "./vision/v3-lab-run";
 export * from "./vision/v3-originals";
 export * from "./vision/frame-resolve";
 export * from "./vision/v3-sol-run";
+export * from "./vision/v3-history";
 export * from "./vision/bias";
 export * from "./vision/lab-stats";
 export * from "./academy/training";
