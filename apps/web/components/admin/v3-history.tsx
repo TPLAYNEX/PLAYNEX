@@ -86,6 +86,26 @@ export function V3History({ analysisId }: { analysisId: string }) {
                   {r.observationSaved && <p className="text-muted">{t("obsSaved")}</p>}
                   {r.excluded.length > 0 && <p className="text-muted">{t("excluded", { list: r.excluded.join(", ") })}</p>}
                   {r.note && <p className="text-amber-500">{r.note}</p>}
+                  <div className="mt-1 rounded border border-brand/20 p-1" data-testid="v3-history-recalc">
+                    <p className="font-semibold">{t("recalc.title")}</p>
+                    {r.recalc.available ? (
+                      <>
+                        <p>{t("recalc.global", { original: r.recalc.global.original ?? "—", recalculated: r.recalc.global.recalculated ?? "—", status: r.recalc.global.status })}</p>
+                        {r.recalc.rubricNote && <p className="text-muted">{r.recalc.rubricNote}</p>}
+                        <ul>
+                          {r.recalc.sections.map((s) => (
+                            <li key={s.key}>
+                              {s.key}: {s.original.level ?? "—"} → {s.recalculated.level ?? "—"}
+                              {s.reasons.length > 0 && <span className="text-muted"> · {s.reasons.join(" | ")}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="text-muted">{t("recalc.note", { rules: r.recalc.rules })}</p>
+                      </>
+                    ) : (
+                      <p className="text-muted">{r.recalc.reason}</p>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

@@ -14,6 +14,7 @@ import { applyReview, coherenceCheck, evidenceReviews, invalidCriteria, qcV3, sc
 import { planImages, type ImagePlan } from "./image-plan";
 import { planFromSheets, type SheetCheck } from "./sheets-plan";
 import type { PoseFrame } from "./metrics";
+import { applyLevelEvidence, LEVEL_RULE_VERSION, type LevelTrace } from "./level-evidence";
 import { rubricFor, rubricText, type Rubric } from "./rubric-volea";
 import { sideOfStroke } from "./stroke-identity";
 
@@ -66,7 +67,7 @@ export type V3Result =
       status: "completed" | "failed";
       key: string;
       simulated: boolean;
-      versions: { pipeline: string; prompt: string; rubric: string; model: string };
+      versions: { pipeline: string; prompt: string; rubric: string; model: string; rules?: string };
       images: { count: number; tokens: number; missing: string[]; quality: number; playerSeenPx: number | null };
       reservation: Reservation;
       calls: { name: string; usage: CallUsage; costUsd: number }[];
@@ -76,6 +77,10 @@ export type V3Result =
       coherence: ReturnType<typeof coherenceCheck> | null;
       reviews: ReviewLog[];
       qc: QcV3[];
+      /** Evidencia por criterio ANTES de la regla de niveles altos (para recalcular sin inventar). */
+      evidence?: SectionV3[];
+      /** Cambios de nivel por la regla de evidencia específica (8-10), con sus motivos. */
+      levelTrace?: LevelTrace[];
       attempts: number;
       error?: string;
     };
@@ -183,7 +188,7 @@ async function execute(input: V3Input, rubric: Rubric | null, key: string, ev: V
       }
     }
   };
-  const base = { key, simulated: ev.simulated, versions: { pipeline: V3_PIPELINE_VERSION, prompt: V3_PROMPT_VERSION, rubric: rubric.version, model: input.model }, images: { count: images.images.length + input.overviewSheets.length, tokens: images.totalTokens, missing: images.missing, quality: images.quality, playerSeenPx: images.images.find((i) => i.playerSeenPx !== null)?.playerSeenPx ?? null }, reservation };
+  const base = { key, simulated: ev.simulated, versions: { pipeline: V3_PIPELINE_VERSION, prompt: V3_PROMPT_VERSION, rubric: rubric.version, model: input.model, rules: LEVEL_RULE_VERSION }, images: { count: images.images.length + input.overviewSheets.length, tokens: images.totalTokens, missing: images.missing, quality: images.quality, playerSeenPx: images.images.find((i) => i.playerSeenPx !== null)?.playerSeenPx ?? null }, reservation };
   type Done = Extract<V3Result, { status: "completed" | "failed" }>;
   const finish = (extra: Partial<Done> & { status: Done["status"] }): V3Result => {
     const costUsd = Math.round(calls.reduce((a, c) => a + c.costUsd, 0) * 1e6) / 1e6;
@@ -210,9 +215,13 @@ async function execute(input: V3Input, rubric: Rubric | null, key: string, ev: V
       sections = applied.sections;
       reviews = applied.log;
     }
-    // 7) Resultado: calidad (nota) y confianza por separado; coherencia y duplicidades
+    // 7) Niveles altos (8-10) solo con evidencia ESPECÍFICA del nivel (regla trazable, sin restas)
+    const evidence = sections;
+    const levels = applyLevelEvidence(sections, rubric);
+    sections = levels.sections;
+    // 8) Resultado: calidad (nota) y confianza por separado; coherencia y duplicidades
     const score = scoreGlobal(sections, images.quality);
-    return finish({ status: "completed", score, coherence: coherenceCheck(out.coherence, score), reviews, qc: qcV3(sections, out.deficiencies) });
+    return finish({ status: "completed", score, coherence: coherenceCheck(out.coherence, score), reviews, qc: qcV3(sections, out.deficiencies), evidence, levelTrace: levels.trace });
   } catch (e) {
     return finish({ status: "failed", error: String((e as Error).message ?? e).slice(0, 200) });
   }
@@ -223,7 +232,7 @@ async function execute(input: V3Input, rubric: Rubric | null, key: string, ev: V
  * mira el vídeo) y un consumo de tokens igual al previsto, para validar el coste agregado.
  * Su resultado NUNCA es una evaluación real.
  */
-export function simulatedEvaluator(o: { level: number; clarity: number; scenario?: "normal" | "impact_hidden" | "weak_evidence"; failFirst?: "unbilled" | "billed"; delayMs?: number }): V3Evaluator & { calls: number } {
+export function simulatedEvaluator(o: { level: number; clarity: number; scenario?: "normal" | "impact_hidden" | "weak_evidence"; failFirst?: "unbilled" | "billed"; delayMs?: number; levelEvidence?: (section: string, criterion: string) => { level: number; text: string; frames: string[] }[] }): V3Evaluator & { calls: number } {
   let fail = o.failFirst;
   const ev = {
     simulated: true as const,
@@ -244,7 +253,7 @@ export function simulatedEvaluator(o: { level: number; clarity: number; scenario
         key: s.key,
         criteria: s.criteria.map((c): CriterionV3 => {
           const hidden = o.scenario === "impact_hidden" && s.key === "impact_quality";
-          return { id: c.id, key: c.key, dynamic: c.dynamic, level: hidden ? null : o.level, status: hidden ? "not_observable" : "seen", clarity: o.clarity, frames: o.scenario === "weak_evidence" ? ["0,00"] : ["-0,10", "0,00"], sequence: o.scenario === "weak_evidence" ? 1 : 3, phaseCovered: true, positives: o.scenario === "weak_evidence" ? [] : ["SIMULACIÓN"], missingForNext: o.level < 9 ? "SIMULACIÓN" : "", deficiencies: [], reason: hidden ? "occlusion" : null };
+          return { id: c.id, key: c.key, dynamic: c.dynamic, level: hidden ? null : o.level, status: hidden ? "not_observable" : "seen", clarity: o.clarity, frames: o.scenario === "weak_evidence" ? ["0,00"] : ["-0,10", "0,00"], sequence: o.scenario === "weak_evidence" ? 1 : 3, phaseCovered: true, positives: o.scenario === "weak_evidence" ? [] : ["SIMULACIÓN"], missingForNext: o.level < 9 ? "SIMULACIÓN" : "", levelEvidence: o.levelEvidence?.(s.key, c.id) ?? [], deficiencies: [], reason: hidden ? "occlusion" : null };
         }),
       }));
       const fixed = r.images.totalTokens + Math.ceil(r.rubricText.length / 3.1);

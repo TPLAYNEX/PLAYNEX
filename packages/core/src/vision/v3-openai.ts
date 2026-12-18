@@ -152,8 +152,22 @@ const strArr = { type: "array", items: { type: "string" } };
 const C_CRITERION = {
   type: "object",
   additionalProperties: false,
-  required: ["i", "l", "st", "cl", "f", "sq", "ph", "p", "n", "d", "r"],
-  properties: { i: { type: "string" }, l: { type: ["number", "null"] }, st: { type: "string", enum: Object.keys(ST) }, cl: { type: "number" }, f: intArr, sq: { type: "integer" }, ph: { type: "boolean" }, p: strArr, n: { type: "string" }, d: strArr, r: { type: ["string", "null"], enum: [...REASONS, null] } },
+  required: ["i", "l", "st", "cl", "f", "sq", "ph", "p", "e", "n", "d", "r"],
+  properties: {
+    i: { type: "string" },
+    l: { type: ["number", "null"] },
+    st: { type: "string", enum: Object.keys(ST) },
+    cl: { type: "number" },
+    f: intArr,
+    sq: { type: "integer" },
+    ph: { type: "boolean" },
+    p: strArr,
+    // Evidencias específicas por nivel (8, 9, 10): rasgo de la escala visto y sus imágenes
+    e: { type: "array", items: { type: "object", additionalProperties: false, required: ["v", "t", "f"], properties: { v: { type: "integer" }, t: { type: "string" }, f: intArr } } },
+    n: { type: "string" },
+    d: strArr,
+    r: { type: ["string", "null"], enum: [...REASONS, null] },
+  },
 };
 const C_REF = { type: "object", additionalProperties: false, required: ["s", "c"], properties: { s: { type: "string" }, c: { type: "string" } } };
 export const V3_EVAL_SCHEMA = {
@@ -189,8 +203,9 @@ export const V3_REVIEW_SCHEMA = {
 
 const EVAL_INSTRUCTIONS =
   "Evalúa por MÉRITOS con la escala: cada nivel exige ver sus rasgos; la ausencia de errores no basta para 9 o 10. Para cada criterio da nivel 0-10 (un decimal) o null si no se ve, estado, claridad 0-1 (confianza, no calidad), fotogramas, fotogramas seguidos, fase completa, rasgos positivos vistos, qué falta para el siguiente nivel y deficiencias. Cada deficiencia baja solo el criterio donde nace. Valora solo lo que ves. " +
-  "Formato compacto: s=apartados (k=apartado, c=criterios: i=criterio, l=nivel, st=estado v visto/p parcial/n no observable, cl=claridad, f=números de imagen del índice, sq=fotogramas seguidos, ph=fase completa, p=rasgos positivos, n=qué falta, d=deficiencias, r=motivo si no se ve); x=deficiencias (i, t=c confirmada/p posible/a adaptación/r límite de grabación/m no medible, h=dónde nace {s,c}, q=consecuencias {s,c,e=efecto,f}); co=coherencia. " +
-  "Frases breves (12 palabras como mucho), hasta 3 rasgos positivos y 2 deficiencias por criterio, las más relevantes.";
+  "Formato compacto: s=apartados (k=apartado, c=criterios: i=criterio, l=nivel, st=estado v visto/p parcial/n no observable, cl=claridad, f=números de imagen del índice, sq=fotogramas seguidos, ph=fase completa, p=rasgos positivos, e=evidencias por nivel, n=qué falta, d=deficiencias, r=motivo si no se ve); x=deficiencias (i, t=c confirmada/p posible/a adaptación/r límite de grabación/m no medible, h=dónde nace {s,c}, q=consecuencias {s,c,e=efecto,f}); co=coherencia. " +
+  "Frases breves (12 palabras como mucho), hasta 3 rasgos positivos y 2 deficiencias por criterio, las más relevantes. " +
+  "Para dar 8, 9 o 10 a un criterio, en e indica el rasgo de la escala de ese nivel que VES y sus imágenes ({v=8|9|10, t=rasgo, f=números}): para 8 uno de nivel 8, para 9 uno de nivel 9 y para 10 uno de nivel 9 y otro de 10, distintos en cada criterio. La ausencia de errores y las frases genéricas no son evidencia; si no lo ves, da el nivel que sí se demuestra. Para niveles de 7 o menos, e=[].";
 const REVIEW_INSTRUCTIONS =
   "Revisa SOLO los criterios indicados con las imágenes (una línea por criterio: «apartado.criterio nivel: lo que falta»). Códigos de lo que falta: F=fotogramas mínimos, C=claridad mínima, S=fotogramas seguidos, N=decir qué falta para el nivel siguiente, P=evidencias positivas mínimas (la ausencia de errores no basta), FA=fase completa vista, K=todos los criterios clave del apartado vistos. A: nivel demostrado (nunca mayor que el anterior) con sus fotogramas. B: no se puede comprobar y por qué. " +
   "Responde d=[{s=apartado, c=criterio, k=A|B, l=nivel (A) o null, f=números de imagen, r=motivo (B) o null, n=nota breve}].";
@@ -210,7 +225,8 @@ export function toSections(rubric: Rubric, raw: unknown): { sections: SectionV3[
         if (!c) return { id: rc.id, key: rc.key, dynamic: rc.dynamic, level: null, status: "not_observable", clarity: 0, frames: [], sequence: 0, phaseCovered: false, positives: [], missingForNext: "", deficiencies: [], reason: "other" };
         const status = (ST as Record<string, CriterionV3["status"]>)[c.st as string] ?? "not_observable";
         const level = status === "not_observable" || typeof c.l !== "number" ? null : Math.round(Math.min(10, Math.max(0, c.l)) * 10) / 10;
-        return { id: rc.id, key: rc.key, dynamic: rc.dynamic, level, status: level === null ? "not_observable" : status, clarity: Math.min(1, Math.max(0, Number(c.cl) || 0)), frames: frameLabels(c.f), sequence: Math.max(0, Math.round(Number(c.sq) || 0)), phaseCovered: c.ph === true, positives: (c.p as string[]) ?? [], missingForNext: String(c.n ?? ""), deficiencies: (c.d as string[]) ?? [], reason: REASONS.includes(c.r as string) ? (c.r as UnobservableReason) : level === null ? "other" : null };
+        const levelEvidence = (Array.isArray(c.e) ? (c.e as { v?: unknown; t?: unknown; f?: unknown }[]) : []).filter((x) => Number.isInteger(x?.v) && typeof x?.t === "string").map((x) => ({ level: x.v as number, text: String(x.t).slice(0, 200), frames: frameLabels(x.f) }));
+        return { id: rc.id, key: rc.key, dynamic: rc.dynamic, level, status: level === null ? "not_observable" : status, clarity: Math.min(1, Math.max(0, Number(c.cl) || 0)), frames: frameLabels(c.f), sequence: Math.max(0, Math.round(Number(c.sq) || 0)), phaseCovered: c.ph === true, positives: (c.p as string[]) ?? [], levelEvidence, missingForNext: String(c.n ?? ""), deficiencies: (c.d as string[]) ?? [], reason: REASONS.includes(c.r as string) ? (c.r as UnobservableReason) : level === null ? "other" : null };
       }),
     };
   });
@@ -221,9 +237,9 @@ export function toSections(rubric: Rubric, raw: unknown): { sections: SectionV3[
 }
 
 /** Convierte una evaluación en formato largo al compacto (pruebas y documentación; mismo contenido). */
-export function toCompactEval(v: { sections: { key: string; criteria: { id: string; level: number | null; status: string; clarity: number; frames: (string | number)[]; sequence: number; phaseCovered: boolean; positives: string[]; missingForNext: string; deficiencies: string[]; reason: string | null }[] }[]; deficiencies: unknown[]; coherence: number | null }) {
+export function toCompactEval(v: { sections: { key: string; criteria: { id: string; level: number | null; status: string; clarity: number; frames: (string | number)[]; sequence: number; phaseCovered: boolean; positives: string[]; levelEvidence?: { level: number; text: string; frames: number[] }[]; missingForNext: string; deficiencies: string[]; reason: string | null }[] }[]; deficiencies: unknown[]; coherence: number | null }) {
   const stCode = (st: string) => (st === "seen" ? "v" : st === "partial" ? "p" : "n");
-  return { s: v.sections.map((s) => ({ k: s.key, c: s.criteria.map((c) => ({ i: c.id, l: c.level, st: stCode(c.status), cl: c.clarity, f: c.frames.map((_, i) => i + 1), sq: c.sequence, ph: c.phaseCovered, p: c.positives, n: c.missingForNext, d: c.deficiencies, r: c.reason })) })), x: [], co: v.coherence };
+  return { s: v.sections.map((s) => ({ k: s.key, c: s.criteria.map((c) => ({ i: c.id, l: c.level, st: stCode(c.status), cl: c.clarity, f: c.frames.map((_, i) => i + 1), sq: c.sequence, ph: c.phaseCovered, p: c.positives, e: (c.levelEvidence ?? []).map((x) => ({ v: x.level, t: x.text, f: x.frames })), n: c.missingForNext, d: c.deficiencies, r: c.reason })) })), x: [], co: v.coherence };
 }
 
 function parseJson(text: string): unknown {

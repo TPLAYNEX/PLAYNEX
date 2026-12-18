@@ -12,19 +12,33 @@ import type { PointsKey } from "./openai-eval";
 export type RubricCriterion = { id: string; key: boolean; dynamic: boolean; text: string };
 /** Rasgos por nivel, de mayor a menor (10, 9, 8, 7, 6, 5, 4, 3, 1-2, 0). */
 export type RubricSection = { key: PointsKey; criteria: RubricCriterion[]; levels: [string, string][] };
-export type Rubric = { id: string; version: string; strokes: string[]; objective: string; sideNotes: { forehand: string; backhand: string }; sections: RubricSection[] };
+export type Rubric = { id: string; version: string; strokes: string[]; objective: string; sideNotes: { forehand: string; backhand: string }; functionalRules: string[]; sections: RubricSection[] };
 
 const L = (pairs: [string, string][]) => pairs;
 
 export const RUBRIC_VOLEA_CORTADA: Rubric = {
   id: "volea_cortada_ataque",
-  version: "borrador-2026-12-18",
+  version: "borrador-2026-12-18b",
   strokes: ["volea_cortada_derecha", "volea_cortada_reves"],
   objective: "Dirigir la pelota con control, profundidad o ángulo y efecto cortado desde la red, sin perder el equilibrio para la siguiente bola.",
   sideNotes: {
     forehand: "Derecha: contacto en el lado de la mano de la pala; apoyo habitual con el pie contrario adelantado (se admite abierto si es eficiente).",
     backhand: "Revés: contacto algo más adelantado; hombro del lado de la pala hacia la pelota; la mano libre acompaña la preparación; apoyo habitual con el pie del lado de la pala.",
   },
+  /**
+   * Reglas biomecánicas FUNCIONALES (correcciones de José, 18-12-2026). Se valoran la función y la
+   * sincronización, no la forma por sí sola; no se infiere lo que no se ve; no se premia por defecto.
+   */
+  functionalRules: [
+    "Un armado amplio y anticipado que llega a tiempo y no descoordina no penaliza; solo cuenta si llega tarde o rompe la sincronización.",
+    "Un apoyo delantero en el impacto o justo después NO implica por sí solo transferencia tardía: valora la sincronización y si el cuerpo avanza con el golpe.",
+    "Cadena: distingue cadena integrada (piernas, tronco y brazo coordinados, el cuerpo avanza en el contacto) de transferencia tardía con dependencia del brazo.",
+    "Brazo libre: distingue el que estabiliza y acompaña la rotación del que descoordina o tira del tronco hacia atrás.",
+    "Recorrido: distingue el descenso con avance hacia el objetivo del corte excesivamente vertical sin penetración.",
+    "Recuperación: distingue la recuperación equilibrada de la zancada que frena la recolocación.",
+    "No deduzcas bote, efecto ni resultado de la pelota si no se ven en las imágenes.",
+    "No premies por defecto: sin rasgos visibles del nivel, no se asigna ese nivel.",
+  ],
   sections: [
     {
       key: "positioning_distance",
@@ -56,10 +70,10 @@ export const RUBRIC_VOLEA_CORTADA: Rubric = {
         { id: "cara", key: false, dynamic: false, text: "cara de la pala preparada para el corte" },
       ],
       levels: L([
-        ["10", "como 9 con armado compacto y continuo en toda la fase"],
+        ["10", "como 9 con armado continuo y a tiempo en toda la fase (amplio o compacto, si es funcional)"],
         ["9", "lista con margen y orientación adecuada a esa bola"],
-        ["8", "lista antes de la aceleración; armado algo largo o perfil algo incompleto"],
-        ["7", "correcta pero justa de tiempo o con armado más amplio de lo necesario"],
+        ["8", "lista antes de la aceleración; perfil algo incompleto o ajuste tardío de la cara"],
+        ["7", "correcta pero justa de tiempo; un armado amplio solo cuenta si llega tarde o descoordina"],
         ["6", "prepara tarde o con la pala baja; acelera la preparación"],
         ["5", "preparación tardía; hombros sin orientar que obligan a compensar"],
         ["4", "preparación incompleta y apresurada"],
@@ -79,9 +93,9 @@ export const RUBRIC_VOLEA_CORTADA: Rubric = {
       ],
       levels: L([
         ["10", "como 9 en la secuencia completa, con tronco estable"],
-        ["9", "el cuerpo avanza en el contacto; codo y muñeca sin aceleración aislada"],
-        ["8", "tronco y brazo coordinados; el codo se adelanta algo tarde"],
-        ["7", "transferencia incompleta o algo desincronizada; el brazo aporta de más"],
+        ["9", "cadena integrada: el cuerpo avanza en el contacto; codo y muñeca sin aceleración aislada; brazo libre estabiliza"],
+        ["8", "tronco y brazo coordinados con avance corporal; el codo se adelanta algo tarde"],
+        ["7", "transferencia algo tardía con dependencia del brazo (el apoyo delantero tras el impacto no basta para juzgarla)"],
         ["6", "golpe sobre todo de brazo; el cuerpo participa poco o tarde"],
         ["5", "peso estático o atrás; segmentos a destiempo"],
         ["4", "cadena fragmentada: el cuerpo frena y el brazo hace casi todo"],
@@ -120,10 +134,10 @@ export const RUBRIC_VOLEA_CORTADA: Rubric = {
       ],
       levels: L([
         ["10", "como 9 con la amplitud proporcionada al tiempo y a la altura"],
-        ["9", "plano y cara constantes hacia el objetivo"],
+        ["9", "descenso con avance y penetración; plano y cara constantes hacia el objetivo"],
         ["8", "recorrido correcto; amplitud algo variable"],
         ["7", "recorrido corto o algo cruzado respecto al objetivo"],
-        ["6", "recorrido demasiado vertical u horizontal; acompañamiento mínimo"],
+        ["6", "corte excesivamente vertical sin penetración, u horizontal; acompañamiento mínimo"],
         ["5", "golpe seco sin recorrido o recorrido sin control"],
         ["4", "cambios de plano durante el golpe"],
         ["3", "recorrido contrario al objetivo o de abajo arriba"],
@@ -142,7 +156,7 @@ export const RUBRIC_VOLEA_CORTADA: Rubric = {
         ["10", "como 9 y vuelta a la espera visible y fluida"],
         ["9", "equilibrio y pala alta enseguida"],
         ["8", "equilibrio; pala baja o recuperación lenta visible"],
-        ["7", "recupera tarde o con pasos de más"],
+        ["7", "recupera tarde, con pasos de más o con una zancada que frena la recolocación"],
         ["6", "ligero desequilibrio o pala baja"],
         ["5", "desequilibrio claro después del golpe"],
         ["4", "necesita varios apoyos para recuperarse"],
@@ -160,7 +174,7 @@ export function rubricFor(stroke: string): Rubric | null {
 
 /** Texto compacto de la escala para el modelo (sin duplicar reglas generales que ya van en el prompt). */
 export function rubricText(r: Rubric, side: "forehand" | "backhand"): string {
-  const head = `ESCALA ${r.id} (${r.version}). Objetivo: ${r.objective} ${r.sideNotes[side]}`;
+  const head = `ESCALA ${r.id} (${r.version}). Objetivo: ${r.objective} ${r.sideNotes[side]}\nREGLAS FUNCIONALES:\n- ${r.functionalRules.join("\n- ")}`;
   const secs = r.sections.map((s) => `## ${s.key}\nCriterios: ${s.criteria.map((c) => `${c.key ? "★" : ""}${c.id} (${c.text})`).join("; ")}\nNiveles: ${s.levels.map(([n, t]) => `${n}: ${t}`).join(" | ")}`);
   return [head, ...secs].join("\n\n");
 }

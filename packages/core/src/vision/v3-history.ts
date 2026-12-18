@@ -5,7 +5,9 @@
  *  - prueba en curso (o interrumpida sin cerrar) → su peor caso reservado completo;
  *  - terminada → su coste; las contadas con el cálculo antiguo (sin tarifa de escritura en caché) × 1,25.
  */
-import type { GlobalScore } from "./eval-v3";
+import { scoreGlobal, type GlobalScore, type SectionV3 } from "./eval-v3";
+import { applyLevelEvidence, LEVEL_RULE_VERSION } from "./level-evidence";
+import { RUBRIC_VOLEA_CORTADA } from "./rubric-volea";
 import { V3_TRIAL_CAP_USD } from "./v3-openai";
 import { V3_COST_MODEL, V3_LAB_JOINT_CAP_USD, V3_STROKE_CUMULATIVE_CAP_USD } from "./v3-sol-run";
 
@@ -43,7 +45,41 @@ export type RunSummary = {
   observationReused: boolean;
   phases: { phase: string; costUsd: number }[];
   note: string | null;
+  /** Comparativa recalculada con la regla ACTUAL desde la evidencia guardada (no sobrescribe nada). */
+  recalc: Recalc;
 };
+
+export type Recalc =
+  | { available: false; reason: string }
+  | {
+      available: true;
+      rules: string;
+      rubricNote: string | null;
+      global: { original: number | null; recalculated: number | null; status: GlobalScore["status"] };
+      sections: { key: string; original: { level: number | null; points: number | null }; recalculated: { level: number | null; points: number | null }; reasons: string[] }[];
+    };
+
+/** Recalcula una prueba con la regla actual de niveles altos, solo desde su evidencia guardada. */
+export function recalcFromEvidence(result: Record<string, unknown>): Recalc {
+  const ev = result.evidence as { rubric?: string; rules?: string | null; sections?: SectionV3[] } | null | undefined;
+  if (!ev || !Array.isArray(ev.sections) || !ev.sections.length) return { available: false, reason: "esta prueba no guardó la evidencia por criterio; no se puede recalcular sin inventar" };
+  const quality = Number((result.images as { quality?: unknown } | undefined)?.quality);
+  if (!Number.isFinite(quality)) return { available: false, reason: "falta la calidad de imagen guardada" };
+  if (!String(ev.rubric ?? "").startsWith("borrador-2026-12-18")) return { available: false, reason: `escala ${ev.rubric ?? "desconocida"} no reconocida` };
+  const applied = applyLevelEvidence(ev.sections, RUBRIC_VOLEA_CORTADA);
+  const score = scoreGlobal(applied.sections, quality);
+  const original = (result.score ?? null) as GlobalScore | null;
+  return {
+    available: true,
+    rules: LEVEL_RULE_VERSION,
+    rubricNote: ev.rubric === RUBRIC_VOLEA_CORTADA.version ? null : `evidencia obtenida con la escala ${ev.rubric}; regla aplicada con la escala ${RUBRIC_VOLEA_CORTADA.version}`,
+    global: { original: original?.score100 ?? null, recalculated: score.score100, status: score.status },
+    sections: score.sections.map((x) => {
+      const o = original?.sections.find((y) => y.key === x.key);
+      return { key: x.key, original: { level: o?.level ?? null, points: o?.points ?? null }, recalculated: { level: x.level, points: x.points }, reasons: applied.trace.filter((t) => t.section === x.key).map((t) => `${t.criterion}: ${t.from} → ${t.to} (${t.reasons.join("; ")})`) };
+    }),
+  };
+}
 
 export function summarizeRun(r: RunRow, now: Date): RunSummary {
   const res = (r.result ?? {}) as Record<string, unknown>;
@@ -68,6 +104,7 @@ export function summarizeRun(r: RunRow, now: Date): RunSummary {
     observationReused: res.observationReused === true,
     phases: ledger.map((c) => ({ phase: String(c.phase ?? ""), costUsd: r6(Number(c.costUsd) || 0) })).slice(0, 10),
     note: state === "interrupted" ? "sin cierre: se cuenta su reserva completa" : r.error ? String(r.error).slice(0, 300) : null,
+    recalc: recalcFromEvidence(res),
   };
 }
 

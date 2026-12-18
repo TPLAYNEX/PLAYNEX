@@ -155,7 +155,9 @@ const rel = (s: number) => `${s >= 0 ? "+" : "−"}${Math.abs(s).toFixed(3).repl
 /** Resultado guardable: sin imágenes ni textos largos del modelo. */
 function storable(r: V3Result) {
   if (r.status === "blocked") return { status: r.status, reason: r.reason, detail: r.detail };
-  return { status: r.status, versions: r.versions, images: r.images, calls: r.calls, costUsd: r.costUsd, score: r.score, coherence: r.coherence, reviews: r.reviews, qc: r.qc, error: r.error ?? null };
+  // La evidencia por criterio se guarda (sin imágenes) para poder recalcular con reglas nuevas sin inventar
+  const evidence = r.evidence ? { rubric: r.versions.rubric, rules: r.versions.rules ?? null, sections: r.evidence.map((x) => ({ key: x.key, criteria: x.criteria.map((c) => ({ id: c.id, key: c.key, dynamic: c.dynamic, level: c.level, status: c.status, clarity: c.clarity, frames: c.frames, sequence: c.sequence, phaseCovered: c.phaseCovered, positives: c.positives.slice(0, 5), levelEvidence: (c.levelEvidence ?? []).slice(0, 4), missingForNext: c.missingForNext.slice(0, 200), deficiencies: c.deficiencies.slice(0, 5), reason: c.reason ?? null })) })) } : null;
+  return { status: r.status, versions: r.versions, images: r.images, calls: r.calls, costUsd: r.costUsd, score: r.score, coherence: r.coherence, reviews: r.reviews, qc: r.qc, evidence, levelTrace: r.levelTrace ?? [], error: r.error ?? null };
 }
 
 export async function handleV3SolRun(raw: unknown, deps: SolRunDeps): Promise<Out> {

@@ -47,6 +47,8 @@ export type CriterionV3 = {
   positives: string[];
   /** Qué falta para el nivel siguiente (exigido de 5 a 8). */
   missingForNext: string;
+  /** Evidencias específicas por nivel (8, 9, 10) con sus imágenes: ver level-evidence.ts. */
+  levelEvidence?: { level: number; text: string; frames: string[] }[];
   /** Deficiencias (ids) que explican el nivel de este criterio. */
   deficiencies: string[];
   reason?: UnobservableReason | null;

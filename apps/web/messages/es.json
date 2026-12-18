@@ -3542,7 +3542,12 @@
       "notEvaluable": "no evaluable",
       "phases": "Fases: {list}",
       "obsSaved": "Observación pagada guardada (reutilizable con entradas idénticas)",
-      "excluded": "Recortes excluidos: {list}"
+      "excluded": "Recortes excluidos: {list}",
+      "recalc": {
+        "title": "Comparativa con la regla actual (gratis, sin sobrescribir)",
+        "global": "Nota: original {original} → recalculada {recalculated} ({status})",
+        "note": "Recalculada desde la evidencia guardada con la regla {rules}; el resultado original no cambia."
+      }
     }
   }
 }

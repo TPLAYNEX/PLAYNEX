@@ -3542,7 +3542,12 @@
       "notEvaluable": "not evaluable",
       "phases": "Phases: {list}",
       "obsSaved": "Paid observation stored (reusable with identical inputs)",
-      "excluded": "Excluded crops: {list}"
+      "excluded": "Excluded crops: {list}",
+      "recalc": {
+        "title": "Comparison with the current rule (free, nothing overwritten)",
+        "global": "Score: original {original} → recalculated {recalculated} ({status})",
+        "note": "Recalculated from stored evidence with rule {rules}; the original result is unchanged."
+      }
     }
   }
 }
