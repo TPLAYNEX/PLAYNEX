@@ -9,7 +9,8 @@ import { Markdown } from "@/components/vision/markdown";
 
 export type Cfg = { source: "stored" | "video" | "frameset"; frameset: string | null; frames: number; resolution: number; grouping: "sheets" | "single" | "mixed"; version: "v1" | "v2"; variant: "full" | "essential"; effort: "high" | "medium"; prompt: string; model: string; repetitions: number; maxUsd: number };
 export type Img = { data: string; label: string; w: number; h: number };
-export type Estimate = { estimate: number; probable?: number; perRun?: number; cold?: number; warm?: number; inTok: number; fixedTok?: number; variableTok?: number; outTok: number; outMeasured?: number; priceKnown?: boolean; budget: { limit: number; spent: number; reserved: number; remaining: number }; images?: number };
+export type ReservationView = { ok: true; worstUsd: number; expectedUsd: number; capUsd: number; calls: { maxOutput: number }[] } | { ok: false; reason: string; worstUsd: number | null; minimumWorstUsd: number | null; capUsd: number };
+export type Estimate = { reservation?: ReservationView; estimate: number; probable?: number; perRun?: number; cold?: number; warm?: number; inTok: number; fixedTok?: number; variableTok?: number; outTok: number; outMeasured?: number; priceKnown?: boolean; budget: { limit: number; spent: number; reserved: number; remaining: number }; images?: number };
 
 const PRESETS: Record<"A" | "B" | "C", Partial<Cfg>> = {
   A: { source: "video", frames: 24, resolution: 280, grouping: "sheets" },
@@ -319,6 +320,13 @@ export function LabRunner({ analysisId, videoUrl, contactT, models, prompts, def
       {est ? (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="lab-estimate-box">
           <p className="font-bold">{t("estimateLine", { v: usd(est.estimate), reps: cfg.repetitions, inTok: est.inTok, outTok: est.outTok })}</p>
+          {est.reservation ? (
+            <p className={est.reservation.ok ? "" : "font-bold text-red-700"} data-testid="lab-reservation">
+              {est.reservation.ok
+                ? t("reservationLine", { worst: usd(est.reservation.worstUsd), cap: usd(est.reservation.capUsd), expected: usd(est.reservation.expectedUsd), out: est.reservation.calls[0]?.maxOutput ?? 0 })
+                : t("reservationBlocked", { cap: usd(est.reservation.capUsd), worst: usd(est.reservation.worstUsd ?? 0), min: usd(est.reservation.minimumWorstUsd ?? 0) })}
+            </p>
+          ) : null}
           {est.probable !== undefined ? <p>{t("probableLine", { v: usd(est.probable), fixed: est.fixedTok ?? 0, variable: est.variableTok ?? 0, measured: est.outMeasured ?? 0 })}</p> : null}
           <p>{t("budgetLine", { spent: usd(est.budget.spent), reserved: usd(est.budget.reserved), remaining: usd(est.budget.remaining), limit: est.budget.limit })}</p>
           {est.priceKnown === false ? <p>{t("priceUnknown")}</p> : null}

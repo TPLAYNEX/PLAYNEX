@@ -2343,7 +2343,8 @@
       "provisional": "provisional, pending validation",
       "validatedCfg": "validated",
       "openValidate": "Open validation mode",
-      "openLab": "Calibration lab"
+      "openLab": "Calibration lab",
+      "openV3": "V3 lab (check)"
     },
     "biomech": {
       "title": "GNOHUB biomechanics engine",
@@ -3305,7 +3306,10 @@
       "ai_offline": "OpenAI is not responding.",
       "forbidden": "Admins only.",
       "notFound": "Analysis not found.",
-      "bad_request": "Invalid request."
+      "bad_request": "Invalid request.",
+      "spend_not_authorized": "Spending blocked: José's explicit, current permission for paid tests is missing.",
+      "over_stroke_cap": "Blocked: the worst case for this stroke exceeds 0.30 USD without cutting the evaluation.",
+      "unknown_price": "Blocked: no official price recorded for this model."
     },
     "compare": "3. Results comparison",
     "col": {
@@ -3414,10 +3418,41 @@
       "stopped": "Stopped at configuration {k} ({error}). Completed tests are in the table.",
       "done": "Comparison finished: see the comparison table.",
       "noVideo": "No original video: choose saved frames.",
-      "extracting": "Extracting frame {n}…"
-    }
+      "extracting": "Extracting frame {n}…",
+      "blocked": "Blocked: exceeds 0.30 USD per stroke in the worst case"
+    },
+    "reservationLine": "Worst case reserved per stroke: {worst} USD (cap {cap}) · expected {expected} USD · max output {out} tokens",
+    "reservationBlocked": "This stroke does not fit {cap} USD in the worst case ({worst} USD; minimum {min} USD): it will not run."
   },
   "ScrollTop": {
     "label": "Back to top"
+  },
+  "AdminV3": {
+    "title": "V3 lab · check (phase 1)",
+    "intro": "Check for free whether an analysis has the stored data V3 needs and try the flow with a simulation. No AI is called and nothing is spent. Players keep their current version.",
+    "analysis": "Analysis",
+    "pick": "Pick a recent analysis",
+    "check": "Check data (free)",
+    "simulate": "Simulation (no AI)",
+    "working": "Checking…",
+    "paidOff": "Real (paid) evaluation is disabled on the server, for admins too.",
+    "dataOk": "Enough data for V3",
+    "dataNotOk": "Data missing for V3",
+    "stroke": "Stroke",
+    "left": "left-handed",
+    "right": "right-handed",
+    "sheets": "{n} valid sheets",
+    "cell": "each frame is seen {px} px tall",
+    "missing": "Not available",
+    "estimate": "Estimate (not a guarantee) if enabled: worst case {worst} USD, likely {expected} USD, cap {cap} USD",
+    "paidState": "Real evaluation: disabled (phase 1)",
+    "simNotice": "Simulation: not a real evaluation of the video",
+    "simStatus": "Status",
+    "simScore": "Simulated score",
+    "errors": {
+      "not_found": "Analysis not found",
+      "invalid": "Invalid identifier",
+      "other": "Could not check"
+    }
   }
 }

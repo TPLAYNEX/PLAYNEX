@@ -772,3 +772,29 @@ test("la web está en inglés en /en", async ({ page }) => {
   await page.goto("/en/legal/privacy");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy policy");
 });
+
+test("laboratorio V3 (fase 1): comprobación gratuita en móvil y evaluación de pago desactivada", async ({ page, request }) => {
+  // Sin sesión: la API no responde con datos
+  const anon = await request.post("/api/admin/lab/v3-run", { data: { action: "check", analysisId: "00000000-0000-4000-8000-000000000000" } });
+  expect(anon.status()).toBe(401);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, email);
+  await page.goto("/es/admin/vision/v3");
+  await expect(page.getByRole("heading", { name: "Laboratorio V3 · comprobación (fase 1)" })).toBeVisible();
+  await expect(page.getByTestId("v3-paid-off")).toBeVisible();
+  // Ningún botón de evaluación de pago
+  await expect(page.getByRole("button", { name: /pago|ejecutar|evaluar/i })).toHaveCount(0);
+  // En móvil no hay desplazamiento horizontal
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+
+  // Comprobar un análisis inexistente: respuesta clara, sin gasto
+  await page.locator("#v3-analysis").fill("00000000-0000-4000-8000-000000000000");
+  await page.getByTestId("v3-check-btn").click();
+  await expect(page.getByTestId("v3-check-result")).toContainText("No se encuentra ese análisis");
+
+  // La ejecución de pago está desactivada en el servidor, también para super_admin
+  const run = await page.request.post("/api/admin/lab/v3-run", { data: { action: "run", confirmed: true, analysisId: "00000000-0000-4000-8000-000000000000", paidExecutionEnabled: true } });
+  expect(run.status()).toBe(403);
+  expect((await run.json()).error).toBe("paid_disabled");
+});
