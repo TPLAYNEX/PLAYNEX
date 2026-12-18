@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtSeconds, useElapsed } from "@/lib/use-elapsed";
 import { useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui";
 
@@ -19,6 +20,9 @@ export function V3SolPanel({ analysisId, crops, usable, hasImpact, blockedReason
   const [st, setSt] = useState<Status | null>(null);
   const [step, setStep] = useState<"idle" | "confirmAuth" | "confirmRun" | "busy">("idle");
   const [out, setOut] = useState<RunOut | null>(null);
+  const [evaluating, setEvaluating] = useState(false);
+  const locale = useLocale();
+  const elapsed = useElapsed(evaluating);
 
   async function refresh() {
     const r = await fetch(`/api/admin/lab/v3-sol?analysisId=${encodeURIComponent(analysisId)}`, { cache: "no-store" });
@@ -37,8 +41,15 @@ export function V3SolPanel({ analysisId, crops, usable, hasImpact, blockedReason
   }
   async function run() {
     setStep("busy");
-    const r = await fetch("/api/admin/lab/v3-sol", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ analysisId, confirmed: true, crops: crops() }) });
-    setOut((await r.json().catch(() => ({ error: `HTTP ${r.status}` }))) as RunOut);
+    setEvaluating(true);
+    try {
+      const r = await fetch("/api/admin/lab/v3-sol", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ analysisId, confirmed: true, crops: crops() }) });
+      setOut((await r.json().catch(() => ({ error: `HTTP ${r.status}` }))) as RunOut);
+    } catch {
+      setOut({ error: "network" });
+    } finally {
+      setEvaluating(false);
+    }
     await refresh();
     setStep("idle");
   }
@@ -97,6 +108,11 @@ export function V3SolPanel({ analysisId, crops, usable, hasImpact, blockedReason
           </button>
         )}
       </div>
+      {elapsed !== null && (
+        <p className="text-xs text-muted" data-testid="v3-sol-elapsed" aria-live="polite">
+          {t(evaluating ? "elapsedRunning" : "elapsedDone", { s: fmtSeconds(elapsed, locale) })}
+        </p>
+      )}
 
       {out && (
         <div className="text-xs [overflow-wrap:anywhere]" data-testid="v3-sol-result">

@@ -66,3 +66,25 @@ describe("recorte en el momento de elegir el fotograma (sin segunda búsqueda)",
     expect(r.every((x) => x.excluded === null)).toBe(true);
   });
 });
+
+describe("vigilancia de inactividad y avisos de fotograma obsoletos", () => {
+  it("una extracción que progresa no se corta aunque supere el tiempo; sin progreso, sí", async () => {
+    const { idleWatch } = await import("./async-guard");
+    let now = 0;
+    const w = idleWatch(1000, () => now);
+    for (let i = 0; i < 10; i++) {
+      now += 900;
+      expect(w.guard("paso", 5000)).toBeGreaterThan(0);
+      w.touch();
+    }
+    now += 1001;
+    expect(() => w.guard("paso", 5000)).toThrow("sin progreso");
+  });
+  it("descarta el aviso de una búsqueda anterior o de un fotograma imposible (p. ej. pedido 0,930 y llega 0,798)", async () => {
+    const { isFreshFrame } = await import("./async-guard");
+    expect(isFreshFrame({ gen: 3, currentGen: 3, mediaTime: 0.9, seekS: 0.93 })).toBe(true);
+    expect(isFreshFrame({ gen: 2, currentGen: 3, mediaTime: 0.9, seekS: 0.93 })).toBe(false);
+    expect(isFreshFrame({ gen: 3, currentGen: 3, mediaTime: 0.798, seekS: 0.93, maxBackS: 0.1 })).toBe(false);
+    expect(isFreshFrame({ gen: 3, currentGen: 3, mediaTime: 0.967, seekS: 0.93 })).toBe(false);
+  });
+});

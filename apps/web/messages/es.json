@@ -3497,7 +3497,9 @@
       },
       "mismatchWhy": "Las hojas, el esqueleto y los tiempos son de este análisis: con otro vídeo los recortes no serían válidos, así que no se puede evaluar.",
       "matchStored": "Vídeo original del análisis",
-      "matchLocal": "Vídeo local comprobado"
+      "matchLocal": "Vídeo local comprobado",
+      "elapsedRunning": "Extrayendo: {s} s",
+      "elapsedDone": "Extracción: {s} s"
     },
     "sol": {
       "title": "Evaluación real con Sol (prueba ciega)",
@@ -3517,7 +3519,9 @@
       "done": "Terminado: {status} · coste {cost} USD",
       "score": "Nota V3 (laboratorio): {score} · {status}",
       "excluded": "Recortes excluidos: {list}",
-      "renew": "Renovar la autorización a 0,19 USD (un solo uso · 24 h)"
+      "renew": "Renovar la autorización a 0,19 USD (un solo uso · 24 h)",
+      "elapsedRunning": "Evaluando: {s} s",
+      "elapsedDone": "Evaluación: {s} s"
     },
     "history": {
       "title": "Historial y saldo (solo lectura, gratis)",
