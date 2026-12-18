@@ -12,6 +12,7 @@
 import { actualCost, planV3, reserveStroke, STROKE_CAP_USD, type Reservation } from "./cost-guard";
 import { applyReview, coherenceCheck, evidenceReviews, invalidCriteria, qcV3, scoreGlobal, type CriterionV3, type DeficiencyV3, type GlobalScore, type QcV3, type ReviewDecision, type ReviewLog, type SectionV3 } from "./eval-v3";
 import { planImages, type ImagePlan } from "./image-plan";
+import { planFromSheets, type SheetCheck } from "./sheets-plan";
 import type { PoseFrame } from "./metrics";
 import { rubricFor, rubricText, type Rubric } from "./rubric-volea";
 import { sideOfStroke } from "./stroke-identity";
@@ -31,6 +32,12 @@ export type V3Input = {
   pose: PoseFrame[];
   overviewSheets: { w: number; h: number }[];
   model: string;
+  /**
+   * "crops" (por defecto): hojas + recortes del vídeo original. "sheets_only": solo las hojas guardadas
+   * (lo único disponible en el servidor); requiere su validación de calidad.
+   */
+  imageMode?: "crops" | "sheets_only";
+  sheetCheck?: SheetCheck;
 };
 
 export type CallUsage = { input: number; cached: number; cacheWrite: number; output: number };
@@ -49,7 +56,7 @@ export interface V3Evaluator {
 }
 
 export type V3Result =
-  | { status: "blocked"; reason: "no_rubric" | "no_pose" | "spend_not_authorized" | "over_cap" | "unknown_price" | "preflight"; key: string; reservation: Reservation | null; simulated: boolean; detail: string }
+  | { status: "blocked"; reason: "no_rubric" | "no_pose" | "insufficient_images" | "spend_not_authorized" | "over_cap" | "unknown_price" | "preflight"; key: string; reservation: Reservation | null; simulated: boolean; detail: string }
   | {
       status: "completed" | "failed";
       key: string;
@@ -95,6 +102,8 @@ export function v3Key(input: V3Input, rubric: Rubric | null): string {
     perspective: input.perspectiveDeg,
     video: [input.videoW, input.videoH, input.duration, input.impactT],
     sheets: input.overviewSheets,
+    imageMode: input.imageMode ?? "crops",
+    sheetCheck: input.sheetCheck ? { sheets: input.sheetCheck.sheets, quality: input.sheetCheck.quality } : null,
     pose: fingerprint(input.pose),
   });
 }
@@ -127,9 +136,11 @@ export function runV3(input: V3Input, evaluator: V3Evaluator, opts: { store: V3S
 
 async function execute(input: V3Input, rubric: Rubric | null, key: string, ev: V3Evaluator, opts: { spendAllowed: boolean; capUsd?: number; maxUnbilledRetries?: number }): Promise<V3Result> {
   if (!rubric) return { status: "blocked", reason: "no_rubric", key, reservation: null, simulated: ev.simulated, detail: `Sin escala V3 para ${input.stroke}` };
-  if (!input.pose.some((f) => f.lm)) return { status: "blocked", reason: "no_pose", key, reservation: null, simulated: ev.simulated, detail: "Sin esqueleto guardado: no hay recortes" };
+  const sheetsOnly = input.imageMode === "sheets_only";
+  if (sheetsOnly && !input.sheetCheck?.ok) return { status: "blocked", reason: "insufficient_images", key, reservation: null, simulated: ev.simulated, detail: (input.sheetCheck?.issues ?? ["sin validación de hojas"]).join("; ").slice(0, 300) };
+  if (!sheetsOnly && !input.pose.some((f) => f.lm)) return { status: "blocked", reason: "no_pose", key, reservation: null, simulated: ev.simulated, detail: "Sin esqueleto guardado: no hay recortes" };
   // 1) Imágenes (sin inventar fotogramas) y escala del golpe
-  const images = planImages({ pose: input.pose, videoW: input.videoW, videoH: input.videoH, impactT: input.impactT, hand: input.hand, duration: input.duration, overviewSheets: input.overviewSheets });
+  const images = sheetsOnly ? planFromSheets(input.sheetCheck!) : planImages({ pose: input.pose, videoW: input.videoW, videoH: input.videoH, impactT: input.impactT, hand: input.hand, duration: input.duration, overviewSheets: input.overviewSheets });
   const side = sideOfStroke(input.stroke) ?? "forehand";
   const rText = rubricText(rubric, side);
   // 2) Reserva del peor caso ANTES de cualquier llamada
