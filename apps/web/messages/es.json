@@ -3453,6 +3453,36 @@
       "not_found": "No se encuentra ese análisis",
       "invalid": "Identificador no válido",
       "other": "No se pudo comprobar"
+    },
+    "crops": {
+      "title": "Recortes reales del vídeo original (sin IA)",
+      "intro": "Saca en este navegador los recortes del jugador y del impacto a resolución nativa, con su tiempo real y su coste estimado. No se sube ni se guarda nada.",
+      "fromStored": "Usar el original guardado",
+      "fromLocal": "Elegir el vídeo en este dispositivo",
+      "working": "Extrayendo…",
+      "privacy": "Solo super_admin. Enlace temporal de 2 minutos, solo para vídeos propios o con consentimiento. El archivo local no se sube.",
+      "fromSource": "Es una reevaluación: se usa el original de su análisis de origen.",
+      "noOriginal": {
+        "no_original": "Este análisis no tiene vídeo original guardado. Puedes elegir el archivo en este dispositivo.",
+        "no_consent": "El jugador no dio consentimiento para usar su vídeo. Solo puedes usar un archivo local tuyo."
+      },
+      "mismatch": "Este vídeo no corresponde al análisis",
+      "cors": "El navegador no permite leer este vídeo. Usa el archivo de este dispositivo.",
+      "videoError": "No se pudo abrir el vídeo",
+      "summary": "{usable} de {total} recortes utilizables · original {w}×{h} · {ms} ms",
+      "tokens": "Imágenes: hojas {sheets} + recortes {crops} = {total} tokens",
+      "estimate": "Estimación (no garantía) con estas imágenes: peor caso {worst} USD, probable {expected} USD",
+      "estimateBlocked": "Con estas imágenes la estimación supera el tope o falta la tarifa",
+      "missing": "No disponibles: {list}",
+      "time": "pedido {req} s · obtenido {got} s",
+      "usable": "Utilizable",
+      "errors": {
+        "forbidden": "Solo super_admin",
+        "not_found": "No se encuentra ese análisis",
+        "no_contact": "El análisis no tiene instante del impacto",
+        "invalid": "Identificador no válido",
+        "other": "No se pudo preparar"
+      }
     }
   }
 }

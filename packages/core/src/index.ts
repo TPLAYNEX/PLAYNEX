@@ -38,6 +38,7 @@ export * from "./vision/v3-openai";
 export * from "./vision/v3-transport";
 export * from "./vision/sheets-plan";
 export * from "./vision/v3-lab-run";
+export * from "./vision/v3-originals";
 export * from "./vision/bias";
 export * from "./vision/lab-stats";
 export * from "./academy/training";
