@@ -23,7 +23,13 @@ import { jpegSize, toBase64, validateSheets, type StoredSheet } from "./sheets-p
 import { decompressPose } from "./strokes";
 import { openaiV3Evaluator, V3_TRIAL_CAP_USD, type V3Authorization, type V3Transport } from "./v3-openai";
 import { cropPlan, type CropPlan } from "./v3-originals";
-import { fingerprint, memoryStore, runV3, V3_OBSERVE_PROMPT, type V3Input, type V3Result } from "./v3-pipeline";
+import { fingerprint, memoryStore, runV3, V3_OBSERVE_PROMPT, V3_PIPELINE_VERSION, V3_PROMPT_VERSION, type V3Input, type V3Result } from "./v3-pipeline";
+
+/** Marca de las pruebas cuyo coste ya aplica la tarifa de escritura en caché. */
+export const V3_COST_MODEL = "cache-write-aware-1";
+/** Topes autorizados por José (18-12-2026): por golpe ACUMULADO (incluye intentos anteriores) y conjunto del laboratorio V3. */
+export const V3_STROKE_CUMULATIVE_CAP_USD = 0.3;
+export const V3_LAB_JOINT_CAP_USD = 0.6;
 
 export type SolAnalysis = {
   id: string;
@@ -50,6 +56,15 @@ export type SolRunDeps = {
   finishRun(runId: string, patch: { status: "completed" | "failed"; costUsd: number; result: unknown; error: string | null }): Promise<void>;
   /** Presupuesto restante (mensual y de laboratorio, el menor). */
   budgetRemainingUsd(): Promise<number>;
+  /**
+   * Gasto YA hecho en intentos anteriores de este golpe (prudente: pruebas en curso por su peor caso y
+   * las contadas con el cálculo anterior, que no aplicaba la tarifa de escritura en caché, × 1,25).
+   */
+  previousSpentUsd(analysisId: string): Promise<number>;
+  /** Gasto de TODAS las pruebas V3 (mismo criterio prudente) para el tope conjunto. */
+  labTotalSpentUsd(): Promise<number>;
+  /** Observación ya pagada en un intento anterior con la MISMA clave (entradas y versiones idénticas). */
+  previousObservation(analysisId: string, key: string): Promise<string | null>;
   transport(): V3Transport | null;
   now(): Date;
 };
@@ -177,7 +192,16 @@ export async function handleV3SolRun(raw: unknown, deps: SolRunDeps): Promise<Ou
   const zoomTokens = images.filter((i) => seriesOf(i.role) === "zoom").reduce((s, i) => s + i.tokens, 0);
   const providedPlan: ImagePlan = { images, overviewTokens: plan.sheetTokens, cropTokens, zoomTokens, totalTokens: plan.sheetTokens + cropTokens + zoomTokens, missing: [...plan.missing, ...crops.excluded.map((r) => `${r}: excluido (sin fotograma real válido)`)], quality: plan.quality };
   const validSheets = sheetCheck.sheets.map((s) => ({ ...s, bytes: a.sheets[s.index]!.bytes }));
+  // Clave de la observación: mismas imágenes (huellas), plan, modelo y versiones; si cambia algo, no se reutiliza
+  const obsKey = fingerprint({ pipeline: V3_PIPELINE_VERSION, prompt: V3_PROMPT_VERSION, model: auth.model, plan: providedPlan, crops: ordered.map((c) => c.hash), sheets: validSheets.map((s) => bytesHash(s.bytes)) });
+  const alreadySpentUsd = Math.max(0, await deps.previousSpentUsd(a.id));
+  const labSpentUsd = Math.max(0, await deps.labTotalSpentUsd());
+  const reuseObservation = await deps.previousObservation(a.id, obsKey);
   const evaluator = openaiV3Evaluator({
+    alreadySpentUsd,
+    cumulativeCapUsd: V3_STROKE_CUMULATIVE_CAP_USD,
+    jointRemainingUsd: V3_LAB_JOINT_CAP_USD - labSpentUsd,
+    reuseObservation,
     model: auth.model,
     transport,
     authorization: auth,
@@ -198,13 +222,24 @@ export async function handleV3SolRun(raw: unknown, deps: SolRunDeps): Promise<Ou
     const pf = await evaluator.preflight!({ images: providedPlan, observePrompt: V3_OBSERVE_PROMPT, rubric, rubricText: rubricText(rubric, sideOfStroke(a.stroke) ?? "forehand") });
     worstUsd = pf.worstUsd;
   } catch (e) {
-    return { status: 409, body: { error: "blocked", detail: String((e as Error).message).slice(0, 300) } };
+    return { status: 409, body: { error: "blocked", detail: String((e as Error).message).slice(0, 300), alreadySpentUsd } };
   }
   const remaining = await deps.budgetRemainingUsd();
   if (!(remaining >= worstUsd)) return { status: 402, body: { error: "budget", remainingUsd: remaining, worstUsd } };
 
   const consumed = await deps.consumeAuthorization(auth.id, a.id, worstUsd);
   if (!consumed) return { status: 409, body: { error: "authorization_used" } };
+
+  // Control ATÓMICO sin cambiar la base de datos: la ejecución ya está reservada (fila «en curso» con su peor
+  // caso); se vuelven a sumar TODAS las reservas y gastos. Si dos ejecuciones coinciden, ambas se ven y se
+  // cancelan sin llamar (nunca se supera un tope).
+  const strokeAfter = await deps.previousSpentUsd(a.id);
+  const jointAfter = await deps.labTotalSpentUsd();
+  if (!(strokeAfter <= V3_STROKE_CUMULATIVE_CAP_USD + 1e-9) || !(jointAfter <= V3_LAB_JOINT_CAP_USD + 1e-9)) {
+    const detail = `blocked: topes tras reservar — golpe ${Math.round(strokeAfter * 1e6) / 1e6}/${V3_STROKE_CUMULATIVE_CAP_USD}, conjunto ${Math.round(jointAfter * 1e6) / 1e6}/${V3_LAB_JOINT_CAP_USD}`;
+    await deps.finishRun(consumed.runId, { status: "failed", costUsd: 0, result: { status: "blocked", costModel: V3_COST_MODEL, reason: "cap_after_reserve" }, error: detail });
+    return { status: 409, body: { error: "blocked", detail } };
+  }
 
   let result: V3Result;
   try {
@@ -213,6 +248,7 @@ export async function handleV3SolRun(raw: unknown, deps: SolRunDeps): Promise<Ou
     result = { status: "blocked", reason: "preflight", key: fingerprint(input), reservation: null, simulated: false, detail: String((e as Error).message ?? e).slice(0, 300) };
   }
   const costUsd = evaluator.ledger.spentUsd;
-  await deps.finishRun(consumed.runId, { status: result.status === "completed" ? "completed" : "failed", costUsd, result: { ...storable(result), ledger: evaluator.ledger.calls, excluded: crops.excluded, adjusted: ordered.filter((c) => c.adjusted).map((c) => c.target.role) }, error: result.status === "completed" ? null : result.status === "blocked" ? `blocked: ${result.detail}` : (result.error ?? "failed") });
-  return { status: 200, body: { runId: consumed.runId, costUsd, result: storable(result), excluded: crops.excluded } };
+  const obsText = evaluator.observation();
+  await deps.finishRun(consumed.runId, { status: result.status === "completed" ? "completed" : "failed", costUsd, result: { ...storable(result), costModel: V3_COST_MODEL, alreadySpentUsd, observationReused: !!reuseObservation, observation: obsText ? { key: obsKey, text: obsText.slice(0, 20000) } : null, ledger: evaluator.ledger.calls, excluded: crops.excluded, adjusted: ordered.filter((c) => c.adjusted).map((c) => c.target.role) }, error: result.status === "completed" ? null : result.status === "blocked" ? `blocked: ${result.detail}` : (result.error ?? "failed") });
+  return { status: 200, body: { runId: consumed.runId, costUsd, alreadySpentUsd, observationReused: !!reuseObservation, result: storable(result), excluded: crops.excluded } };
 }

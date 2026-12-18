@@ -72,7 +72,7 @@ export function openaiResponsesTransport(o: { fetch: Fetch; apiKey: () => string
       const j = (await post("/responses", responsesBody(r), true)) as {
         status?: string;
         output?: { type?: string; content?: { type?: string; text?: string }[] }[];
-        usage?: { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } };
+        usage?: { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number; cache_write_tokens_details?: { ttl_30m_tokens?: number; ttl_12h_tokens?: number } } };
       } | null;
       const u = j?.usage;
       if (!j || !u || typeof u.input_tokens !== "number" || typeof u.output_tokens !== "number") throw new TransportError("respuesta sin consumo", true);
@@ -80,7 +80,7 @@ export function openaiResponsesTransport(o: { fetch: Fetch; apiKey: () => string
       return {
         status: j.status === "completed" ? "completed" : "incomplete",
         text,
-        usage: { input: u.input_tokens, cached: u.input_tokens_details?.cached_tokens ?? 0, cacheWrite: u.input_tokens_details?.cache_write_tokens ?? 0, output: u.output_tokens },
+        usage: { input: u.input_tokens, cached: u.input_tokens_details?.cached_tokens ?? 0, cacheWrite: u.input_tokens_details?.cache_write_tokens ?? 0, cacheWrite12h: u.input_tokens_details?.cache_write_tokens_details?.ttl_12h_tokens ?? 0, output: u.output_tokens },
       };
     },
   };

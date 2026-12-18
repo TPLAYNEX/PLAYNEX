@@ -44,7 +44,8 @@ export type V3Input = {
   imageHashes?: string[];
 };
 
-export type CallUsage = { input: number; cached: number; cacheWrite: number; output: number };
+/** Consumo de una llamada. input INCLUYE los tokens leídos de caché y los escritos (cada uno se cobra una vez, a su tarifa). */
+export type CallUsage = { input: number; cached: number; cacheWrite: number; output: number; /** escritos con retención de 12 h (no se pide; si aparece, se para) */ cacheWrite12h?: number };
 export type EvaluatorError = Error & { billed?: boolean; blocked?: boolean };
 
 export interface V3Evaluator {

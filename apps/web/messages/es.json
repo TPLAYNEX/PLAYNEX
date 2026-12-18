@@ -3487,7 +3487,7 @@
     },
     "sol": {
       "title": "Evaluación real con Sol (prueba ciega)",
-      "intro": "Envía solo los recortes válidos y las hojas al evaluador Sol, sin notas de referencia. Necesita el interruptor del servidor, una autorización de un solo uso para este análisis y confirmación. Coste máximo 0,172 USD.",
+      "intro": "Envía solo los recortes válidos y las hojas al evaluador Sol, sin notas de referencia. Necesita el interruptor del servidor, una autorización de un solo uso para este análisis y confirmación. Topes: 0,172 USD por ejecución; 0,30 USD acumulados por golpe (incluye intentos anteriores); 0,60 USD en total.",
       "enabled": "Interruptor del servidor: activado",
       "disabled": "Interruptor del servidor: desactivado (no se puede evaluar)",
       "authorized": "Autorización de un solo uso vigente hasta {until}",
