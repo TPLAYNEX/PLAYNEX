@@ -1,6 +1,6 @@
 import "server-only";
 
-import { OPENAI_PRICES, openaiResponsesTransport, type SolAuthorization, type SolRunDeps, type StoredSheet } from "@playnex/core";
+import { OPENAI_PRICES, openaiResponsesTransport, V3_COST_MODEL, type SolAuthorization, type SolRunDeps, type StoredSheet } from "@playnex/core";
 import { aiConfig, MONTHLY_BUDGET_USD, monthUsage } from "@/lib/ai-openai";
 import { getPlatformRole, getUser } from "@/lib/auth";
 import { sheetPaths } from "@/lib/frames-meta";
@@ -86,6 +86,24 @@ export async function v3SolDeps(): Promise<SolRunDeps | null> {
       const { data } = await supabase.from("vision_lab_v3_runs").select("status, cost_usd, planned_worst_usd").gte("created_at", lab.since);
       const v3 = ((data ?? []) as { status: string; cost_usd: number; planned_worst_usd: number }[]).reduce((s, r) => s + (r.status === "running" ? Number(r.planned_worst_usd) : 0), 0);
       return Math.max(0, Math.min(MONTHLY_BUDGET_USD - month.cost, lab.remaining - v3));
+    },
+    previousSpentUsd: async (analysisId) => {
+      const { data, error } = await supabase.from("vision_lab_v3_runs").select("status, cost_usd, planned_worst_usd, result").eq("analysis_id", analysisId);
+      // Si no se puede leer, se bloquea (se considera el tope ya gastado)
+      if (error) return Number.POSITIVE_INFINITY;
+      return ((data ?? []) as { status: string; cost_usd: number; planned_worst_usd: number; result: { costModel?: string } | null }[]).reduce((sum, r) => {
+        if (r.status === "running") return sum + Number(r.planned_worst_usd);
+        // Pruebas contadas con el cálculo anterior (sin la tarifa de escritura en caché): cota prudente × 1,25
+        return sum + Number(r.cost_usd) * (r.result?.costModel === V3_COST_MODEL ? 1 : 1.25);
+      }, 0);
+    },
+    previousObservation: async (analysisId, key) => {
+      const { data } = await supabase.from("vision_lab_v3_runs").select("result").eq("analysis_id", analysisId).order("created_at", { ascending: false }).limit(10);
+      for (const row of (data ?? []) as { result: { observation?: { key?: string; text?: string } | null } | null }[]) {
+        const o = row.result?.observation;
+        if (o?.key === key && typeof o.text === "string" && o.text) return o.text;
+      }
+      return null;
     },
     transport: () => {
       const cfg = aiConfig("vision");

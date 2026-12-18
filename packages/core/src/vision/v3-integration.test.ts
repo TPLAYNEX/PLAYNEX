@@ -70,7 +70,7 @@ describe("transporte del servidor (fetch simulado, sin red)", () => {
     const r = await t.create(REQ);
     expect(r.status).toBe("completed");
     expect(r.text).toBe("{}");
-    expect(r.usage).toEqual({ input: 1200, output: 300, cached: 0, cacheWrite: 0 });
+    expect(r.usage).toEqual({ input: 1200, output: 300, cached: 0, cacheWrite: 0, cacheWrite12h: 0 });
   });
   it("sin clave no llama y no se considera gasto", async () => {
     const { f, calls } = fakeFetch(() => ({ status: 200, json: OK }));

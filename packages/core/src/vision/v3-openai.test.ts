@@ -151,13 +151,23 @@ describe("adaptador real V3 con transporte falso (sin red ni claves)", () => {
     expect(t.created.filter((c) => c.phase === "observe").length).toBe(2);
   });
 
-  it("consumo por encima del límite contado o escritura en caché inesperada → se detiene", async () => {
-    for (const o of [{ overUse: true }, { cacheWrite: true }]) {
-      const t = fakeTransport(o);
-      const { r } = await run(t);
-      expect(r.status).toBe("failed");
-      expect(t.created.length).toBe(1);
-    }
+  it("consumo por encima del límite contado → se detiene", async () => {
+    const t = fakeTransport({ overUse: true });
+    const { r } = await run(t);
+    expect(r.status).toBe("failed");
+    expect(t.created.length).toBe(1);
+  });
+
+  it("escritura en caché de 30 min (la normal): se cobra a 2,5 $/M en lugar de 2 $/M, cabe en la reserva y sigue", async () => {
+    const t = fakeTransport({ cacheWrite: true });
+    const { r, ev } = await run(t);
+    expect(r.status).toBe("completed");
+    const first = ev.ledger.calls[0]!;
+    const u = { input: count(t.created[0]!) };
+    // 100 tokens escritos a 2,5 y el resto a 2; salida 1.500 a 10
+    expect(first.costUsd).toBeCloseTo(((u.input - 100) * 2 + 100 * 2.5 + 1500 * 10) / 1e6, 6);
+    expect(first.costUsd).toBeLessThanOrEqual(first.worstUsd);
+    expect(ev.ledger.spentUsd).toBeLessThanOrEqual(V3_TRIAL_CAP_USD);
   });
 
   it("imágenes que no coinciden con el plan → bloqueado sin enviar", async () => {

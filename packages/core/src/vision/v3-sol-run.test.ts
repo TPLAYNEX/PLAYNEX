@@ -28,12 +28,12 @@ const NOW = () => new Date("2026-12-18T08:00:00Z");
 const count = (r: V3Request) => r.images.reduce((a, i) => a + imageTokens(i.w, i.h), 0) + Math.ceil(new TextEncoder().encode([r.instructions, ...r.text, JSON.stringify(r.schema ?? "")].join("\n")).length / 3) + 12;
 const evalJson = JSON.stringify({ sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level: 7, status: "seen", clarity: 0.8, frames: ["impacto"], sequence: 3, phaseCovered: true, positives: ["visible"], missingForNext: "x", deficiencies: [], reason: null })) })), deficiencies: [], coherence: 7 });
 
-function setup(o: { paid?: boolean; superAdmin?: boolean; analysis?: SolAnalysis; auth?: SolAuthorization | null; budget?: number; failEval?: boolean } = {}) {
+function setup(o: { paid?: boolean; superAdmin?: boolean; analysis?: SolAnalysis; auth?: SolAuthorization | null; budget?: number; failEval?: boolean; previous?: number; observation?: { key: string; text: string }; obsAnomaly?: boolean } = {}) {
   const sent: V3Request[] = [];
   let counted = 0;
   let auth: SolAuthorization | null = o.auth === undefined ? AUTH : o.auth;
   const used: string[] = [];
-  const runs: { id: string; status: string; costUsd?: number; error?: string | null }[] = [];
+  const runs: { id: string; status: string; costUsd?: number; error?: string | null; result?: unknown }[] = [];
   const transport: V3Transport = {
     async countInputTokens(r) {
       counted++;
@@ -42,6 +42,7 @@ function setup(o: { paid?: boolean; superAdmin?: boolean; analysis?: SolAnalysis
     async create(r) {
       sent.push(r);
       if (o.failEval && r.phase === "evaluate") throw Object.assign(new Error("HTTP 500"), { billed: true });
+      if (o.obsAnomaly && r.phase === "observe") return { status: "completed", text: "observación", usage: { input: count(r), cached: 0, cacheWrite: count(r), cacheWrite12h: count(r), output: 1500 } };
       return { status: "completed", text: r.phase === "evaluate" ? evalJson : r.phase === "review" ? JSON.stringify({ decisions: [] }) : "observación", usage: { input: count(r), cached: 0, cacheWrite: 0, output: 1500 } };
     },
   };
@@ -57,9 +58,11 @@ function setup(o: { paid?: boolean; superAdmin?: boolean; analysis?: SolAnalysis
       return { runId: runs.at(-1)!.id };
     },
     finishRun: async (id, p) => {
-      Object.assign(runs.find((r) => r.id === id)!, { status: p.status, costUsd: p.costUsd, error: p.error });
+      Object.assign(runs.find((r) => r.id === id)!, { status: p.status, costUsd: p.costUsd, error: p.error, result: p.result });
     },
     budgetRemainingUsd: async () => o.budget ?? 1,
+    previousSpentUsd: async () => o.previous ?? 0,
+    previousObservation: async (_id, key) => (o.observation && (o.observation.key === "*" || o.observation.key === key) ? o.observation.text : null),
     transport: () => transport,
     now: NOW,
   };
@@ -155,5 +158,31 @@ describe("evaluación real V3 con recortes (transporte FALSO, sin red)", () => {
     expect(s.runs[0]!.status).toBe("failed");
     expect(s.runs[0]!.costUsd!).toBeLessThanOrEqual(V3_TRIAL_CAP_USD);
     expect(s.used).toEqual(["auth-1"]);
+  });
+  it("intentos anteriores: lo ya gastado cuenta en el tope; si no cabe, no se consume la autorización ni se llama", async () => {
+    const s = setup({ previous: 0.12 });
+    const r = await handleV3SolRun(BODY(), s.deps);
+    expect(r.status).toBe(409);
+    expect(String(r.body.detail)).toContain("ya gastado 0.12");
+    expect(s.used.length + s.sent.length).toBe(0);
+  });
+  it("la observación pagada se guarda con su clave y, con entradas idénticas, un nuevo intento la reutiliza sin pagarla", async () => {
+    // Como el ensayo real: la observación se paga y la llamada se detiene por una anomalía
+    const first = setup({ obsAnomaly: true });
+    await handleV3SolRun(BODY(), first.deps);
+    const saved = (first.runs[0]!.result as { observation: { key: string; text: string }; costModel: string }).observation;
+    expect(saved.text).toBe("observación");
+    expect((first.runs[0]!.result as { costModel: string }).costModel).toBe("cache-write-aware-1");
+    expect(first.runs[0]!.costUsd).toBeGreaterThan(0);
+    // Con una observación anterior de ~0,04 USD (escritura de 30 min) aún caben evaluación y revisión
+    const second = setup({ previous: 0.04, observation: saved });
+    const r = await handleV3SolRun(BODY(), second.deps);
+    expect(r.status).toBe(200);
+    expect(r.body.observationReused).toBe(true);
+    expect(second.sent.map((x) => x.phase)).toEqual(["evaluate"]);
+    // con otras imágenes (otra clave) no se reutiliza
+    const other = setup({ observation: { key: "otra", text: "x" } });
+    const r2 = await handleV3SolRun(BODY(), other.deps);
+    expect(r2.body.observationReused).toBe(false);
   });
 });

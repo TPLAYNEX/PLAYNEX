@@ -60,7 +60,8 @@ export function forbiddenReference(texts: string[]): string | null {
 }
 
 /** Comprueba la autorización y la tarifa; devuelve el tope efectivo o lanza V3Blocked. */
-export function checkAuthorization(model: string, auth: V3Authorization | null, now: Date): { capUsd: number; price: { input: number; output: number } } {
+export type FullPrice = { input: number; output: number; cached: number; write: number };
+export function checkAuthorization(model: string, auth: V3Authorization | null, now: Date): { capUsd: number; price: FullPrice } {
   if (!auth || auth.approved !== true || !auth.approvedBy) throw new V3Blocked("not_authorized", "Sin autorización explícita de José");
   if (!(new Date(auth.until).getTime() > now.getTime())) throw new V3Blocked("expired", "La autorización ha caducado o no tiene fecha válida");
   if (auth.model !== model) throw new V3Blocked("model_mismatch", `Autorizado ${auth.model}, pedido ${model}`);
@@ -69,11 +70,32 @@ export function checkAuthorization(model: string, auth: V3Authorization | null, 
   if (p.input !== auth.prices.input || p.output !== auth.prices.output) throw new V3Blocked("price_mismatch", `Tarifa registrada ${p.input}/${p.output} ≠ autorizada ${auth.prices.input}/${auth.prices.output}`);
   const capUsd = Math.min(V3_TRIAL_CAP_USD, Number(auth.maxUsdPerStroke) || 0);
   if (!(capUsd > 0)) throw new V3Blocked("not_authorized", "Tope por golpe no válido");
-  return { capUsd, price: { input: p.input, output: p.output } };
+  if (!(p.cached > 0 && p.write >= p.input && Number.isFinite(p.write))) throw new V3Blocked("unknown_price", `Sin tarifa verificada de lectura/escritura de caché para ${model}`);
+  return { capUsd, price: { input: p.input, output: p.output, cached: p.cached, write: p.write } };
 }
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
-const worstOf = (inTok: number, maxOut: number, p: { input: number; output: number }) => (inTok * p.input + maxOut * p.output) / 1e6;
+/**
+ * Peor caso de una llamada: TODA la entrada podría escribirse en caché (retención por defecto de 30 min,
+ * 1,25 × entrada en Sol), que sustituye a la tarifa normal; la salida al máximo permitido.
+ */
+const worstOf = (inTok: number, maxOut: number, p: FullPrice) => (inTok * Math.max(p.input, p.write) + maxOut * p.output) / 1e6;
+/**
+ * Coste real (prudente) de una llamada: cada token de entrada a SU tarifa (normal, lectura o escritura).
+ * La escritura de 12 h (no pedida) se cuenta a 2,5 × entrada. Si el proveedor informa más leídos +
+ * escritos que tokens de entrada (dato ambiguo), se cuentan ambos completos: puede sobrestimar, nunca subestimar.
+ */
+export function usageCost(u: CallUsage, p: FullPrice): { usd: number; anomaly: string | null } {
+  const total = Math.max(0, u.input);
+  const cached = Math.max(0, u.cached);
+  const write = Math.max(0, u.cacheWrite);
+  const w12 = Math.min(write, Math.max(0, u.cacheWrite12h ?? 0));
+  const w30 = write - w12;
+  const plain = Math.max(0, total - cached - write);
+  const usd = (plain * p.input + cached * p.cached + w30 * p.write + w12 * p.input * 2.5 + Math.max(0, u.output) * p.output) / 1e6;
+  const anomaly = w12 > 0 ? "escritura en caché de 12 h (no solicitada)" : cached + write > total ? `leídos + escritos (${cached + write}) > entrada (${total})` : null;
+  return { usd: r6(usd), anomaly };
+}
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 
 // ---------- Esquemas de salida estructurada ----------
@@ -154,12 +176,23 @@ function parseJson(text: string): unknown {
  * Evaluador real. `preflight` cuenta y reserva el peor caso de las tres fases antes de la primera
  * llamada; cada llamada vuelve a contar su entrada exacta y comprueba que cabe en lo que queda.
  */
-export function openaiV3Evaluator(o: { model: string; transport: V3Transport; images: V3ImageSource; authorization: V3Authorization | null; now?: () => Date }): V3Evaluator & { ledger: { spentUsd: number; capUsd: number; calls: { phase: string; inputBound: number; worstUsd: number; costUsd: number }[] } } {
+export function openaiV3Evaluator(o: {
+  model: string;
+  transport: V3Transport;
+  images: V3ImageSource;
+  authorization: V3Authorization | null;
+  now?: () => Date;
+  /** Gasto ya hecho en intentos anteriores de ESTE golpe: el tope de 0,172 USD los incluye. */
+  alreadySpentUsd?: number;
+  /** Observación ya pagada en un intento anterior con entradas y versiones IDÉNTICAS: se reutiliza sin llamar. */
+  reuseObservation?: string | null;
+}): V3Evaluator & { ledger: { spentUsd: number; capUsd: number; calls: { phase: string; inputBound: number; worstUsd: number; costUsd: number }[] }; observation: () => string | null } {
   const now = o.now ?? (() => new Date());
   let rendered: { sheets: RenderedImage[]; crops: RenderedImage[] } | null = null;
-  let checked: { capUsd: number; price: { input: number; output: number } } | null = null;
+  let checked: { capUsd: number; price: FullPrice } | null = null;
   const ledger = { spentUsd: 0, capUsd: 0, calls: [] as { phase: string; inputBound: number; worstUsd: number; costUsd: number }[] };
 
+  let observation: string | null = null;
   const auth = () => (checked ??= checkAuthorization(o.model, o.authorization, now()));
   async function imagesFor(plan: ImagePlan): Promise<RenderedImage[]> {
     if (!rendered) {
@@ -208,10 +241,14 @@ export function openaiV3Evaluator(o: { model: string; transport: V3Transport; im
       throw billed ? new V3BilledError(`${r.phase}: ${(e as Error).message}`) : e;
     }
     const u = res.usage;
-    const cost = r6(((u.input - Math.min(u.input, u.cached)) * price.input + Math.min(u.input, u.cached) * (OPENAI_PRICES[o.model]!.cached) + u.output * price.output) / 1e6);
-    ledger.spentUsd = r6(ledger.spentUsd + Math.max(cost, 0));
+    const { usd: cost, anomaly } = usageCost(u, price);
+    ledger.spentUsd = r6(ledger.spentUsd + cost);
     ledger.calls.push({ phase: r.phase, inputBound, worstUsd: r6(worst), costUsd: cost });
-    if (u.cacheWrite > 0) throw new V3BilledError(`${r.phase}: el proveedor informó escritura en caché (no prevista): se detiene`);
+    // La observación ya está pagada: se conserva aunque después se detenga por una anomalía (para reutilizarla)
+    if (r.phase === "observe" && res.status === "completed" && res.text) observation = res.text;
+    // La escritura en caché de 30 min es normal (está en la reserva); lo raro o lo que supera la reserva para el golpe
+    if (anomaly) throw new V3BilledError(`${r.phase}: ${anomaly}: se detiene`);
+    if (cost > worst + 1e-9) throw new V3BilledError(`${r.phase}: coste ${cost} por encima de su reserva ${r6(worst)}: se detiene`);
     if (u.input > inputBound || u.output > r.maxOutputTokens) throw new V3BilledError(`${r.phase}: consumo por encima del límite contado (${u.input}/${inputBound}, ${u.output}/${r.maxOutputTokens}): se detiene`);
     if (res.status !== "completed") throw new V3BilledError(`${r.phase}: salida incompleta (ya cobrada): sin reintento`);
     return res;
@@ -220,20 +257,30 @@ export function openaiV3Evaluator(o: { model: string; transport: V3Transport; im
   return {
     simulated: false,
     ledger,
+    observation: () => observation,
     async preflight(ctx: { images: ImagePlan; observePrompt: string; rubric: Rubric; rubricText: string }) {
       const { capUsd, price } = auth();
-      ledger.capUsd = capUsd;
+      const already = Math.max(0, o.alreadySpentUsd ?? 0);
+      ledger.capUsd = r6(capUsd - already);
+      if (!(ledger.capUsd > 0)) throw new V3Blocked("over_cap", `este golpe ya gastó ${r6(already)} USD de ${capUsd}`);
       const imgs = await imagesFor(ctx.images);
       // Observación: entrada exacta. Evaluación: con observación vacía + su máximo (no puede superar la salida de la observación).
       const obs = await bound(req("observe", ctx.observePrompt, [], imgs, null));
       const ev = await bound(req("evaluate", EVAL_INSTRUCTIONS, [ctx.rubricText, "OBSERVACIÓN:\n"], imgs, V3_EVAL_SCHEMA), V3_MAX_OUTPUT.observe);
       const rv = await bound(req("review", REVIEW_INSTRUCTIONS, ["[]"], imgs, V3_REVIEW_SCHEMA), REVIEW_TEXT_MAX_BYTES);
-      const worstUsd = r6(worstOf(obs, V3_MAX_OUTPUT.observe, price) + worstOf(ev, V3_MAX_OUTPUT.evaluate, price) + worstOf(rv, V3_MAX_OUTPUT.review, price));
-      if (worstUsd > capUsd + 1e-9) throw new V3Blocked("over_cap", `peor caso de las tres fases ${worstUsd} > ${capUsd}`);
-      return { worstUsd, capUsd, inputBounds: { observe: obs, evaluate: ev, review: rv } };
+      const reuse = !!o.reuseObservation;
+      const worstUsd = r6((reuse ? 0 : worstOf(obs, V3_MAX_OUTPUT.observe, price)) + worstOf(ev, V3_MAX_OUTPUT.evaluate, price) + worstOf(rv, V3_MAX_OUTPUT.review, price));
+      if (worstUsd > ledger.capUsd + 1e-9) throw new V3Blocked("over_cap", `peor caso ${reuse ? "de evaluación y revisión" : "de las tres fases"} ${worstUsd} > ${ledger.capUsd} disponible (tope ${capUsd}${already ? `, ya gastado ${r6(already)}` : ""})`);
+      return { worstUsd, capUsd: ledger.capUsd, inputBounds: { observe: obs, evaluate: ev, review: rv } };
     },
     async observe(r) {
+      if (o.reuseObservation) {
+        observation = o.reuseObservation;
+        ledger.calls.push({ phase: "observe (reutilizada, sin coste)", inputBound: 0, worstUsd: 0, costUsd: 0 });
+        return { text: o.reuseObservation, usage: { input: 0, cached: 0, cacheWrite: 0, output: 0 } };
+      }
       const res = await send(req("observe", r.prompt, [], await imagesFor(r.images), null));
+      observation = res.text;
       return { text: res.text, usage: res.usage };
     },
     async evaluate(r) {
