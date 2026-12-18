@@ -34,17 +34,22 @@ export type V3Input = {
 };
 
 export type CallUsage = { input: number; cached: number; cacheWrite: number; output: number };
-export type EvaluatorError = Error & { billed?: boolean };
+export type EvaluatorError = Error & { billed?: boolean; blocked?: boolean };
 
 export interface V3Evaluator {
   readonly simulated: boolean;
+  /**
+   * Evaluadores reales: cuenta (con el proveedor) y reserva el peor caso de TODAS las fases antes de
+   * la primera llamada; lanza un error con `blocked` si no cabe o falta algo. Es la reserva que manda.
+   */
+  preflight?(ctx: { images: ImagePlan; observePrompt: string; rubric: Rubric; rubricText: string }): Promise<{ worstUsd: number; capUsd: number }>;
   observe(r: { prompt: string; images: ImagePlan }): Promise<{ text: string; usage: CallUsage }>;
   evaluate(r: { rubric: Rubric; rubricText: string; observation: string; images: ImagePlan }): Promise<{ sections: SectionV3[]; deficiencies: DeficiencyV3[]; coherence: number | null; usage: CallUsage }>;
   review(r: { requests: ReturnType<typeof evidenceReviews>; images: ImagePlan }): Promise<{ decisions: ReviewDecision[]; usage: CallUsage }>;
 }
 
 export type V3Result =
-  | { status: "blocked"; reason: "no_rubric" | "no_pose" | "spend_not_authorized" | "over_cap" | "unknown_price"; key: string; reservation: Reservation | null; simulated: boolean; detail: string }
+  | { status: "blocked"; reason: "no_rubric" | "no_pose" | "spend_not_authorized" | "over_cap" | "unknown_price" | "preflight"; key: string; reservation: Reservation | null; simulated: boolean; detail: string }
   | {
       status: "completed" | "failed";
       key: string;
@@ -128,10 +133,19 @@ async function execute(input: V3Input, rubric: Rubric | null, key: string, ev: V
   const side = sideOfStroke(input.stroke) ?? "forehand";
   const rText = rubricText(rubric, side);
   // 2) Reserva del peor caso ANTES de cualquier llamada
-  const reservation = reserveStroke(planV3(input.model, { imageTokens: images.totalTokens, observeChars: OBSERVE_PROMPT.length + 300, rubricChars: rText.length + 1500 }), opts.capUsd ?? STROKE_CAP_USD);
+  // (con evaluador real, la reserva que manda es la del proveedor en preflight; esta estimación es informativa)
+  const reservation = reserveStroke(planV3(input.model, { imageTokens: images.totalTokens, observeChars: OBSERVE_PROMPT.length + 300, rubricChars: rText.length + 1500 }), ev.preflight ? Number.MAX_SAFE_INTEGER : (opts.capUsd ?? STROKE_CAP_USD));
   if (!reservation.ok) return { status: "blocked", reason: reservation.reason, key, reservation, simulated: ev.simulated, detail: reservation.detail };
   // 3) Un evaluador real nunca gasta sin permiso explícito
   if (!ev.simulated && !opts.spendAllowed) return { status: "blocked", reason: "spend_not_authorized", key, reservation, simulated: false, detail: "Falta el permiso explícito de José" };
+  if (!ev.simulated && !ev.preflight) return { status: "blocked", reason: "preflight", key, reservation, simulated: false, detail: "Evaluador real sin comprobación previa de coste" };
+  if (ev.preflight) {
+    try {
+      await ev.preflight({ images, observePrompt: OBSERVE_PROMPT, rubric, rubricText: rText });
+    } catch (e) {
+      return { status: "blocked", reason: "preflight", key, reservation, simulated: ev.simulated, detail: String((e as Error).message ?? e).slice(0, 300) };
+    }
+  }
 
   const calls: { name: string; usage: CallUsage; costUsd: number }[] = [];
   const log = (name: string, usage: CallUsage) => calls.push({ name, usage, costUsd: actualCost(input.model, usage) ?? 0 });
@@ -144,7 +158,8 @@ async function execute(input: V3Input, rubric: Rubric | null, key: string, ev: V
         return await f();
       } catch (e) {
         const err = e as EvaluatorError;
-        if (err.billed || attempts > (opts.maxUnbilledRetries ?? 2)) throw err;
+        // Cobrado, bloqueado por coste o agotados los reintentos gratuitos → se detiene
+        if (err.billed !== false || err.blocked || attempts > (opts.maxUnbilledRetries ?? 2)) throw err;
       }
     }
   };

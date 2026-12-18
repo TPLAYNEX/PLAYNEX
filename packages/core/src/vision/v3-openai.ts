@@ -1,0 +1,254 @@
+/**
+ * GNOHUB V3 · ADAPTADOR REAL (laboratorio, sin publicar). Convierte las tres fases de la V3
+ * (observación, evaluación con escala, revisión de evidencias) en peticiones al modelo a través de
+ * un TRANSPORTE inyectado: el núcleo no hace red ni conoce claves. En pruebas se usa un transporte
+ * falso; el real (servidor, clave como secreto) queda para el entorno autorizado.
+ *
+ * Bloqueado por defecto. Solo llama si se cumple TODO:
+ *  1. Autorización explícita de José vigente, para este modelo, con tarifas que coinciden con la tabla.
+ *  2. Tarifa registrada del modelo (entrada y salida).
+ *  3. Límite superior VERIFICABLE de la entrada de cada fase, imágenes incluidas: lo cuenta el propio
+ *     proveedor (countInputTokens) antes de enviar; si no se puede contar, no se llama.
+ *  4. Peor caso de las fases (entrada contada × tarifa + salida máxima × tarifa) ≤ tope por golpe
+ *     (como máximo 0,172 USD), comprobado ANTES de la primera llamada y de nuevo antes de cada una.
+ * Sin reintentos de pago: un error cobrado o dudoso se apunta por su peor caso y detiene el golpe.
+ * Sin caché explícita (sin recargo de escritura); si el proveedor informa escritura en caché, se para.
+ * Nunca se envían notas de referencia: el evaluador solo recibe prompt, escala, observación e imágenes.
+ */
+import { OPENAI_PRICES } from "./cost-guard";
+import type { CriterionV3, DeficiencyV3, ReviewDecision, ReviewRequest, SectionV3, UnobservableReason } from "./eval-v3";
+import type { ImagePlan } from "./image-plan";
+import { imageTokens } from "./image-plan";
+import type { Rubric } from "./rubric-volea";
+import type { CallUsage, V3Evaluator } from "./v3-pipeline";
+
+/** Tope absoluto del ensayo autorizable por golpe (todas las fases sumadas). */
+export const V3_TRIAL_CAP_USD = 0.172;
+/** Salida máxima por fase (incluye razonamiento): es la parte GARANTIZADA por el proveedor. */
+export const V3_MAX_OUTPUT = { observe: 2000, evaluate: 3200, review: 900 } as const;
+/** Bytes máximos del texto de la revisión (peticiones generadas por el servidor). */
+const REVIEW_TEXT_MAX_BYTES = 3000;
+
+export type V3Authorization = { approved: boolean; approvedBy: string; until: string; model: string; maxUsdPerStroke: number; prices: { input: number; output: number } };
+export type RenderedImage = { label: string; w: number; h: number; dataUrl: string };
+export type V3Request = { model: string; phase: "observe" | "evaluate" | "review"; instructions: string; text: string[]; images: RenderedImage[]; schema: { name: string; schema: Record<string, unknown> } | null; maxOutputTokens: number; store: false };
+export type V3Response = { status: "completed" | "incomplete"; text: string; usage: CallUsage };
+/** Errores del transporte: billed=false SOLO si el proveedor no aceptó la petición (rechazo previo). */
+export type V3Transport = { countInputTokens(r: V3Request): Promise<number>; create(r: V3Request): Promise<V3Response> };
+/** Imágenes ya recortadas (hojas generales primero, después recortes y ampliaciones del plan). */
+export type V3ImageSource = { render(plan: ImagePlan): Promise<{ sheets: RenderedImage[]; crops: RenderedImage[] }> };
+
+export type BlockReason = "not_authorized" | "expired" | "model_mismatch" | "unknown_price" | "price_mismatch" | "no_input_bound" | "images_mismatch" | "over_cap" | "forbidden_reference";
+export class V3Blocked extends Error {
+  readonly billed = false;
+  readonly blocked = true;
+  readonly reason: BlockReason;
+  constructor(reason: BlockReason, detail: string) {
+    super(`${reason}: ${detail}`);
+    this.reason = reason;
+  }
+}
+export class V3BilledError extends Error {
+  readonly billed = true;
+}
+
+/** Textos que NO pueden llegar al evaluador (notas de referencia o de otros sistemas). */
+const FORBIDDEN = [/chat\s*gpt/i, /nota (de )?referencia/i, /nota (esperada|objetivo)/i, /\b(el )?entrenador (dio|puso|opina)/i, /\b\d{1,2}([.,]\d)?\s*\/\s*10\b/, /\b\d{1,3}\s*\/\s*100\b/];
+export function forbiddenReference(texts: string[]): string | null {
+  for (const t of texts) for (const re of FORBIDDEN) if (re.test(t)) return re.source;
+  return null;
+}
+
+/** Comprueba la autorización y la tarifa; devuelve el tope efectivo o lanza V3Blocked. */
+export function checkAuthorization(model: string, auth: V3Authorization | null, now: Date): { capUsd: number; price: { input: number; output: number } } {
+  if (!auth || auth.approved !== true || !auth.approvedBy) throw new V3Blocked("not_authorized", "Sin autorización explícita de José");
+  if (!(new Date(auth.until).getTime() > now.getTime())) throw new V3Blocked("expired", "La autorización ha caducado o no tiene fecha válida");
+  if (auth.model !== model) throw new V3Blocked("model_mismatch", `Autorizado ${auth.model}, pedido ${model}`);
+  const p = OPENAI_PRICES[model];
+  if (!p) throw new V3Blocked("unknown_price", `Sin tarifa registrada para ${model}`);
+  if (p.input !== auth.prices.input || p.output !== auth.prices.output) throw new V3Blocked("price_mismatch", `Tarifa registrada ${p.input}/${p.output} ≠ autorizada ${auth.prices.input}/${auth.prices.output}`);
+  const capUsd = Math.min(V3_TRIAL_CAP_USD, Number(auth.maxUsdPerStroke) || 0);
+  if (!(capUsd > 0)) throw new V3Blocked("not_authorized", "Tope por golpe no válido");
+  return { capUsd, price: { input: p.input, output: p.output } };
+}
+
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+const worstOf = (inTok: number, maxOut: number, p: { input: number; output: number }) => (inTok * p.input + maxOut * p.output) / 1e6;
+const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
+
+// ---------- Esquemas de salida estructurada ----------
+const STATUS = ["seen", "partial", "not_observable"];
+const REASONS = ["resolution", "perspective", "occlusion", "out_of_frame", "between_frames", "other"];
+const strArr = { type: "array", items: { type: "string" } };
+const CRITERION = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "level", "status", "clarity", "frames", "sequence", "phaseCovered", "positives", "missingForNext", "deficiencies", "reason"],
+  properties: { id: { type: "string" }, level: { type: ["number", "null"] }, status: { type: "string", enum: STATUS }, clarity: { type: "number" }, frames: strArr, sequence: { type: "integer" }, phaseCovered: { type: "boolean" }, positives: strArr, missingForNext: { type: "string" }, deficiencies: strArr, reason: { type: ["string", "null"], enum: [...REASONS, null] } },
+};
+const REF = { type: "object", additionalProperties: false, required: ["section", "criterion"], properties: { section: { type: "string" }, criterion: { type: "string" } } };
+export const V3_EVAL_SCHEMA = {
+  name: "gnohub_v3_eval",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["sections", "deficiencies", "coherence"],
+    properties: {
+      sections: { type: "array", items: { type: "object", additionalProperties: false, required: ["key", "criteria"], properties: { key: { type: "string" }, criteria: { type: "array", items: CRITERION } } } },
+      deficiencies: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id", "cls", "home", "consequences"],
+          properties: { id: { type: "string" }, cls: { type: "string", enum: ["confirmed", "possible", "adaptation", "recording_limit", "not_measurable"] }, home: REF, consequences: { type: "array", items: { type: "object", additionalProperties: false, required: ["section", "criterion", "effect", "frames"], properties: { section: { type: "string" }, criterion: { type: "string" }, effect: { type: "string" }, frames: strArr } } } },
+        },
+      },
+      coherence: { type: ["number", "null"] },
+    },
+  },
+};
+export const V3_REVIEW_SCHEMA = {
+  name: "gnohub_v3_review",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["decisions"],
+    properties: { decisions: { type: "array", items: { type: "object", additionalProperties: false, required: ["section", "criterion", "kind", "level", "frames", "reason", "note"], properties: { section: { type: "string" }, criterion: { type: "string" }, kind: { type: "string", enum: ["A", "B"] }, level: { type: ["number", "null"] }, frames: strArr, reason: { type: ["string", "null"], enum: [...REASONS, null] }, note: { type: "string" } } } } },
+  },
+};
+
+const EVAL_INSTRUCTIONS =
+  "Evalúa por MÉRITOS con la escala: cada nivel exige ver sus rasgos; la ausencia de errores no basta para 9 o 10. Para cada criterio da nivel 0-10 (un decimal) o null si no se ve, estado, claridad 0-1 (confianza, no calidad), fotogramas, fotogramas seguidos, fase completa, rasgos positivos vistos, qué falta para el siguiente nivel y deficiencias. Cada deficiencia baja solo el criterio donde nace. Valora solo lo que ves.";
+const REVIEW_INSTRUCTIONS = "Revisa SOLO los criterios indicados con las imágenes. A: nivel demostrado (nunca mayor que el anterior) con sus fotogramas. B: no se puede comprobar y por qué.";
+
+/** Convierte la salida del modelo a criterios V3: la escala manda en ids, «clave» y «dinámico». */
+export function toSections(rubric: Rubric, raw: unknown): { sections: SectionV3[]; deficiencies: DeficiencyV3[]; coherence: number | null } {
+  const o = raw as { sections?: { key?: string; criteria?: Record<string, unknown>[] }[]; deficiencies?: DeficiencyV3[]; coherence?: number | null };
+  if (!o || !Array.isArray(o.sections)) throw new V3BilledError("respuesta sin apartados");
+  const sections = rubric.sections.map((rs): SectionV3 => {
+    const got = o.sections!.find((s) => s.key === rs.key)?.criteria ?? [];
+    return {
+      key: rs.key,
+      criteria: rs.criteria.map((rc): CriterionV3 => {
+        const c = got.find((x) => x.id === rc.id);
+        if (!c) return { id: rc.id, key: rc.key, dynamic: rc.dynamic, level: null, status: "not_observable", clarity: 0, frames: [], sequence: 0, phaseCovered: false, positives: [], missingForNext: "", deficiencies: [], reason: "other" };
+        const status = STATUS.includes(c.status as string) ? (c.status as CriterionV3["status"]) : "not_observable";
+        const level = status === "not_observable" || typeof c.level !== "number" ? null : Math.round(Math.min(10, Math.max(0, c.level)) * 10) / 10;
+        return { id: rc.id, key: rc.key, dynamic: rc.dynamic, level, status: level === null ? "not_observable" : status, clarity: Math.min(1, Math.max(0, Number(c.clarity) || 0)), frames: (c.frames as string[]) ?? [], sequence: Math.max(0, Math.round(Number(c.sequence) || 0)), phaseCovered: c.phaseCovered === true, positives: (c.positives as string[]) ?? [], missingForNext: String(c.missingForNext ?? ""), deficiencies: (c.deficiencies as string[]) ?? [], reason: REASONS.includes(c.reason as string) ? (c.reason as UnobservableReason) : level === null ? "other" : null };
+      }),
+    };
+  });
+  return { sections, deficiencies: Array.isArray(o.deficiencies) ? o.deficiencies : [], coherence: typeof o.coherence === "number" ? o.coherence : null };
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new V3BilledError("respuesta no es JSON válido (ya cobrada): sin reintento");
+  }
+}
+
+/**
+ * Evaluador real. `preflight` cuenta y reserva el peor caso de las tres fases antes de la primera
+ * llamada; cada llamada vuelve a contar su entrada exacta y comprueba que cabe en lo que queda.
+ */
+export function openaiV3Evaluator(o: { model: string; transport: V3Transport; images: V3ImageSource; authorization: V3Authorization | null; now?: () => Date }): V3Evaluator & { ledger: { spentUsd: number; capUsd: number; calls: { phase: string; inputBound: number; worstUsd: number; costUsd: number }[] } } {
+  const now = o.now ?? (() => new Date());
+  let rendered: { sheets: RenderedImage[]; crops: RenderedImage[] } | null = null;
+  let checked: { capUsd: number; price: { input: number; output: number } } | null = null;
+  const ledger = { spentUsd: 0, capUsd: 0, calls: [] as { phase: string; inputBound: number; worstUsd: number; costUsd: number }[] };
+
+  const auth = () => (checked ??= checkAuthorization(o.model, o.authorization, now()));
+  async function imagesFor(plan: ImagePlan): Promise<RenderedImage[]> {
+    if (!rendered) {
+      const r = await o.images.render(plan);
+      if (r.crops.length !== plan.images.length) throw new V3Blocked("images_mismatch", `${r.crops.length} recortes ≠ ${plan.images.length} planificados`);
+      r.crops.forEach((c, i) => {
+        const p = plan.images[i]!;
+        if (c.w !== p.outW || c.h !== p.outH) throw new V3Blocked("images_mismatch", `${p.role}: ${c.w}×${c.h} ≠ ${p.outW}×${p.outH}`);
+      });
+      const sheetTok = r.sheets.reduce((a, s) => a + imageTokens(s.w, s.h), 0);
+      if (sheetTok !== plan.overviewTokens) throw new V3Blocked("images_mismatch", `hojas ${sheetTok} tokens ≠ ${plan.overviewTokens} planificados`);
+      rendered = r;
+    }
+    return [...rendered.sheets, ...rendered.crops];
+  }
+  const req = (phase: V3Request["phase"], instructions: string, text: string[], images: RenderedImage[], schema: V3Request["schema"]): V3Request => ({ model: o.model, phase, instructions, text, images, schema, maxOutputTokens: V3_MAX_OUTPUT[phase], store: false });
+
+  async function bound(r: V3Request, extraTokens = 0): Promise<number> {
+    const bad = forbiddenReference([r.instructions, ...r.text]);
+    if (bad) throw new V3Blocked("forbidden_reference", `texto prohibido en la entrada (${bad})`);
+    let n: number;
+    try {
+      n = await o.transport.countInputTokens(r);
+    } catch {
+      throw new V3Blocked("no_input_bound", `no se pudo contar la entrada de ${r.phase}`);
+    }
+    if (!Number.isFinite(n) || n <= 0) throw new V3Blocked("no_input_bound", `recuento no válido en ${r.phase}`);
+    return Math.ceil(n) + extraTokens;
+  }
+
+  async function send(r: V3Request): Promise<V3Response> {
+    const { price } = auth();
+    const inputBound = await bound(r);
+    const worst = worstOf(inputBound, r.maxOutputTokens, price);
+    if (ledger.spentUsd + worst > ledger.capUsd + 1e-9) throw new V3Blocked("over_cap", `${r.phase}: ${r6(ledger.spentUsd)} + ${r6(worst)} > ${ledger.capUsd}`);
+    let res: V3Response;
+    try {
+      res = await o.transport.create(r);
+    } catch (e) {
+      const billed = (e as { billed?: boolean }).billed !== false;
+      // Error cobrado o dudoso: se apunta su peor caso y el golpe se detiene (sin reintento de pago)
+      if (billed) ledger.spentUsd = r6(ledger.spentUsd + worst);
+      ledger.calls.push({ phase: r.phase, inputBound, worstUsd: r6(worst), costUsd: billed ? r6(worst) : 0 });
+      throw billed ? new V3BilledError(`${r.phase}: ${(e as Error).message}`) : e;
+    }
+    const u = res.usage;
+    const cost = r6(((u.input - Math.min(u.input, u.cached)) * price.input + Math.min(u.input, u.cached) * (OPENAI_PRICES[o.model]!.cached) + u.output * price.output) / 1e6);
+    ledger.spentUsd = r6(ledger.spentUsd + Math.max(cost, 0));
+    ledger.calls.push({ phase: r.phase, inputBound, worstUsd: r6(worst), costUsd: cost });
+    if (u.cacheWrite > 0) throw new V3BilledError(`${r.phase}: el proveedor informó escritura en caché (no prevista): se detiene`);
+    if (u.input > inputBound || u.output > r.maxOutputTokens) throw new V3BilledError(`${r.phase}: consumo por encima del límite contado (${u.input}/${inputBound}, ${u.output}/${r.maxOutputTokens}): se detiene`);
+    if (res.status !== "completed") throw new V3BilledError(`${r.phase}: salida incompleta (ya cobrada): sin reintento`);
+    return res;
+  }
+
+  return {
+    simulated: false,
+    ledger,
+    async preflight(ctx: { images: ImagePlan; observePrompt: string; rubric: Rubric; rubricText: string }) {
+      const { capUsd, price } = auth();
+      ledger.capUsd = capUsd;
+      const imgs = await imagesFor(ctx.images);
+      // Observación: entrada exacta. Evaluación: con observación vacía + su máximo (no puede superar la salida de la observación).
+      const obs = await bound(req("observe", ctx.observePrompt, [], imgs, null));
+      const ev = await bound(req("evaluate", EVAL_INSTRUCTIONS, [ctx.rubricText, "OBSERVACIÓN:\n"], imgs, V3_EVAL_SCHEMA), V3_MAX_OUTPUT.observe);
+      const rv = await bound(req("review", REVIEW_INSTRUCTIONS, ["[]"], imgs, V3_REVIEW_SCHEMA), REVIEW_TEXT_MAX_BYTES);
+      const worstUsd = r6(worstOf(obs, V3_MAX_OUTPUT.observe, price) + worstOf(ev, V3_MAX_OUTPUT.evaluate, price) + worstOf(rv, V3_MAX_OUTPUT.review, price));
+      if (worstUsd > capUsd + 1e-9) throw new V3Blocked("over_cap", `peor caso de las tres fases ${worstUsd} > ${capUsd}`);
+      return { worstUsd, capUsd, inputBounds: { observe: obs, evaluate: ev, review: rv } };
+    },
+    async observe(r) {
+      const res = await send(req("observe", r.prompt, [], await imagesFor(r.images), null));
+      return { text: res.text, usage: res.usage };
+    },
+    async evaluate(r) {
+      const res = await send(req("evaluate", EVAL_INSTRUCTIONS, [r.rubricText, `OBSERVACIÓN:\n${r.observation}`], await imagesFor(r.images), V3_EVAL_SCHEMA));
+      return { ...toSections(r.rubric, parseJson(res.text)), usage: res.usage };
+    },
+    async review(r) {
+      let text = JSON.stringify(r.requests.map((q: ReviewRequest) => ({ section: q.section, criterion: q.criterion, level: q.level, missing: q.missing })));
+      while (bytes(text) > REVIEW_TEXT_MAX_BYTES && text.length > 2) text = JSON.stringify(JSON.parse(text).slice(0, -1));
+      const res = await send(req("review", REVIEW_INSTRUCTIONS, [text], await imagesFor(r.images), V3_REVIEW_SCHEMA));
+      const raw = parseJson(res.text) as { decisions?: { section: string; criterion: string; kind: string; level: number | null; frames: string[]; reason: string | null; note: string }[] };
+      const decisions: ReviewDecision[] = (raw.decisions ?? []).map((d) =>
+        d.kind === "A" && typeof d.level === "number"
+          ? ({ section: d.section, criterion: d.criterion, kind: "A", level: d.level, frames: d.frames ?? [], note: d.note ?? "" } as ReviewDecision)
+          : ({ section: d.section, criterion: d.criterion, kind: "B", reason: (REASONS.includes(d.reason ?? "") ? d.reason : "other") as UnobservableReason, note: d.note ?? "" } as ReviewDecision),
+      );
+      return { decisions, usage: res.usage };
+    },
+  };
+}
