@@ -798,3 +798,58 @@ test("laboratorio V3 (fase 1): comprobación gratuita en móvil y evaluación de
   expect(run.status()).toBe(403);
   expect((await run.json()).error).toBe("paid_disabled");
 });
+
+test("laboratorio V3: recortes reales en el navegador con un vídeo SINTÉTICO local (sin subir, sin IA)", async ({ page, request }) => {
+  // Sin sesión, la ruta del original no responde
+  const anon = await request.post("/api/admin/lab/v3-video", { data: { analysisId: "00000000-0000-4000-8000-000000000000", wantUrl: true } });
+  expect(anon.status()).toBe(401);
+
+  // Plan simulado (el análisis no existe en la base local): cajas en px del vídeo sintético 360×640
+  const plan = (w: number) => ({
+    video: { w, h: 640, duration: 2 },
+    impactT: 1,
+    fps: 30,
+    targets: [
+      { role: "antes del impacto", tAbs: 0.967, box: { x: 60, y: 100, w: 240, h: 320 }, outW: 240, outH: 320, tokens: 255, playerSeenPx: 250 },
+      { role: "impacto", tAbs: 1, box: { x: 60, y: 100, w: 240, h: 320 }, outW: 240, outH: 320, tokens: 255, playerSeenPx: 250 },
+      { role: "ampliación del impacto", tAbs: 1, box: { x: 150, y: 150, w: 100, h: 100 }, outW: 100, outH: 100, tokens: 255, playerSeenPx: null },
+    ],
+    missing: [],
+    sheetTokens: 0,
+    quality: 0.8,
+  });
+  let videoW = 360;
+  await page.route("**/api/admin/lab/v3-video", (route) => route.fulfill({ json: { plan: plan(videoW), original: { available: false, reason: "no_original" }, url: null } }));
+  const storage: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/storage/v1/object") && r.method() !== "GET") storage.push(r.url());
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, email);
+  await page.goto("/es/admin/vision/v3");
+  await page.locator("#v3-analysis").fill("00000000-0000-4000-8000-000000000000");
+  await expect(page.getByTestId("v3-crops")).toBeVisible();
+
+  // Archivo local: se extrae en el navegador a tamaño nativo (sin ampliar) y con su tiempo real
+  await page.getByTestId("v3-crops-file").setInputFiles("e2e/fixtures/sintetico-360x640.webm");
+  await expect(page.getByTestId("v3-crops-summary")).toContainText("de 3 recortes", { timeout: 60_000 });
+  await expect(page.getByTestId("v3-crops-no-original")).toBeVisible();
+  const crops = page.getByTestId("v3-crop");
+  await expect(crops).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    const c = crops.nth(i);
+    expect(await c.getAttribute("data-size")).toBe(await c.getAttribute("data-planned"));
+    await expect(c.locator("img")).toBeVisible();
+  }
+  test.info().annotations.push({ type: "recortes utilizables", description: (await page.getByTestId("v3-crops-summary").textContent()) ?? "" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  expect(storage).toEqual([]);
+
+  // Un vídeo que no corresponde (otras dimensiones) se rechaza
+  videoW = 720;
+  await page.reload();
+  await page.locator("#v3-analysis").fill("00000000-0000-4000-8000-000000000000");
+  await page.getByTestId("v3-crops-file").setInputFiles("e2e/fixtures/sintetico-360x640.webm");
+  await expect(page.getByTestId("v3-crops-mismatch")).toContainText("no corresponde");
+});

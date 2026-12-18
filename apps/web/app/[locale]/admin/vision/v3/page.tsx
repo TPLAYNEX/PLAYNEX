@@ -10,7 +10,7 @@ import { requireAdmin } from "@/lib/admin";
 export default async function V3LabPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { supabase } = await requireAdmin(locale, "/admin/vision/v3");
+  const { supabase, role } = await requireAdmin(locale, "/admin/vision/v3");
   const t = await getTranslations("AdminV3");
   const df = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Madrid" });
   const { data } = await supabase
@@ -28,7 +28,7 @@ export default async function V3LabPage({ params }: { params: Promise<{ locale: 
     <div className="space-y-4">
       <h2 className="text-xl font-black text-petrol">{t("title")}</h2>
       <p className="text-sm text-muted">{t("intro")}</p>
-      <V3Check options={options} />
+      <V3Check options={options} superAdmin={role === "super_admin"} />
     </div>
   );
 }

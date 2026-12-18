@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { buttonClass, Card } from "@/components/ui";
+import { V3Crops } from "./v3-crops";
 
 type Option = { id: string; label: string };
 type Check = {
@@ -26,7 +27,7 @@ type Sim = { notice?: string; error?: string; result?: { status: string; reason?
 const tap = "min-h-11 w-full sm:w-auto";
 
 /** Comprobación gratuita (sin IA) y simulación (sin IA) para administración. Sin botón de pago. */
-export function V3Check({ options }: { options: Option[] }) {
+export function V3Check({ options, superAdmin }: { options: Option[]; superAdmin: boolean }) {
   const t = useTranslations("AdminV3");
   const [id, setId] = useState(options[0]?.id ?? "");
   const [busy, setBusy] = useState<"check" | "sim" | null>(null);
@@ -113,6 +114,8 @@ export function V3Check({ options }: { options: Option[] }) {
           )}
         </Card>
       )}
+
+      {superAdmin && /^[0-9a-f-]{36}$/i.test(id.trim()) && <V3Crops key={id.trim()} analysisId={id.trim()} />}
 
       {sim && (
         <Card className="space-y-2 p-4 text-sm sm:p-6 [overflow-wrap:anywhere]" data-testid="v3-sim-result">

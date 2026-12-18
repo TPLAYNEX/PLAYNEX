@@ -3453,6 +3453,36 @@
       "not_found": "Analysis not found",
       "invalid": "Invalid identifier",
       "other": "Could not check"
+    },
+    "crops": {
+      "title": "Real crops from the original video (no AI)",
+      "intro": "Extract player and impact crops at native resolution in this browser, with their real time and estimated cost. Nothing is uploaded or stored.",
+      "fromStored": "Use the stored original",
+      "fromLocal": "Pick the video on this device",
+      "working": "Extracting…",
+      "privacy": "super_admin only. 2-minute temporary link, only for your own videos or with consent. The local file is not uploaded.",
+      "fromSource": "This is a re-evaluation: the original of its source analysis is used.",
+      "noOriginal": {
+        "no_original": "This analysis has no stored original video. You can pick the file on this device.",
+        "no_consent": "The player did not consent to using their video. You can only use a local file of your own."
+      },
+      "mismatch": "This video does not match the analysis",
+      "cors": "The browser cannot read this video. Use the file on this device.",
+      "videoError": "Could not open the video",
+      "summary": "{usable} of {total} crops usable · original {w}×{h} · {ms} ms",
+      "tokens": "Images: sheets {sheets} + crops {crops} = {total} tokens",
+      "estimate": "Estimate (not a guarantee) with these images: worst case {worst} USD, likely {expected} USD",
+      "estimateBlocked": "With these images the estimate exceeds the cap or the price is missing",
+      "missing": "Not available: {list}",
+      "time": "requested {req} s · obtained {got} s",
+      "usable": "Usable",
+      "errors": {
+        "forbidden": "super_admin only",
+        "not_found": "Analysis not found",
+        "no_contact": "The analysis has no impact time",
+        "invalid": "Invalid identifier",
+        "other": "Could not prepare"
+      }
     }
   }
 }
