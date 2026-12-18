@@ -26,8 +26,35 @@ import type { CallUsage, V3Evaluator } from "./v3-pipeline";
 export const V3_TRIAL_CAP_USD = 0.172;
 /** Salida máxima por fase (incluye razonamiento): es la parte GARANTIZADA por el proveedor. */
 export const V3_MAX_OUTPUT = { observe: 2000, evaluate: 3200, review: 900 } as const;
-/** Bytes máximos del texto de la revisión (peticiones generadas por el servidor). */
+/** Bytes máximos del texto de la revisión si no hay escala (respaldo). Con escala se calcula el máximo exacto. */
 const REVIEW_TEXT_MAX_BYTES = 3000;
+
+/**
+ * Texto COMPACTO de la revisión, generado por el servidor con un vocabulario fijo (sin perder información):
+ * una línea por criterio «apartado.criterio nivel: códigos». La leyenda va en las instrucciones.
+ */
+const MISSING_CODES: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^fotogramas ≥ (\d+)/, (m) => `F${m[1]}`],
+  [/^claridad ≥ ([\d.]+)/, (m) => `C${m[1]}`],
+  [/^secuencia ≥ (\d+)/, (m) => `S${m[1]}`],
+  [/^qué falta/, () => "N"],
+  [/^evidencias positivas ≥ (\d+)/, (m) => `P${m[1]}`],
+  [/^fase completa/, () => "FA"],
+  [/^todos los criterios clave/, () => "K"],
+];
+const codeOf = (m: string) => {
+  for (const [re, f] of MISSING_CODES) {
+    const x = m.match(re);
+    if (x) return f(x);
+  }
+  return m;
+};
+export const reviewLine = (q: { section: string; criterion: string; level: number; missing: string[] }) => `${q.section}.${q.criterion} ${q.level}: ${q.missing.map(codeOf).join(" ")}`;
+/** Máximo EXACTO del texto de revisión con esta escala: todos los criterios a revisar, nivel máximo y todos los códigos. */
+export function reviewTextMaxBytes(r: Rubric): number {
+  const worst = r.sections.flatMap((s) => s.criteria.map((c) => reviewLine({ section: s.key, criterion: c.id, level: 10.0, missing: ["fotogramas ≥ 22", "claridad ≥ 0.85", "secuencia ≥ 33", "qué falta", "evidencias positivas ≥ 22", "fase completa", "todos los criterios clave"] }).replace(" 10:", " 10.0:")));
+  return new TextEncoder().encode(worst.join("\n")).length;
+}
 
 export type V3Authorization = { approved: boolean; approvedBy: string; until: string; model: string; maxUsdPerStroke: number; prices: { input: number; output: number } };
 export type RenderedImage = { label: string; w: number; h: number; dataUrl: string };
@@ -76,10 +103,15 @@ export function checkAuthorization(model: string, auth: V3Authorization | null, 
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 /**
- * Peor caso de una llamada: TODA la entrada podría escribirse en caché (retención por defecto de 30 min,
- * 1,25 × entrada en Sol), que sustituye a la tarifa normal; la salida al máximo permitido.
+ * Peor caso de una llamada SIN caché: cada petición se envía en modo de caché explícito SIN puntos de corte,
+ * que según la documentación de OpenAI no usa la caché ni crea escrituras; entrada a la tarifa estándar y
+ * salida al máximo permitido. Prudencia: si aun así el proveedor informa escritura, esa llamada se cobra a
+ * la tarifa de escritura y el golpe se DETIENE, así que como mucho UNA llamada puede llevar recargo; la
+ * reserva del golpe suma el peor caso estándar de todas las fases + el MAYOR recargo posible de una de ellas.
  */
-const worstOf = (inTok: number, maxOut: number, p: FullPrice) => (inTok * Math.max(p.input, p.write) + maxOut * p.output) / 1e6;
+const worstOf = (inTok: number, maxOut: number, p: FullPrice) => (inTok * p.input + maxOut * p.output) / 1e6;
+/** Recargo máximo si, contra lo documentado, el proveedor escribiera en caché TODA la entrada de una llamada. */
+const surchargeOf = (inTok: number, p: FullPrice) => (inTok * Math.max(0, p.write - p.input)) / 1e6;
 /**
  * Coste real (prudente) de una llamada: cada token de entrada a SU tarifa (normal, lectura o escritura).
  * La escritura de 12 h (no pedida) se cuenta a 2,5 × entrada. Si el proveedor informa más leídos +
@@ -142,7 +174,8 @@ export const V3_REVIEW_SCHEMA = {
 
 const EVAL_INSTRUCTIONS =
   "Evalúa por MÉRITOS con la escala: cada nivel exige ver sus rasgos; la ausencia de errores no basta para 9 o 10. Para cada criterio da nivel 0-10 (un decimal) o null si no se ve, estado, claridad 0-1 (confianza, no calidad), fotogramas, fotogramas seguidos, fase completa, rasgos positivos vistos, qué falta para el siguiente nivel y deficiencias. Cada deficiencia baja solo el criterio donde nace. Valora solo lo que ves.";
-const REVIEW_INSTRUCTIONS = "Revisa SOLO los criterios indicados con las imágenes. A: nivel demostrado (nunca mayor que el anterior) con sus fotogramas. B: no se puede comprobar y por qué.";
+const REVIEW_INSTRUCTIONS =
+  "Revisa SOLO los criterios indicados con las imágenes (una línea por criterio: «apartado.criterio nivel: lo que falta»). Códigos de lo que falta: F=fotogramas mínimos, C=claridad mínima, S=fotogramas seguidos, N=decir qué falta para el nivel siguiente, P=evidencias positivas mínimas (la ausencia de errores no basta), FA=fase completa vista, K=todos los criterios clave del apartado vistos. A: nivel demostrado (nunca mayor que el anterior) con sus fotogramas. B: no se puede comprobar y por qué.";
 
 /** Convierte la salida del modelo a criterios V3: la escala manda en ids, «clave» y «dinámico». */
 export function toSections(rubric: Rubric, raw: unknown): { sections: SectionV3[]; deficiencies: DeficiencyV3[]; coherence: number | null } {
@@ -197,6 +230,7 @@ export function openaiV3Evaluator(o: {
   const ledger = { spentUsd: 0, capUsd: 0, calls: [] as { phase: string; inputBound: number; worstUsd: number; costUsd: number }[] };
 
   let observation: string | null = null;
+  let reviewMax = REVIEW_TEXT_MAX_BYTES;
   const auth = () => (checked ??= checkAuthorization(o.model, o.authorization, now()));
   async function imagesFor(plan: ImagePlan): Promise<RenderedImage[]> {
     if (!rendered) {
@@ -213,7 +247,7 @@ export function openaiV3Evaluator(o: {
     return [...rendered.sheets, ...rendered.crops];
   }
   // Índice de imágenes (qué es cada una y su tiempo REAL): va delante de todo, sin notas ni referencias
-  const indexText = (imgs: RenderedImage[]) => `IMÁGENES, en este orden:\n${imgs.map((im, i) => `${i + 1}. ${im.label} (${im.w}×${im.h} px)`).join("\n")}`;
+  const indexText = (imgs: RenderedImage[]) => `IMÁGENES, en este orden (los tiempos son los REALES del fotograma, respecto al impacto):\n${imgs.map((im, i) => `${i + 1}. ${im.label} (${im.w}×${im.h})`).join("\n")}`;
   const req = (phase: V3Request["phase"], instructions: string, text: string[], images: RenderedImage[], schema: V3Request["schema"]): V3Request => ({ model: o.model, phase, instructions, text: images.length ? [indexText(images), ...text] : text, images, schema, maxOutputTokens: V3_MAX_OUTPUT[phase], store: false });
 
   async function bound(r: V3Request, extraTokens = 0): Promise<number> {
@@ -232,7 +266,8 @@ export function openaiV3Evaluator(o: {
   async function send(r: V3Request): Promise<V3Response> {
     const { price } = auth();
     const inputBound = await bound(r);
-    const worst = worstOf(inputBound, r.maxOutputTokens, price);
+    // Peor caso de ESTA llamada incluido su posible recargo de escritura (como mucho una llamada lo lleva)
+    const worst = worstOf(inputBound, r.maxOutputTokens, price) + surchargeOf(inputBound, price);
     if (ledger.spentUsd + worst > ledger.capUsd + 1e-9) throw new V3Blocked("over_cap", `${r.phase}: ${r6(ledger.spentUsd)} + ${r6(worst)} > ${ledger.capUsd}`);
     let res: V3Response;
     try {
@@ -250,8 +285,9 @@ export function openaiV3Evaluator(o: {
     ledger.calls.push({ phase: r.phase, inputBound, worstUsd: r6(worst), costUsd: cost });
     // La observación ya está pagada: se conserva aunque después se detenga por una anomalía (para reutilizarla)
     if (r.phase === "observe" && res.status === "completed" && res.text) observation = res.text;
-    // La escritura en caché de 30 min es normal (está en la reserva); lo raro o lo que supera la reserva para el golpe
+    // Caché desactivada: cualquier escritura es una anomalía (cobrada a su tarifa) y el golpe se detiene
     if (anomaly) throw new V3BilledError(`${r.phase}: ${anomaly}: se detiene`);
+    if (u.cacheWrite > 0) throw new V3BilledError(`${r.phase}: escritura en caché pese a pedir la caché desactivada: se detiene`);
     if (cost > worst + 1e-9) throw new V3BilledError(`${r.phase}: coste ${cost} por encima de su reserva ${r6(worst)}: se detiene`);
     if (u.input > inputBound || u.output > r.maxOutputTokens) throw new V3BilledError(`${r.phase}: consumo por encima del límite contado (${u.input}/${inputBound}, ${u.output}/${r.maxOutputTokens}): se detiene`);
     if (res.status !== "completed") throw new V3BilledError(`${r.phase}: salida incompleta (ya cobrada): sin reintento`);
@@ -274,9 +310,12 @@ export function openaiV3Evaluator(o: {
       // Observación: entrada exacta. Evaluación: con observación vacía + su máximo (no puede superar la salida de la observación).
       const obs = await bound(req("observe", ctx.observePrompt, [], imgs, null));
       const ev = await bound(req("evaluate", EVAL_INSTRUCTIONS, [ctx.rubricText, "OBSERVACIÓN:\n"], imgs, V3_EVAL_SCHEMA), V3_MAX_OUTPUT.observe);
-      const rv = await bound(req("review", REVIEW_INSTRUCTIONS, ["[]"], imgs, V3_REVIEW_SCHEMA), REVIEW_TEXT_MAX_BYTES);
+      // Revisión: su texto es como mucho el máximo exacto de esta escala (1 token ≤ 1 byte): nunca se recorta
+      reviewMax = reviewTextMaxBytes(ctx.rubric);
+      const rv = await bound(req("review", REVIEW_INSTRUCTIONS, [""], imgs, V3_REVIEW_SCHEMA), reviewMax);
       const reuse = !!o.reuseObservation;
-      const worstUsd = r6((reuse ? 0 : worstOf(obs, V3_MAX_OUTPUT.observe, price)) + worstOf(ev, V3_MAX_OUTPUT.evaluate, price) + worstOf(rv, V3_MAX_OUTPUT.review, price));
+      const phases = [...(reuse ? [] : [{ inTok: obs, out: V3_MAX_OUTPUT.observe }]), { inTok: ev, out: V3_MAX_OUTPUT.evaluate }, { inTok: rv, out: V3_MAX_OUTPUT.review }];
+      const worstUsd = r6(phases.reduce((a, f) => a + worstOf(f.inTok, f.out, price), 0) + Math.max(...phases.map((f) => surchargeOf(f.inTok, price))));
       if (worstUsd > ledger.capUsd + 1e-9) throw new V3Blocked("over_cap", `peor caso ${reuse ? "de evaluación y revisión" : "de las tres fases"} ${worstUsd} > ${ledger.capUsd} disponible (ejecución ≤ ${capUsd}; acumulado ${cumulative}${already ? `, ya gastado ${r6(already)}` : ""}${Number.isFinite(joint) ? `; conjunto restante ${r6(joint)}` : ""})`);
       return { worstUsd, capUsd: ledger.capUsd, inputBounds: { observe: obs, evaluate: ev, review: rv } };
     },
@@ -295,8 +334,10 @@ export function openaiV3Evaluator(o: {
       return { ...toSections(r.rubric, parseJson(res.text)), usage: res.usage };
     },
     async review(r) {
-      let text = JSON.stringify(r.requests.map((q: ReviewRequest) => ({ section: q.section, criterion: q.criterion, level: q.level, missing: q.missing })));
-      while (bytes(text) > REVIEW_TEXT_MAX_BYTES && text.length > 2) text = JSON.stringify(JSON.parse(text).slice(0, -1));
+      const lines = r.requests.map((q: ReviewRequest) => reviewLine(q));
+      // Por construcción cabe siempre; si una versión futura añadiera textos nuevos, se respeta el máximo reservado
+      while (lines.length && bytes(lines.join("\n")) > reviewMax) lines.pop();
+      const text = lines.join("\n");
       const res = await send(req("review", REVIEW_INSTRUCTIONS, [text], await imagesFor(r.images), V3_REVIEW_SCHEMA));
       const raw = parseJson(res.text) as { decisions?: { section: string; criterion: string; kind: string; level: number | null; frames: string[]; reason: string | null; note: string }[] };
       const decisions: ReviewDecision[] = (raw.decisions ?? []).map((d) =>

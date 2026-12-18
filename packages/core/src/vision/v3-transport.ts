@@ -4,7 +4,7 @@
  *  - countInputTokens: POST /responses/input_tokens con la MISMA petición (recuento del proveedor).
  *    PENDIENTE DE VERIFICAR en un entorno autorizado que existe para el modelo y que es gratuito; si
  *    falla o responde algo inesperado, se lanza error y el adaptador BLOQUEA (no se envía nada).
- *  - create: POST /responses sin caché explícita, store:false, imágenes en detalle alto y salida
+ *  - create: POST /responses con caché explícita SIN puntos de corte (sin escrituras), store:false, imágenes en detalle alto y salida
  *    máxima fijada. Llamada síncrona con tiempo límite.
  * Cobro de errores (prudente): solo se marca NO cobrado un rechazo HTTP previo al proceso (400, 401,
  * 403, 404, 409, 413, 415, 422, 429). Errores de red, tiempo agotado, 5xx o respuestas raras se tratan
@@ -33,6 +33,8 @@ export function responsesBody(r: V3Request): Record<string, unknown> {
     input: [{ role: "user", content }],
     max_output_tokens: r.maxOutputTokens,
     store: false,
+    // Caché explícita SIN puntos de corte: según OpenAI, no usa la caché ni crea escrituras (sin recargo de 1,25×)
+    prompt_cache_options: { mode: "explicit" },
     ...(r.schema ? { text: { format: { type: "json_schema", name: r.schema.name, schema: r.schema.schema, strict: true } } } : {}),
   };
 }

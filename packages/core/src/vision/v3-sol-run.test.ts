@@ -138,7 +138,8 @@ describe("evaluación real V3 con recortes (transporte FALSO, sin red)", () => {
     expect(r.body.costUsd as number).toBeLessThanOrEqual(V3_TRIAL_CAP_USD);
     expect(s.sent.map((x) => x.phase)).toEqual(["observe", "evaluate"]);
     expect(s.sent[0]!.images.length).toBe(4 + 11);
-    expect(s.sent[0]!.text[0]).toContain("tiempo real del fotograma");
+    expect(s.sent[0]!.text[0]).toContain("tiempos son los REALES del fotograma, respecto al impacto");
+    expect(s.sent[0]!.text[0]).toMatch(/impacto · [+−]0,\d{3} s/);
     expect(forbiddenReference(s.sent.flatMap((x) => [x.instructions, ...x.text]))).toBe(null);
     expect(s.runs[0]).toMatchObject({ status: "completed" });
     const again = await handleV3SolRun(BODY(), s.deps);

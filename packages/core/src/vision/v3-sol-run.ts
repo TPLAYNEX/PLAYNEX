@@ -208,8 +208,9 @@ export async function handleV3SolRun(raw: unknown, deps: SolRunDeps): Promise<Ou
     now: deps.now,
     images: {
       render: async () => ({
-        sheets: validSheets.map((s, i) => ({ label: s.role === "overview" ? "hoja general del golpe (fotogramas del vídeo)" : `hoja a cámara lenta ${i}`, w: s.w, h: s.h, dataUrl: `${PREFIX}${toBase64(s.bytes)}` })),
-        crops: ordered.map((c) => ({ label: `${c.target.role}, t = ${rel(c.tObtained - plan.impactT)} respecto al impacto (tiempo real del fotograma)`, w: c.target.outW, h: c.target.outH, dataUrl: `${PREFIX}${toBase64(c.bytes)}` })),
+        sheets: validSheets.map((s, i) => ({ label: s.role === "overview" ? "hoja general del golpe" : `hoja a cámara lenta ${i}`, w: s.w, h: s.h, dataUrl: `${PREFIX}${toBase64(s.bytes)}` })),
+        // Etiqueta compacta (la cabecera del índice ya dice que el tiempo es real y relativo al impacto)
+        crops: ordered.map((c) => ({ label: `${c.target.role} · ${rel(c.tObtained - plan.impactT)}`, w: c.target.outW, h: c.target.outH, dataUrl: `${PREFIX}${toBase64(c.bytes)}` })),
       }),
     },
   });
