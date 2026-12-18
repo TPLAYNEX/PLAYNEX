@@ -19,8 +19,13 @@ export const FRAME_RULES = { maxDevS: 0.042, stepS: 1 / 240, maxSteps: 12, sameT
 
 export const seriesOf = (role: string) => (role.startsWith("ampliación") ? "zoom" : "player");
 
-export async function resolveFrames(targets: FrameTarget[], probe: Probe, o: Partial<typeof FRAME_RULES> = {}): Promise<ResolvedFrame[]> {
-  const r = { ...FRAME_RULES, ...o };
+/**
+ * `onChosen` se llama justo al elegir el fotograma, cuando el vídeo AÚN está en él: permite recortar sin
+ * volver a buscarlo (la mitad de búsquedas) y sin riesgo de caer en otro fotograma.
+ */
+export async function resolveFrames(targets: FrameTarget[], probe: Probe, o: Partial<typeof FRAME_RULES> & { onChosen?: (t: FrameTarget, f: ResolvedFrame) => Promise<void> } = {}): Promise<ResolvedFrame[]> {
+  const { onChosen, ...rules } = o;
+  const r = { ...FRAME_RULES, ...rules };
   const out = new Map<FrameTarget, ResolvedFrame>();
   for (const series of ["player", "zoom"]) {
     const list = targets.filter((t) => seriesOf(t.role) === series).sort((a, b) => a.tAbs - b.tAbs);
@@ -55,7 +60,10 @@ export async function resolveFrames(targets: FrameTarget[], probe: Probe, o: Par
       if (!chosen) {
         chosen = { role: tg.role, tRequested: tg.tAbs, seekS: null, tObtained: firstTime, hash: null, adjusted: false, excluded: prev && firstTime !== null && firstTime <= prev.t + r.sameTimeS ? "repite el fotograma anterior y no hay un fotograma distinto cercano" : `no hay fotograma a ≤ ${Math.round(r.maxDevS * 1000)} ms del tiempo pedido` };
       }
-      if (!chosen.excluded && chosen.tObtained !== null) prev = { t: chosen.tObtained, hash: chosen.hash };
+      if (!chosen.excluded && chosen.tObtained !== null) {
+        prev = { t: chosen.tObtained, hash: chosen.hash };
+        if (onChosen) await onChosen(tg, chosen);
+      }
       out.set(tg, chosen);
     }
   }

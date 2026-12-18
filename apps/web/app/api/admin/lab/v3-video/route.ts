@@ -22,9 +22,9 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { analysisId?: unknown; wantUrl?: unknown };
   if (typeof body.analysisId !== "string" || !UUID.test(body.analysisId)) return json({ error: "invalid" }, 400);
 
-  const { data: a } = await supabase.from("vision_analyses").select("id, video_id, laterality, contact_t, keyframes_path, pose").eq("id", body.analysisId).maybeSingle();
+  const { data: a } = await supabase.from("vision_analyses").select("id, video_id, laterality, contact_t, keyframes_path, impact_frame_path, pose").eq("id", body.analysisId).maybeSingle();
   if (!a) return json({ error: "not_found" }, 404);
-  const { data: v } = await supabase.from("vision_videos").select("width, height, duration_seconds, laterality").eq("id", a.video_id).maybeSingle();
+  const { data: v } = await supabase.from("vision_videos").select("width, height, duration_seconds, laterality, user_id, consent_training").eq("id", a.video_id).maybeSingle();
   if (!v) return json({ error: "not_found" }, 404);
   if (a.contact_t === null) return json({ error: "no_contact" }, 409);
 
@@ -57,7 +57,15 @@ export async function POST(req: Request) {
     const { data: signed } = await supabase.storage.from("vision-videos").createSignedUrl(found.storagePath, SIGNED_URL_SECONDS);
     url = signed?.signedUrl ?? null;
   }
+  // Imagen del impacto guardada (para comprobar que un vídeo LOCAL es el de este análisis): misma privacidad
+  let impactUrl: string | null = null;
+  const consentOk = v.user_id === user.id || v.consent_training === true;
+  if (consentOk && typeof a.impact_frame_path === "string") {
+    const { data: s } = await supabase.storage.from("vision-frames").createSignedUrl(a.impact_frame_path, 60);
+    impactUrl = s?.signedUrl ?? null;
+  }
   return json({
+    impactUrl,
     plan,
     original: access.ok ? { available: true, fromSource: (found?.hops ?? 0) > 0 } : { available: false, reason: access.reason },
     url,
