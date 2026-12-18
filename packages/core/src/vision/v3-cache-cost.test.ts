@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
 import { RUBRIC_VOLEA_CORTADA } from "./rubric-volea";
-import { openaiV3Evaluator, usageCost, V3_MAX_OUTPUT, V3_TRIAL_CAP_USD, type V3Authorization, type V3ImageSource, type V3Request, type V3Transport } from "./v3-openai";
+import { toCompactEval, openaiV3Evaluator, usageCost, V3_MAX_OUTPUT, V3_TRIAL_CAP_USD, type V3Authorization, type V3ImageSource, type V3Request, type V3Transport } from "./v3-openai";
 import { memoryStore, runV3, type CallUsage, type V3Input } from "./v3-pipeline";
 
 const SOL = { input: 2, output: 10, cached: 0.1, write: 2.5 };
@@ -17,7 +17,7 @@ const input = (): V3Input => ({ analysisId: "ref-1", stroke: "volea_cortada_dere
 const AUTH: V3Authorization = { approved: true, approvedBy: "José", until: "2026-12-31T00:00:00Z", model: "gpt-6.2-sol", maxUsdPerStroke: 0.172, prices: { input: 2, output: 10 } };
 const NOW = () => new Date("2026-12-18T08:30:00Z");
 const images: V3ImageSource = { async render(plan) { return { sheets: SHEETS.map((s, i) => ({ label: `hoja ${i + 1}`, ...s, dataUrl: "data:image/jpeg;base64,AA" })), crops: plan.images.map((p) => ({ label: p.role, w: p.outW, h: p.outH, dataUrl: "data:image/jpeg;base64,AA" })) }; } };
-const evalJson = JSON.stringify({ sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level: 7, status: "seen", clarity: 0.8, frames: ["a", "b"], sequence: 3, phaseCovered: true, positives: ["v"], missingForNext: "x", deficiencies: [], reason: null })) })), deficiencies: [], coherence: 7 });
+const evalJson = JSON.stringify(toCompactEval({ sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level: 7, status: "seen", clarity: 0.8, frames: ["a", "b"], sequence: 3, phaseCovered: true, positives: ["v"], missingForNext: "x", deficiencies: [], reason: null })) })), deficiencies: [], coherence: 7 }));
 
 /** Transporte FALSO: recuento fijo por llamada y consumo configurable por fase. */
 function fake(inTok: number, usage: (r: V3Request) => Partial<CallUsage> | Error = () => ({})) {
@@ -28,7 +28,7 @@ function fake(inTok: number, usage: (r: V3Request) => Partial<CallUsage> | Error
       created.push(r);
       const u = usage(r);
       if (u instanceof Error) throw u;
-      return { status: "completed", text: r.phase === "evaluate" ? evalJson : r.phase === "review" ? '{"decisions":[]}' : "observación", usage: { input: inTok, cached: 0, cacheWrite: 0, output: 1200, ...u } };
+      return { status: "completed", text: r.phase === "evaluate" ? evalJson : r.phase === "review" ? '{"d":[]}' : "observación", usage: { input: inTok, cached: 0, cacheWrite: 0, output: 1200, ...u } };
     },
   };
   return { t, created };
@@ -123,5 +123,43 @@ describe("revisión: texto compacto sin pérdida y reserva exacta", () => {
     expect(new TextEncoder().encode(all.join("\n")).length).toBeLessThanOrEqual(max);
     expect(max).toBeLessThan(3000);
     expect(all[0]).toMatch(/^positioning_distance\.distancia 9\.5: F2 C0\.85 S3 N P2 FA K$/);
+  });
+});
+
+
+describe("salida compacta y ajustada al saldo (sin perder evidencias)", () => {
+  it("el formato compacto conserva todos los campos: nivel, estado, claridad, fotogramas (nº de imagen), secuencia, fase, positivos, qué falta, deficiencias y motivo", async () => {
+    const { toSections } = await import("./v3-openai");
+    const raw = { s: [{ k: "impact_quality", c: [{ i: "punto", l: 8.5, st: "v", cl: 0.82, f: [9, 10], sq: 3, ph: true, p: ["contacto delante", "cara estable"], n: "fijar la muñeca", d: ["muñeca cede"], r: null }, { i: "cara", l: null, st: "n", cl: 0.2, f: [], sq: 0, ph: false, p: [], n: "", d: [], r: "between_frames" }] }], x: [{ i: "d1", t: "p", h: { s: "impact_quality", c: "muneca" }, q: [{ s: "racket_path", c: "direccion", e: "algo cruzado", f: [10] }] }], co: 7.4 };
+    const out = toSections(RUBRIC_VOLEA_CORTADA, raw);
+    const imp = out.sections.find((x) => x.key === "impact_quality")!;
+    expect(imp.criteria.find((c) => c.id === "punto")).toMatchObject({ level: 8.5, status: "seen", clarity: 0.82, frames: ["#9", "#10"], sequence: 3, phaseCovered: true, positives: ["contacto delante", "cara estable"], missingForNext: "fijar la muñeca", deficiencies: ["muñeca cede"], reason: null, key: true, dynamic: false });
+    expect(imp.criteria.find((c) => c.id === "cara")).toMatchObject({ level: null, status: "not_observable", reason: "between_frames" });
+    expect(out.deficiencies[0]).toMatchObject({ id: "d1", cls: "possible", home: { section: "impact_quality", criterion: "muneca" } });
+    expect(out.coherence).toBe(7.4);
+  });
+  it("con saldo justo la evaluación recibe sus 3.200 garantizados; con saldo, más; y el gasto total nunca supera el tope aunque cada fase agote su salida", async () => {
+    for (const already of [0, 0.03]) {
+      const out: Record<string, number> = {};
+      const { t, created } = fake(12_000, (r) => ({ output: r.maxOutputTokens }));
+      const { r, ev } = await run(t, { alreadySpentUsd: already });
+      if (r.status === "blocked") continue;
+      for (const c of created) out[c.phase] = c.maxOutputTokens;
+      expect(out.evaluate).toBeGreaterThanOrEqual(3200);
+      expect(ev.ledger.spentUsd).toBeLessThanOrEqual(ev.ledger.capUsd + 1e-9);
+    }
+    const roomy = fake(12_000, (r) => ({ output: r.maxOutputTokens }));
+    await run(roomy.t);
+    expect(roomy.created.find((c) => c.phase === "evaluate")!.maxOutputTokens).toBeGreaterThan(3200);
+  });
+  it("con observación reutilizada, la entrada de la evaluación se cuenta EXACTA (sin el margen de 2.000 tokens)", async () => {
+    const counted: V3Request[] = [];
+    const t: V3Transport = { countInputTokens: async (r) => (counted.push(r), 10_000), create: async () => { throw new Error("no"); } };
+    const ev = openaiV3Evaluator({ model: "gpt-6.2-sol", transport: t, images, authorization: AUTH, now: NOW, reuseObservation: "observación previa" });
+    const { planImages } = await import("./image-plan");
+    const plan = planImages({ pose, videoW: 2160, videoH: 3840, impactT: 1.03, hand: "left", duration: 1.52, overviewSheets: SHEETS });
+    const pf = await ev.preflight!({ images: plan, observePrompt: "x", rubric: RUBRIC_VOLEA_CORTADA, rubricText: "y" });
+    expect((pf as unknown as { inputBounds: { evaluate: number } }).inputBounds.evaluate).toBe(10_000);
+    expect(counted.find((c) => c.phase === "evaluate")!.text.join(" ")).toContain("observación previa");
   });
 });

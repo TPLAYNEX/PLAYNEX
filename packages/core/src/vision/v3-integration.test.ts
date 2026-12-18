@@ -3,7 +3,7 @@ import { imageTokens } from "./image-plan";
 import { RUBRIC_VOLEA_CORTADA } from "./rubric-volea";
 import { jpegSize, planFromSheets, toBase64, validateSheets, type StoredSheet } from "./sheets-plan";
 import { handleV3LabRun, type AuthorizationRow, type LabRunDeps, type LabRunRow, type StoredAnalysisV3 } from "./v3-lab-run";
-import { V3_TRIAL_CAP_USD, type V3Request } from "./v3-openai";
+import { toCompactEval, V3_TRIAL_CAP_USD, type V3Request } from "./v3-openai";
 import { COUNT_PARAMS, countBody, openaiResponsesTransport, responsesBody } from "./v3-transport";
 import { openaiV3Evaluator } from "./v3-openai";
 
@@ -134,7 +134,7 @@ describe("transporte del servidor (fetch simulado, sin red)", () => {
 const NOW = new Date("2026-12-18T01:00:00Z");
 const AUTH_ROW: AuthorizationRow = { model: "gpt-6.2-sol", max_usd_per_stroke: 0.172, price_input: 2, price_output: 10, valid_until: "2026-12-20T00:00:00Z", revoked: false, approved_by: "u-jose", created_at: "2026-12-18T00:40:00Z" };
 const ANALYSIS = (o: Partial<StoredAnalysisV3> = {}): StoredAnalysisV3 => ({ id: "11111111-2222-4333-8444-555555555555", stroke: "volea_cortada_derecha", laterality: "left", perspectiveDeg: 45, contactT: 1.03, pose: null, video: { w: 2160, h: 3840, duration: 1.5 }, sheets: SHEETS, ...o });
-const evalJson = JSON.stringify({ sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level: 6, status: "seen", clarity: 0.7, frames: ["c3"], sequence: 2, phaseCovered: true, positives: [], missingForNext: "x", deficiencies: [], reason: null })) })), deficiencies: [], coherence: 6 });
+const evalJson = JSON.stringify(toCompactEval({ sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level: 6, status: "seen", clarity: 0.7, frames: ["c3"], sequence: 2, phaseCovered: true, positives: [], missingForNext: "x", deficiencies: [], reason: null })) })), deficiencies: [], coherence: 6 }));
 
 function deps(o: { auth?: AuthorizationRow | null; superAdmin?: boolean; key?: boolean; analysis?: StoredAnalysisV3; paid?: boolean } = {}) {
   const rows = new Map<string, LabRunRow>();

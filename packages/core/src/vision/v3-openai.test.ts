@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { imageTokens } from "./image-plan";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
 import { RUBRIC_VOLEA_CORTADA, rubricText } from "./rubric-volea";
-import { forbiddenReference, openaiV3Evaluator, V3_MAX_OUTPUT, V3_TRIAL_CAP_USD, type V3Authorization, type V3ImageSource, type V3Request, type V3Transport } from "./v3-openai";
+import { toCompactEval, forbiddenReference, openaiV3Evaluator, V3_MAX_OUTPUT, V3_TRIAL_CAP_USD, type V3Authorization, type V3ImageSource, type V3Request, type V3Transport } from "./v3-openai";
 import { memoryStore, runV3, type V3Input } from "./v3-pipeline";
 
 function body(): Landmark[] {
@@ -26,11 +26,13 @@ const imagesSource: V3ImageSource = {
 const count = (r: V3Request) => r.images.reduce((a, i) => a + imageTokens(i.w, i.h), 0) + Math.ceil(new TextEncoder().encode([r.instructions, ...r.text, JSON.stringify(r.schema ?? "")].join("\n")).length / 3) + 12;
 
 function evalJson(level: number) {
-  return JSON.stringify({
-    sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level, status: "seen", clarity: 0.8, frames: ["-0,10", "0,00"], sequence: 3, phaseCovered: true, positives: ["visible"], missingForNext: "más estabilidad", deficiencies: [], reason: null })) })),
-    deficiencies: [],
-    coherence: level,
-  });
+  return JSON.stringify(
+    toCompactEval({
+      sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level, status: "seen", clarity: 0.8, frames: ["-0,10", "0,00"], sequence: 3, phaseCovered: true, positives: ["visible"], missingForNext: "más estabilidad", deficiencies: [], reason: null })) })),
+      deficiencies: [],
+      coherence: level,
+    }),
+  );
 }
 
 /** Transporte FALSO: nunca hace red; registra peticiones y responde según la fase. */
@@ -51,7 +53,7 @@ function fakeTransport(o: { countFails?: boolean; countScale?: number; failOn?: 
         throw Object.assign(new Error("fallo simulado"), { billed: o.failOn.billed });
       }
       const out = { observe: 1500, evaluate: 2600, review: 400 }[r.phase];
-      const text = r.phase === "observe" ? "Observación de prueba" : r.phase === "evaluate" ? evalJson(7) : JSON.stringify({ decisions: [] });
+      const text = r.phase === "observe" ? "Observación de prueba" : r.phase === "evaluate" ? evalJson(7) : JSON.stringify({ d: [] });
       return { status: "completed" as const, text, usage: { input: count(r) + (o.overUse ? 5000 : 0), cached: 0, cacheWrite: o.cacheWrite ? 100 : 0, output: out } };
     },
   };
@@ -108,7 +110,11 @@ describe("adaptador real V3 con transporte falso (sin red ni claves)", () => {
     expect(r.simulated).toBe(false);
     expect(t.created.map((c) => c.phase)).toEqual(["observe", "evaluate"]);
     for (const c of t.created) {
-      expect(c.maxOutputTokens).toBe(V3_MAX_OUTPUT[c.phase]);
+      // La evaluación tiene garantizados 3.200 y se amplía con el saldo (hasta 8.000); el resto, fijos
+      if (c.phase === "evaluate") {
+        expect(c.maxOutputTokens).toBeGreaterThanOrEqual(V3_MAX_OUTPUT.evaluate);
+        expect(c.maxOutputTokens).toBeLessThanOrEqual(8000);
+      } else expect(c.maxOutputTokens).toBe(V3_MAX_OUTPUT[c.phase]);
       expect(c.store).toBe(false);
       expect(c.images.length).toBe(15);
     }
