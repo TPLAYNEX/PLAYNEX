@@ -3,7 +3,8 @@ import { authorizationDraft } from "@/lib/v3-sol-deps";
 
 /**
  * LABORATORIO V3 · crea una autorización de UN SOLO USO para un análisis (solo super_admin; la base de
- * datos lo vuelve a exigir). Siempre Sol con su tarifa registrada, tope 0,172 USD y validez de 24 h.
+ * datos lo vuelve a exigir). Siempre Sol con su tarifa registrada, tope 0,19 USD y validez de 24 h. Sirve también para
+ * RENOVAR: crea una nueva (la más reciente es la que se usa); la anterior no se modifica.
  * No llama a ninguna IA ni gasta: solo deja constancia del permiso explícito.
  */
 const H = { "cache-control": "no-store" };

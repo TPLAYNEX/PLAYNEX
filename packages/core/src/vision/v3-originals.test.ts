@@ -1,3 +1,4 @@
+import { V3_TRIAL_CAP_USD } from "./v3-openai";
 import { describe, expect, it } from "vitest";
 import { LM, type Landmark, type PoseFrame } from "./metrics";
 import { cropPlan, diagnoseCrops, findOriginal, matchesStored, originalAccess, type Extracted, type OriginalLink } from "./v3-originals";
@@ -60,7 +61,7 @@ describe("recortes reales: plan y diagnóstico", () => {
     expect(d.ok).toBe(true);
     expect(d.usable).toBe(11);
     expect(d.tokens.total).toBe(d.tokens.sheets + d.tokens.crops);
-    expect(d.estimate.ok && d.estimate.worstUsd).toBeLessThanOrEqual(0.172);
+    expect(d.estimate.ok && d.estimate.worstUsd).toBeLessThanOrEqual(V3_TRIAL_CAP_USD);
     expect(d.totalMs).toBe(440);
   });
   it("dos recortes con el MISMO fotograma real (caso del zurdo) → el segundo se excluye", () => {

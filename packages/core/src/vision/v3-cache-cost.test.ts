@@ -163,3 +163,30 @@ describe("salida compacta y ajustada al saldo (sin perder evidencias)", () => {
     expect(counted.find((c) => c.phase === "evaluate")!.text.join(" ")).toContain("observación previa");
   });
 });
+
+
+describe("máximo por ejecución 0,19 USD (laboratorio V3)", () => {
+  it("una autorización antigua de 0,172 NO se amplía; una de 0,19 llega a 0,19; nada pasa de 0,19", async () => {
+    const { checkAuthorization } = await import("./v3-openai");
+    expect(V3_TRIAL_CAP_USD).toBe(0.19);
+    expect(checkAuthorization("gpt-6.2-sol", { ...AUTH, maxUsdPerStroke: 0.172 }, NOW()).capUsd).toBe(0.172);
+    expect(checkAuthorization("gpt-6.2-sol", { ...AUTH, maxUsdPerStroke: 0.19 }, NOW()).capUsd).toBe(0.19);
+    expect(checkAuthorization("gpt-6.2-sol", { ...AUTH, maxUsdPerStroke: 5 }, NOW()).capUsd).toBe(0.19);
+  });
+  it("un peor caso de 0,18 se bloquea con la autorización antigua de 0,172 y cabe con una renovada de 0,19, sin pasar el acumulado de 0,30", async () => {
+    const big = 18_000; // peor caso ≈ 0,186 USD: entre 0,172 y 0,19
+    const old = openaiV3Evaluator({ model: "gpt-6.2-sol", transport: fake(big).t, images, authorization: { ...AUTH, maxUsdPerStroke: 0.172 }, now: NOW, cumulativeCapUsd: 0.3 });
+    const renewed = openaiV3Evaluator({ model: "gpt-6.2-sol", transport: fake(big).t, images, authorization: { ...AUTH, maxUsdPerStroke: 0.19 }, now: NOW, cumulativeCapUsd: 0.3 });
+    const nearFull = openaiV3Evaluator({ model: "gpt-6.2-sol", transport: fake(big).t, images, authorization: { ...AUTH, maxUsdPerStroke: 0.19 }, now: NOW, cumulativeCapUsd: 0.3, alreadySpentUsd: 0.2 });
+    const { planImages } = await import("./image-plan");
+    const plan = planImages({ pose, videoW: 2160, videoH: 3840, impactT: 1.03, hand: "left", duration: 1.52, overviewSheets: SHEETS });
+    const ctx = { images: plan, observePrompt: "x", rubric: RUBRIC_VOLEA_CORTADA, rubricText: "y" };
+    const e1 = await old.preflight!(ctx).catch((e) => e);
+    expect(String(e1.message)).toContain("over_cap");
+    const ok = await renewed.preflight!(ctx);
+    expect(ok.worstUsd).toBeGreaterThan(0.172);
+    expect(ok.worstUsd).toBeLessThanOrEqual(0.19);
+    const e2 = await nearFull.preflight!(ctx).catch((e) => e);
+    expect(String(e2.message)).toContain("over_cap");
+  });
+});

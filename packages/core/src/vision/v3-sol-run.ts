@@ -9,7 +9,7 @@
  *  4. Imágenes: el plan se recalcula en el servidor con el esqueleto guardado; cada recorte debe ser
  *     un JPEG del tamaño EXACTO planificado (nunca ampliado), con su fotograma real a ≤ 42 ms del
  *     pedido y, en su serie, distinto (huella) y posterior al anterior. Debe estar el del impacto.
- *  5. Autorización explícita de UN SOLO USO para ESTE análisis (de un super_admin, vigente, tope ≤ 0,172).
+ *  5. Autorización explícita de UN SOLO USO para ESTE análisis (de un super_admin, vigente, tope ≤ 0,19; las antiguas de 0,172 no se amplían).
  *  6. Coste: recuento del proveedor y peor caso de todas las fases ≤ tope y ≤ presupuesto restante.
  *  7. Se consume la autorización de forma atómica y entonces se llama. Sin reintentos (ni gratuitos).
  * El evaluador no recibe notas de referencia ni otras valoraciones: solo imágenes, su índice con

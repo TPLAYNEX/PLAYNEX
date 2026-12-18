@@ -3487,22 +3487,23 @@
     },
     "sol": {
       "title": "Evaluación real con Sol (prueba ciega)",
-      "intro": "Envía solo los recortes válidos y las hojas al evaluador Sol, sin notas de referencia. Necesita el interruptor del servidor, una autorización de un solo uso para este análisis y confirmación. Topes: 0,172 USD por ejecución; 0,30 USD acumulados por golpe (incluye intentos anteriores); 0,60 USD en total.",
+      "intro": "Envía solo los recortes válidos y las hojas al evaluador Sol, sin notas de referencia. Necesita el interruptor del servidor, una autorización de un solo uso para este análisis y confirmación. Topes: 0,19 USD por ejecución; 0,30 USD acumulados por golpe (incluye intentos anteriores); 0,60 USD en total.",
       "enabled": "Interruptor del servidor: activado",
       "disabled": "Interruptor del servidor: desactivado (no se puede evaluar)",
-      "authorized": "Autorización de un solo uso vigente hasta {until}",
+      "authorized": "Autorización de un solo uso vigente hasta {until} · máx. {max} USD",
       "notAuthorized": "Sin autorización para este análisis",
       "needImpact": "Falta un recorte válido del impacto",
-      "authorize": "Autorizar esta prueba (un solo uso · máx. 0,172 USD · 24 h)",
+      "authorize": "Autorizar esta prueba (un solo uso · máx. 0,19 USD · 24 h)",
       "authorizeConfirm": "Confirmo: autorizar una única evaluación de este análisis",
       "run": "Evaluar con Sol",
-      "runConfirm": "Confirmo el gasto (≤ 0,172 USD) con {n} recortes",
+      "runConfirm": "Confirmo el gasto (≤ 0,19 USD) con {n} recortes",
       "cancel": "Cancelar",
       "working": "Evaluando…",
       "error": "No se evaluó",
       "done": "Terminado: {status} · coste {cost} USD",
       "score": "Nota V3 (laboratorio): {score} · {status}",
-      "excluded": "Recortes excluidos: {list}"
+      "excluded": "Recortes excluidos: {list}",
+      "renew": "Renovar la autorización a 0,19 USD (un solo uso · 24 h)"
     }
   }
 }

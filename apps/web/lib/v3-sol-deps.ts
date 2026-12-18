@@ -115,8 +115,8 @@ export async function v3SolDeps(): Promise<SolRunDeps | null> {
   };
 }
 
-/** Datos para crear una autorización de un solo uso (siempre Sol, tarifa registrada, tope 0,172, 24 h). */
+/** Datos para crear una autorización de un solo uso (siempre Sol, tarifa registrada, tope 0,19, 24 h). */
 export function authorizationDraft() {
   const p = OPENAI_PRICES["gpt-6.2-sol"]!;
-  return { model: "gpt-6.2-sol", max_usd_per_stroke: 0.172, price_input: p.input, price_output: p.output, valid_until: new Date(Date.now() + 24 * 3600 * 1000).toISOString() };
+  return { model: "gpt-6.2-sol", max_usd_per_stroke: 0.19, price_input: p.input, price_output: p.output, valid_until: new Date(Date.now() + 24 * 3600 * 1000).toISOString() };
 }

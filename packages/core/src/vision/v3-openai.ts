@@ -10,7 +10,7 @@
  *  3. Límite superior VERIFICABLE de la entrada de cada fase, imágenes incluidas: lo cuenta el propio
  *     proveedor (countInputTokens) antes de enviar; si no se puede contar, no se llama.
  *  4. Peor caso de las fases (entrada contada × tarifa + salida máxima × tarifa) ≤ tope por golpe
- *     (como máximo 0,172 USD), comprobado ANTES de la primera llamada y de nuevo antes de cada una.
+ *     (como máximo 0,19 USD y nunca más que la autorización), comprobado ANTES de la primera llamada y de nuevo antes de cada una.
  * Sin reintentos de pago: un error cobrado o dudoso se apunta por su peor caso y detiene el golpe.
  * Sin caché explícita (sin recargo de escritura); si el proveedor informa escritura en caché, se para.
  * Nunca se envían notas de referencia: el evaluador solo recibe prompt, escala, observación e imágenes.
@@ -23,7 +23,8 @@ import type { Rubric } from "./rubric-volea";
 import type { CallUsage, V3Evaluator } from "./v3-pipeline";
 
 /** Tope absoluto del ensayo autorizable por golpe (todas las fases sumadas). */
-export const V3_TRIAL_CAP_USD = 0.172;
+/** Máximo por EJECUCIÓN del laboratorio (0,19 USD desde el 18-12-2026, migración 063). Una autorización antigua conserva su importe. */
+export const V3_TRIAL_CAP_USD = 0.19;
 /** Salida máxima por fase (incluye razonamiento): es la parte GARANTIZADA por el proveedor. */
 export const V3_MAX_OUTPUT = { observe: 2000, evaluate: 3200, review: 900 } as const;
 /**
