@@ -1079,22 +1079,22 @@ export function VisionAnalyzer({
           </Field>
           <div className="space-y-2 text-sm">
             <label className="flex items-start gap-2">
-              <input type="checkbox" checked={consentOthers} onChange={(e) => setConsentOthers(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-petrol sm:h-4 sm:w-4" />
+              <input type="checkbox" checked={consentOthers} onChange={(e) => setConsentOthers(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />
               <span>{t("consentOthers")}</span>
             </label>
             {results.length > 1 ? (
               <label className="flex items-start gap-2" data-testid="vision-same-stroke">
-                <input type="checkbox" checked={sameStroke} onChange={(e) => setSameStroke(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-petrol sm:h-4 sm:w-4" />
+                <input type="checkbox" checked={sameStroke} onChange={(e) => setSameStroke(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />
                 <span className="font-semibold">{t("sameStroke")}</span>
               </label>
             ) : null}
             <label className="flex items-start gap-2">
-              <input type="checkbox" checked={keepVideo} onChange={(e) => setKeepVideo(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-petrol sm:h-4 sm:w-4" />
+              <input type="checkbox" checked={keepVideo} onChange={(e) => setKeepVideo(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />
               <span>{t("keepVideo")}</span>
             </label>
             {keepVideo ? (
               <label className="flex items-start gap-2">
-                <input type="checkbox" checked={consentTraining} onChange={(e) => setConsentTraining(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-petrol sm:h-4 sm:w-4" />
+                <input type="checkbox" checked={consentTraining} onChange={(e) => setConsentTraining(e.target.checked)} className="mt-1 h-4 w-4 accent-petrol" />
                 <span>{t("consentTraining")}</span>
               </label>
             ) : null}

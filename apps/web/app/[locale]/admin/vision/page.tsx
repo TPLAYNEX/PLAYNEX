@@ -58,6 +58,9 @@ export default async function AdminVisionPage({ params }: { params: Promise<{ lo
           <Link href="/admin/vision/lab" className={buttonClass.primary} data-testid="open-lab-admin">
             {tref("openLab")}
           </Link>
+          <Link href="/admin/vision/v3" className={buttonClass.secondary} data-testid="open-v3-admin">
+            {tref("openV3")}
+          </Link>
         </div>
       </Card>
       <Card data-testid="vision-methodologies">

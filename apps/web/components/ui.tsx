@@ -81,11 +81,11 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "warn
 
 export const buttonClass = {
   primary:
-    "inline-flex min-h-11 items-center justify-center rounded-xl sm:min-h-0 bg-gradient-to-r from-brand to-[#2ad4e0] px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_6px_22px_-8px_rgb(62_240_176/0.6)] transition hover:brightness-110 disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-brand to-[#2ad4e0] px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_6px_22px_-8px_rgb(62_240_176/0.6)] transition hover:brightness-110 disabled:opacity-50",
   secondary:
-    "inline-flex min-h-11 items-center justify-center rounded-xl sm:min-h-0 border border-brand/30 bg-surface/80 px-4 py-2.5 text-sm font-bold backdrop-blur transition hover:border-brand hover:text-petrol disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl border border-brand/30 bg-surface/80 px-4 py-2.5 text-sm font-bold backdrop-blur transition hover:border-brand hover:text-petrol disabled:opacity-50",
   brand:
-    "inline-flex min-h-11 items-center justify-center rounded-xl sm:min-h-0 bg-gradient-to-r from-brand to-[#2ad4e0] px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_8px_26px_-6px_rgb(62_240_176/0.6)] transition hover:brightness-110",
+    "inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-brand to-[#2ad4e0] px-4 py-2.5 text-sm font-bold text-brand-ink shadow-[0_8px_26px_-6px_rgb(62_240_176/0.6)] transition hover:brightness-110",
 };
 
 export function PageShell({ title, subtitle, children, wide }: { title: string; subtitle?: string; children: ReactNode; wide?: boolean }) {

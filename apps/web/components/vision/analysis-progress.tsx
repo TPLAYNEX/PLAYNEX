@@ -54,20 +54,13 @@ export function AnalysisProgress({ analysisId, stroke, initial }: { analysisId: 
       if (j.status === "completed") router.refresh();
     };
     void poll();
-    // Cada 3 s mientras la pantalla está visible; en segundo plano (móvil bloqueado u otra app) no
-    // se consulta, y al volver se consulta al momento: progreso real sin esperar ni gastar datos
     const iv = setInterval(() => {
-      if (statusRef.current !== "failed" && document.visibilityState === "visible") void poll();
+      if (statusRef.current !== "failed") void poll();
     }, 3000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible" && statusRef.current !== "failed" && statusRef.current !== "completed") void poll();
-    };
-    document.addEventListener("visibilitychange", onVisible);
     return () => {
       live = false;
       clearInterval(iv);
       clearInterval(tick);
-      document.removeEventListener("visibilitychange", onVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysisId]);

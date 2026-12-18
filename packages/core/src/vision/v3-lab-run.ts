@@ -26,6 +26,11 @@ export type StoredAnalysisV3 = {
 export type AuthorizationRow = { model: string; max_usd_per_stroke: number; price_input: number; price_output: number; valid_until: string; revoked: boolean; approved_by: string; created_at: string };
 export type LabRunRow = { status: "running" | "finishing" | "completed" | "failed"; cost_usd: number; result: unknown; error: string | null };
 export type LabRunDeps = {
+  /**
+   * Ejecución de pago. FASE 1: la web lo fija a false (literal): «run» queda desactivado incluso para
+   * super_admin, y «check» ni lee autorizaciones ni crea transporte (no hay contacto con proveedores de IA).
+   */
+  paidExecutionEnabled: boolean;
   caller(): Promise<{ userId: string; superAdmin: boolean } | null>;
   /** La autorización MÁS RECIENTE, leída del servidor (nunca de la petición). */
   latestAuthorization(): Promise<AuthorizationRow | null>;
@@ -61,18 +66,22 @@ export async function handleV3LabRun(raw: unknown, deps: LabRunDeps): Promise<Ou
   const b = (raw ?? {}) as { action?: unknown; analysisId?: unknown; confirmed?: unknown };
   const action = b.action === "run" ? "run" : "check";
   if (typeof b.analysisId !== "string" || !UUID.test(b.analysisId)) return { status: 400, body: { error: "invalid" } };
+  if (action === "run" && !deps.paidExecutionEnabled) return { status: 403, body: { error: "paid_disabled" } };
   if (action === "run" && !who.superAdmin) return { status: 403, body: { error: "forbidden" } };
 
   const a = await deps.loadAnalysis(b.analysisId);
   if (!a) return { status: 404, body: { error: "not_found" } };
   const rubric = rubricFor(a.stroke);
   const sheetCheck = validateSheets(a.sheets);
-  const auth = toAuthorization(await deps.latestAuthorization());
+  const paid = deps.paidExecutionEnabled === true;
+  const auth = paid ? toAuthorization(await deps.latestAuthorization()) : null;
   let authIssue: string | null = null;
-  try {
-    checkAuthorization(auth?.model ?? "", auth, deps.now());
-  } catch (e) {
-    authIssue = (e as Error).message;
+  if (paid) {
+    try {
+      checkAuthorization(auth?.model ?? "", auth, deps.now());
+    } catch (e) {
+      authIssue = (e as Error).message;
+    }
   }
   const model = auth?.model ?? "gpt-6.2-sol";
   const input: V3Input = {
@@ -91,11 +100,14 @@ export async function handleV3LabRun(raw: unknown, deps: LabRunDeps): Promise<Ou
     sheetCheck,
   };
   const key = `v3:${v3Key(input, rubric)}`;
-  const issues = [...(rubric ? [] : [`sin escala V3 para ${a.stroke}`]), ...sheetCheck.issues, ...(a.contactT === null ? ["sin instante del impacto"] : []), ...(authIssue ? [authIssue] : []), ...(deps.transport() ? [] : ["el servidor no tiene clave configurada"])];
+  // Datos guardados (gratis) y, aparte, lo que haría falta para una ejecución de pago
+  const dataIssues = [...(rubric ? [] : [`sin escala V3 para ${a.stroke}`]), ...sheetCheck.issues, ...(a.contactT === null ? ["sin instante del impacto"] : [])];
+  const paidIssues = paid ? [...(authIssue ? [authIssue] : []), ...(deps.transport() ? [] : ["el servidor no tiene clave configurada"])] : ["ejecución de pago deshabilitada (fase 1)"];
+  const issues = [...dataIssues, ...paidIssues];
   // Estimación informativa (sin llamadas): la reserva que manda es la del proveedor al ejecutar
   const estimate = reserveStroke(planV3(model, { imageTokens: planFromSheets(sheetCheck).totalTokens, observeChars: 1000, rubricChars: 6800 }), V3_TRIAL_CAP_USD);
   const summary = { key, model, stroke: a.stroke, hand: input.hand, sheets: sheetCheck.sheets.map(({ role, w, h, cellSeenH }) => ({ role, w, h, cellSeenH })), quality: sheetCheck.quality, missing: planFromSheets(sheetCheck).missing, capUsd: V3_TRIAL_CAP_USD, estimate: estimate.ok ? { worstUsd: estimate.worstUsd, expectedUsd: estimate.expectedUsd, note: "estimación, no garantía" } : { blocked: estimate.reason } };
-  if (action === "check") return { status: 200, body: { ready: issues.length === 0, issues, ...summary } };
+  if (action === "check") return { status: 200, body: { dataReady: dataIssues.length === 0, dataIssues, paidExecution: paid ? (paidIssues.length ? "blocked" : "ready") : "disabled", paidIssues, ...summary } };
 
   if (b.confirmed !== true) return { status: 400, body: { error: "confirm_required", ...summary } };
   if (issues.length) return { status: 409, body: { error: "blocked", issues, ...summary } };

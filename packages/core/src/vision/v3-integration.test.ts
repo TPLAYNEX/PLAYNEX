@@ -102,7 +102,7 @@ const AUTH_ROW: AuthorizationRow = { model: "gpt-6.2-sol", max_usd_per_stroke: 0
 const ANALYSIS = (o: Partial<StoredAnalysisV3> = {}): StoredAnalysisV3 => ({ id: "11111111-2222-4333-8444-555555555555", stroke: "volea_cortada_derecha", laterality: "left", perspectiveDeg: 45, contactT: 1.03, pose: null, video: { w: 2160, h: 3840, duration: 1.5 }, sheets: SHEETS, ...o });
 const evalJson = JSON.stringify({ sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level: 6, status: "seen", clarity: 0.7, frames: ["c3"], sequence: 2, phaseCovered: true, positives: [], missingForNext: "x", deficiencies: [], reason: null })) })), deficiencies: [], coherence: 6 });
 
-function deps(o: { auth?: AuthorizationRow | null; superAdmin?: boolean; key?: boolean; analysis?: StoredAnalysisV3 } = {}) {
+function deps(o: { auth?: AuthorizationRow | null; superAdmin?: boolean; key?: boolean; analysis?: StoredAnalysisV3; paid?: boolean } = {}) {
   const rows = new Map<string, LabRunRow>();
   const net = fakeFetch((url, body) => {
     if (url.endsWith("/input_tokens")) return { status: 200, json: { input_tokens: 6500 } };
@@ -110,6 +110,7 @@ function deps(o: { auth?: AuthorizationRow | null; superAdmin?: boolean; key?: b
     return { status: 200, json: { ...OK, output: [{ type: "message", content: [{ type: "output_text", text: isEval ? evalJson : "observación" }] }], usage: { input_tokens: 6400, output_tokens: 1500 } } };
   });
   const d: LabRunDeps & { net: typeof net; rows: typeof rows } = {
+    paidExecutionEnabled: o.paid ?? true,
     net,
     rows,
     caller: async () => ({ userId: "u-jose", superAdmin: o.superAdmin ?? true }),
@@ -133,10 +134,26 @@ function deps(o: { auth?: AuthorizationRow | null; superAdmin?: boolean; key?: b
 const RUN = { action: "run", analysisId: "11111111-2222-4333-8444-555555555555", confirmed: true };
 
 describe("ruta de laboratorio V3 (dependencias simuladas, sin red)", () => {
+  it("FASE 1 (pago desactivado): «run» se rechaza incluso a super_admin y «check» no lee autorizaciones ni crea transporte", async () => {
+    let authRead = 0;
+    let transportMade = 0;
+    const d = deps({ paid: false });
+    const spy: LabRunDeps = { ...d, latestAuthorization: async () => (authRead++, AUTH_ROW), transport: () => (transportMade++, d.transport()) };
+    const run = await handleV3LabRun({ ...RUN, paidExecutionEnabled: true }, spy);
+    expect(run.status).toBe(403);
+    expect(run.body.error).toBe("paid_disabled");
+    const check = await handleV3LabRun({ analysisId: RUN.analysisId }, spy);
+    expect(check.body.dataReady).toBe(true);
+    expect(check.body.paidExecution).toBe("disabled");
+    expect(authRead + transportMade).toBe(0);
+    expect(d.net.calls.length).toBe(0);
+    expect(d.rows.size).toBe(0);
+  });
   it("«check» prepara sin ninguna llamada externa ni gasto", async () => {
     const d = deps();
     const r = await handleV3LabRun({ analysisId: RUN.analysisId }, d);
-    expect(r.body.ready).toBe(true);
+    expect(r.body.dataReady).toBe(true);
+    expect(r.body.paidExecution).toBe("ready");
     expect(r.body.hand).toBe("left");
     expect(d.net.calls.length).toBe(0);
   });

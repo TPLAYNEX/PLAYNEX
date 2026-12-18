@@ -2343,7 +2343,8 @@
       "provisional": "provisional, pendiente de validación",
       "validatedCfg": "validada",
       "openValidate": "Abrir el modo de validación",
-      "openLab": "Laboratorio de calibración"
+      "openLab": "Laboratorio de calibración",
+      "openV3": "Laboratorio V3 (comprobación)"
     },
     "biomech": {
       "title": "Motor biomecánico GNOHUB",
@@ -3425,5 +3426,33 @@
   },
   "ScrollTop": {
     "label": "Volver arriba"
+  },
+  "AdminV3": {
+    "title": "Laboratorio V3 · comprobación (fase 1)",
+    "intro": "Comprueba gratis los datos guardados de un análisis para la V3 y prueba el flujo con una simulación. No llama a ninguna IA ni gasta nada. Los jugadores siguen con su versión actual.",
+    "analysis": "Análisis",
+    "pick": "Elige un análisis reciente",
+    "check": "Comprobar datos (gratis)",
+    "simulate": "Simulación (sin IA)",
+    "working": "Comprobando…",
+    "paidOff": "La evaluación real (de pago) está desactivada en el servidor, también para administradores.",
+    "dataOk": "Datos suficientes para la V3",
+    "dataNotOk": "Faltan datos para la V3",
+    "stroke": "Golpe",
+    "left": "zurdo",
+    "right": "diestro",
+    "sheets": "{n} hojas válidas",
+    "cell": "cada fotograma se ve a {px} px de alto",
+    "missing": "No disponible",
+    "estimate": "Estimación (no garantía) si se activara: peor caso {worst} USD, probable {expected} USD, tope {cap} USD",
+    "paidState": "Evaluación real: desactivada (fase 1)",
+    "simNotice": "Simulación: no es una evaluación real del vídeo",
+    "simStatus": "Estado",
+    "simScore": "Nota simulada",
+    "errors": {
+      "not_found": "No se encuentra ese análisis",
+      "invalid": "Identificador no válido",
+      "other": "No se pudo comprobar"
+    }
   }
 }
