@@ -3483,7 +3483,21 @@
         "invalid": "Identificador no válido",
         "other": "No se pudo preparar"
       },
-      "adjusted": "fotograma vecino real (ajustado)"
+      "adjusted": "fotograma vecino real (ajustado)",
+      "cancel": "Cancelar",
+      "retry": "Reintentar",
+      "cancelled": "Cancelado. No se ha usado nada.",
+      "tooBig": "El archivo es demasiado grande para extraerlo en este dispositivo (máx. 1,5 GB).",
+      "timeout": "Tiempo agotado en «{step}». Puedes reintentar; nada se ha subido ni gastado.",
+      "progress": {
+        "load": "Cargando el vídeo…",
+        "check": "Comprobando que corresponde al análisis…",
+        "frames": "Recortando fotogramas reales: {done} de {total}",
+        "done": "Terminado"
+      },
+      "mismatchWhy": "Las hojas, el esqueleto y los tiempos son de este análisis: con otro vídeo los recortes no serían válidos, así que no se puede evaluar.",
+      "matchStored": "Vídeo original del análisis",
+      "matchLocal": "Vídeo local comprobado"
     },
     "sol": {
       "title": "Evaluación real con Sol (prueba ciega)",

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
@@ -819,7 +820,8 @@ test("laboratorio V3: recortes reales en el navegador con un vídeo SINTÉTICO l
     quality: 0.8,
   });
   let videoW = 360;
-  await page.route("**/api/admin/lab/v3-video", (route) => route.fulfill({ json: { plan: plan(videoW), original: { available: false, reason: "no_original" }, url: null } }));
+  const impact30 = `data:image/jpeg;base64,${readFileSync("e2e/fixtures/impacto-30fps.jpg").toString("base64")}`;
+  await page.route("**/api/admin/lab/v3-video", (route) => route.fulfill({ json: { plan: plan(videoW), original: { available: false, reason: "no_original" }, url: null, impactUrl: impact30 } }));
   const storage: string[] = [];
   page.on("request", (r) => {
     if (r.url().includes("/storage/v1/object") && r.method() !== "GET") storage.push(r.url());
@@ -869,7 +871,8 @@ test("laboratorio V3: con un vídeo SINTÉTICO a 24 fps no se repiten fotogramas
     sheetTokens: 0,
     quality: 0.8,
   };
-  await page.route("**/api/admin/lab/v3-video", (route) => route.fulfill({ json: { plan, original: { available: false, reason: "no_original" }, url: null } }));
+  const impact24 = `data:image/jpeg;base64,${readFileSync("e2e/fixtures/impacto-24fps.jpg").toString("base64")}`;
+  await page.route("**/api/admin/lab/v3-video", (route) => route.fulfill({ json: { plan, original: { available: false, reason: "no_original" }, url: null, impactUrl: impact24 } }));
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, email);
   await page.goto("/es/admin/vision/v3");
@@ -905,5 +908,41 @@ test("laboratorio V3: historial y saldo de solo lectura (sin IA ni cambios)", as
   await page.getByTestId("v3-history-btn").click();
   await expect(page.getByTestId("v3-history-balance")).toContainText("quedan");
   await expect(page.getByTestId("v3-history-data")).toContainText("Ninguna prueba registrada");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+
+test("laboratorio V3: vídeo local que no coincide con la imagen del impacto → bloqueado; cancelar y reintentar sin esperas infinitas", async ({ page }) => {
+  const box = { x: 60, y: 100, w: 240, h: 320 };
+  const plan = { video: { w: 360, h: 640, duration: 2 }, impactT: 1, fps: 30, targets: [{ role: "impacto", tAbs: 1, box, outW: 240, outH: 320, tokens: 255, playerSeenPx: 250 }], missing: [], sheetTokens: 0, quality: 0.8 };
+  let impact = `data:image/jpeg;base64,${readFileSync("e2e/fixtures/impacto-otro.jpg").toString("base64")}`;
+  let delayMs = 0;
+  await page.route("**/api/admin/lab/v3-video", async (route) => {
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+    await route.fulfill({ json: { plan, original: { available: false, reason: "no_original" }, url: null, impactUrl: impact } }).catch(() => {});
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, email);
+  await page.goto("/es/admin/vision/v3");
+  await page.locator("#v3-analysis").fill("00000000-0000-4000-8000-000000000000");
+
+  // Mismas dimensiones y duración, pero la imagen del impacto es de otra escena → no corresponde
+  await page.getByTestId("v3-crops-file").setInputFiles("e2e/fixtures/sintetico-360x640.webm");
+  await expect(page.getByTestId("v3-crops-mismatch")).toContainText("no coincide con la imagen del impacto", { timeout: 60_000 });
+  await expect(page.getByTestId("v3-crop")).toHaveCount(0);
+
+  // Cancelar mientras prepara: vuelve enseguida, sin quedarse «Extrayendo…», y ofrece reintentar
+  delayMs = 5000;
+  await page.getByTestId("v3-crops-file").setInputFiles("e2e/fixtures/sintetico-360x640.webm");
+  await page.getByTestId("v3-crops-cancel").click();
+  await expect(page.getByTestId("v3-crops-error")).toContainText("Cancelado", { timeout: 5000 });
+  await expect(page.getByTestId("v3-crops-stored")).toBeEnabled();
+
+  // Reintentar con la imagen correcta: ahora sí corresponde y extrae
+  delayMs = 0;
+  impact = `data:image/jpeg;base64,${readFileSync("e2e/fixtures/impacto-30fps.jpg").toString("base64")}`;
+  await page.getByTestId("v3-crops-retry").click();
+  await expect(page.getByTestId("v3-crops-match")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("v3-crops-summary")).toBeVisible({ timeout: 60_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });

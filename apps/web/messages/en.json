@@ -3483,7 +3483,21 @@
         "invalid": "Invalid identifier",
         "other": "Could not prepare"
       },
-      "adjusted": "real neighbouring frame (adjusted)"
+      "adjusted": "real neighbouring frame (adjusted)",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "cancelled": "Cancelled. Nothing was used.",
+      "tooBig": "The file is too large to extract on this device (max 1.5 GB).",
+      "timeout": "Timed out at “{step}”. You can retry; nothing was uploaded or spent.",
+      "progress": {
+        "load": "Loading the video…",
+        "check": "Checking it matches the analysis…",
+        "frames": "Cropping real frames: {done} of {total}",
+        "done": "Done"
+      },
+      "mismatchWhy": "The sheets, skeleton and times belong to this analysis: crops from another video would not be valid, so it cannot be evaluated.",
+      "matchStored": "Original video of the analysis",
+      "matchLocal": "Local video verified"
     },
     "sol": {
       "title": "Real evaluation with Sol (blind test)",

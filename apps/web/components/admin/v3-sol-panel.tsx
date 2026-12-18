@@ -14,7 +14,7 @@ const tap = "min-h-11 w-full sm:w-auto";
  * Evaluación REAL con Sol (prueba ciega, laboratorio). Bloqueada por defecto en el servidor.
  * Confirmación en dos pasos (sin diálogos del navegador): autorizar (un solo uso) y evaluar (gasto ≤ 0,19 USD por ejecución).
  */
-export function V3SolPanel({ analysisId, crops, usable, hasImpact }: { analysisId: string; crops: () => { role: string; tObtained: number; adjusted: boolean; dataUrl: string }[]; usable: number; hasImpact: boolean }) {
+export function V3SolPanel({ analysisId, crops, usable, hasImpact, blockedReason = null }: { analysisId: string; crops: () => { role: string; tObtained: number; adjusted: boolean; dataUrl: string }[]; usable: number; hasImpact: boolean; blockedReason?: string | null }) {
   const t = useTranslations("AdminV3.sol");
   const [st, setSt] = useState<Status | null>(null);
   const [step, setStep] = useState<"idle" | "confirmAuth" | "confirmRun" | "busy">("idle");
@@ -43,7 +43,8 @@ export function V3SolPanel({ analysisId, crops, usable, hasImpact }: { analysisI
     setStep("idle");
   }
 
-  const ready = st?.enabled === true && st.superAdmin === true && !!st.authorization && usable > 0 && hasImpact;
+  // Nunca se evalúa con recortes de un vídeo que no corresponde al análisis seleccionado
+  const ready = !blockedReason && st?.enabled === true && st.superAdmin === true && !!st.authorization && usable > 0 && hasImpact;
   return (
     <div className="space-y-2 rounded-xl border border-brand/30 p-3" data-testid="v3-sol">
       <h4 className="font-bold">{t("title")}</h4>
@@ -55,6 +56,11 @@ export function V3SolPanel({ analysisId, crops, usable, hasImpact }: { analysisI
         {st?.authorization ? t("authorized", { until: new Date(st.authorization.until).toLocaleString(), max: (st.authorization.maxUsd ?? 0).toFixed(3) }) : t("notAuthorized")}
       </p>
       {!hasImpact && <p className="text-xs text-red-500">{t("needImpact")}</p>}
+      {blockedReason && (
+        <p className="text-xs text-red-500" data-testid="v3-sol-blocked">
+          {blockedReason}
+        </p>
+      )}
 
       {st?.superAdmin && (!st.authorization || (st.authorization.maxUsd ?? 0) < RUN_CAP_USD) && (
         <div className="flex flex-col gap-2 sm:flex-row">
