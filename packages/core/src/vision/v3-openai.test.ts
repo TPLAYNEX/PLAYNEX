@@ -158,15 +158,14 @@ describe("adaptador real V3 con transporte falso (sin red ni claves)", () => {
     expect(t.created.length).toBe(1);
   });
 
-  it("escritura en caché de 30 min (la normal): se cobra a 2,5 $/M en lugar de 2 $/M, cabe en la reserva y sigue", async () => {
+  it("escritura en caché pese a desactivarla → se cobra a 2,5 $/M, se detiene tras esa llamada y no pasa de 0,172", async () => {
     const t = fakeTransport({ cacheWrite: true });
     const { r, ev } = await run(t);
-    expect(r.status).toBe("completed");
+    expect(r.status).toBe("failed");
+    expect(t.created.length).toBe(1);
     const first = ev.ledger.calls[0]!;
     const u = { input: count(t.created[0]!) };
-    // 100 tokens escritos a 2,5 y el resto a 2; salida 1.500 a 10
     expect(first.costUsd).toBeCloseTo(((u.input - 100) * 2 + 100 * 2.5 + 1500 * 10) / 1e6, 6);
-    expect(first.costUsd).toBeLessThanOrEqual(first.worstUsd);
     expect(ev.ledger.spentUsd).toBeLessThanOrEqual(V3_TRIAL_CAP_USD);
   });
 

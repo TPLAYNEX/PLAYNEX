@@ -52,22 +52,29 @@ describe("coste con escritura en caché (Sol, tarifa estándar)", () => {
     expect(b.anomaly).toContain("leídos + escritos");
     expect(b.usd).toBeGreaterThan(usageCost({ input: 4583, cached: 3945, cacheWrite: 638, output: 15 }, SOL).usd);
   });
-  it("la reserva del peor caso cobra TODA la entrada como escritura (2,5) y la salida al máximo", async () => {
+  it("reserva: entrada estándar (caché desactivada) de las tres fases + salidas máximas + el MAYOR recargo posible de una sola llamada", async () => {
     const { t } = fake(10_000);
     const ev = openaiV3Evaluator({ model: "gpt-6.2-sol", transport: t, images, authorization: AUTH, now: NOW });
     const { planImages } = await import("./image-plan");
     const plan = planImages({ pose, videoW: 2160, videoH: 3840, impactT: 1.03, hand: "left", duration: 1.52, overviewSheets: SHEETS });
     const pf = await ev.preflight!({ images: plan, observePrompt: "x", rubric: RUBRIC_VOLEA_CORTADA, rubricText: "y" });
-    // observe 10.000 · evaluate 10.000 + 2.000 · review 10.000 + 3.000 (todas a 2,5) + salidas máximas a 10
-    const expected = ((10_000 + 12_000 + 13_000) * 2.5 + (V3_MAX_OUTPUT.observe + V3_MAX_OUTPUT.evaluate + V3_MAX_OUTPUT.review) * 10) / 1e6;
+    // observe 10.000 · evaluate 10.000 + 2.000 · review 10.000 + máximo exacto del texto de revisión, a 2 $/M;
+    // más el MAYOR recargo posible (0,5 $/M) de una sola llamada
+    const { reviewTextMaxBytes } = await import("./v3-openai");
+    const rv = 10_000 + reviewTextMaxBytes(RUBRIC_VOLEA_CORTADA);
+    const expected = ((10_000 + 12_000 + rv) * 2 + Math.max(12_000, rv) * 0.5 + (V3_MAX_OUTPUT.observe + V3_MAX_OUTPUT.evaluate + V3_MAX_OUTPUT.review) * 10) / 1e6;
     expect(pf.worstUsd).toBeCloseTo(expected, 6);
   });
-  it("escritura en caché normal: sigue, apunta el coste real y no pasa de 0,172", async () => {
-    const { t } = fake(12_000, () => ({ cacheWrite: 12_000 }));
-    const { r, ev } = await run(t);
-    expect(r.status).toBe("completed");
-    expect(ev.ledger.calls[0]!.costUsd).toBe(r6((12_000 * 2.5 + 1200 * 10) / 1e6));
-    expect(ev.ledger.spentUsd).toBeLessThanOrEqual(V3_TRIAL_CAP_USD);
+  it("si el proveedor escribe en caché pese a desactivarla: se cobra a 2,5, se detiene tras esa llamada y el total no pasa de la reserva", async () => {
+    for (const phase of ["observe", "evaluate"]) {
+      const { t, created } = fake(12_000, (r) => (r.phase === phase ? { cacheWrite: 12_000 } : {}));
+      const { r, ev } = await run(t);
+      expect(r.status).toBe("failed");
+      expect(created.at(-1)!.phase).toBe(phase);
+      const last = ev.ledger.calls.at(-1)!;
+      expect(last.costUsd).toBe(r6((12_000 * 2.5 + 1200 * 10) / 1e6));
+      expect(ev.ledger.spentUsd).toBeLessThanOrEqual(V3_TRIAL_CAP_USD);
+    }
   });
   it("cobro desconocido (error sin saber si se cobró) → se apunta su peor caso completo y se detiene, sin reintento", async () => {
     const { t, created } = fake(12_000, (r) => (r.phase === "observe" ? new Error("conexión cortada") : {}));
@@ -75,7 +82,7 @@ describe("coste con escritura en caché (Sol, tarifa estándar)", () => {
     expect(r.status).toBe("failed");
     expect(created.length).toBe(1);
     expect(ev.ledger.spentUsd).toBe(ev.ledger.calls[0]!.worstUsd);
-    expect(ev.ledger.calls[0]!.worstUsd).toBe(r6((12_000 * 2.5 + V3_MAX_OUTPUT.observe * 10) / 1e6));
+    expect(ev.ledger.calls[0]!.worstUsd).toBe(r6((12_000 * 2 + 12_000 * 0.5 + V3_MAX_OUTPUT.observe * 10) / 1e6));
   });
   it("12 h no pedida, datos ambiguos o entrada mayor que la contada → se detiene tras esa llamada", async () => {
     for (const u of [{ cacheWrite: 12_000, cacheWrite12h: 12_000 }, { cached: 9000, cacheWrite: 9000 }, { input: 15_000 }]) {
@@ -107,3 +114,14 @@ describe("coste con escritura en caché (Sol, tarifa estándar)", () => {
 function r6(x: number) {
   return Math.round(x * 1e6) / 1e6;
 }
+
+describe("revisión: texto compacto sin pérdida y reserva exacta", () => {
+  it("todos los criterios caben siempre (nunca se recorta) y el máximo es menor que el respaldo de 3.000 bytes", async () => {
+    const { reviewLine, reviewTextMaxBytes } = await import("./v3-openai");
+    const max = reviewTextMaxBytes(RUBRIC_VOLEA_CORTADA);
+    const all = RUBRIC_VOLEA_CORTADA.sections.flatMap((s) => s.criteria.map((c) => reviewLine({ section: s.key, criterion: c.id, level: 9.5, missing: ["fotogramas ≥ 2", "claridad ≥ 0.85", "secuencia ≥ 3", "qué falta para el nivel siguiente", "evidencias positivas ≥ 2 (la ausencia de errores no basta)", "fase completa vista", "todos los criterios clave del apartado vistos"] })));
+    expect(new TextEncoder().encode(all.join("\n")).length).toBeLessThanOrEqual(max);
+    expect(max).toBeLessThan(3000);
+    expect(all[0]).toMatch(/^positioning_distance\.distancia 9\.5: F2 C0\.85 S3 N P2 FA K$/);
+  });
+});

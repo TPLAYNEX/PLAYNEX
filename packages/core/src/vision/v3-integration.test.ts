@@ -53,13 +53,14 @@ const REQ: V3Request = { model: "gpt-6.2-sol", phase: "evaluate", instructions: 
 const OK = { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "{}" }] }], usage: { input_tokens: 1200, output_tokens: 300, input_tokens_details: { cached_tokens: 0 } } };
 
 describe("transporte del servidor (fetch simulado, sin red)", () => {
-  it("petición: sin caché explícita, store:false, detalle alto, salida máxima y esquema estricto", () => {
+  it("petición: caché explícita SIN puntos de corte (sin escrituras), store:false, detalle alto, salida máxima y esquema estricto", () => {
     const b = responsesBody(REQ);
     expect(b.model).toBe("gpt-6.2-sol");
     expect(b.max_output_tokens).toBe(3200);
     expect(b.store).toBe(false);
     expect(JSON.stringify(b.text)).toContain('"strict":true');
-    expect(JSON.stringify(b)).not.toContain("prompt_cache");
+    expect(b.prompt_cache_options).toEqual({ mode: "explicit" });
+    expect(JSON.stringify(b)).not.toContain("prompt_cache_breakpoint");
     expect(JSON.stringify(b)).toContain('"detail":"high"');
   });
   it("cuenta la entrada con el proveedor y lee texto y consumo de la respuesta", async () => {
