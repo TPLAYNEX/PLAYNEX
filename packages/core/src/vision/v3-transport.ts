@@ -39,6 +39,18 @@ export function responsesBody(r: V3Request): Record<string, unknown> {
   };
 }
 
+/**
+ * Parámetros que ADMITE el recuento (referencia oficial de POST /responses/input_tokens): conversation,
+ * input, instructions, model, parallel_tool_calls, personality, previous_response_id, reasoning, text,
+ * tool_choice, tools, truncation. Solo esos se envían: los propios de la creación (max_output_tokens,
+ * store, prompt_cache_options) no cambian los tokens de entrada y el recuento los rechaza.
+ */
+export const COUNT_PARAMS = ["conversation", "input", "instructions", "model", "parallel_tool_calls", "personality", "previous_response_id", "reasoning", "text", "tool_choice", "tools", "truncation"] as const;
+export function countBody(r: V3Request): Record<string, unknown> {
+  const full = responsesBody(r);
+  return Object.fromEntries(Object.entries(full).filter(([k]) => (COUNT_PARAMS as readonly string[]).includes(k)));
+}
+
 const safeCode = (j: unknown) => {
   const c = (j as { error?: { code?: unknown; type?: unknown } } | null)?.error;
   const v = typeof c?.code === "string" ? c.code : typeof c?.type === "string" ? c.type : "";
@@ -64,8 +76,7 @@ export function openaiResponsesTransport(o: { fetch: Fetch; apiKey: () => string
   return {
     async countInputTokens(r) {
       // El recuento no genera respuesta del modelo: un fallo aquí nunca se considera gasto (el adaptador bloquea)
-      const { max_output_tokens: _m, store: _s, ...body } = responsesBody(r);
-      const j = (await post("/responses/input_tokens", body, false)) as { input_tokens?: unknown };
+      const j = (await post("/responses/input_tokens", countBody(r), false)) as { input_tokens?: unknown };
       const n = Number(j?.input_tokens);
       if (!Number.isInteger(n) || n <= 0) throw new TransportError("recuento no válido", false);
       return n;
