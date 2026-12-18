@@ -10,6 +10,7 @@
  * no se puede obtener con precisión suficiente, se marca y no se usa.
  */
 import { planV3, reserveStroke, type Reservation } from "./cost-guard";
+import { FRAME_RULES, seriesOf } from "./frame-resolve";
 import { planImages, type ImagePlan } from "./image-plan";
 import { V3_TRIAL_CAP_USD } from "./v3-openai";
 import type { PoseFrame } from "./metrics";
@@ -67,10 +68,10 @@ export function cropPlan(o: { pose: PoseFrame[]; video: { w: number; h: number; 
   };
 }
 
-export type Extracted = { role: string; tRequested: number; tObtained: number | null; w: number; h: number; ms: number };
+export type Extracted = { role: string; tRequested: number; tObtained: number | null; w: number; h: number; ms: number; adjusted?: boolean; hash?: string | null; excluded?: string | null };
 export type CropDiagnosis = {
   ok: boolean;
-  crops: (Extracted & { plannedW: number; plannedH: number; tokens: number; dtMs: number | null; usable: boolean; issue: string | null })[];
+  crops: (Extracted & { plannedW: number; plannedH: number; tokens: number; dtMs: number | null; relS: number | null; usable: boolean; issue: string | null })[];
   usable: number;
   tokens: { sheets: number; crops: number; total: number };
   estimate: Reservation;
@@ -78,20 +79,43 @@ export type CropDiagnosis = {
 };
 
 /**
- * Diagnóstico verificable: cada recorte debe medir EXACTAMENTE lo planificado (sin ampliar) y su
- * fotograma debe estar a ≤ medio fotograma del tiempo pedido; si no, no se usa. Coste actualizado
- * (estimación, no garantía) con hojas + recortes utilizables.
+ * Diagnóstico verificable: cada recorte debe medir EXACTAMENTE lo planificado (sin ampliar), su
+ * fotograma real debe estar a ≤ 42 ms del pedido y, dentro de su serie, ser DISTINTO y posterior al
+ * anterior (tiempo real y huella de píxeles). Lo que no cumple se excluye y no cuenta en el coste.
+ * Coste actualizado (estimación, no garantía) con hojas + recortes utilizables.
  */
 export function diagnoseCrops(plan: CropPlan, got: Extracted[], model = "gpt-6.2-sol", rubricChars = 6800): CropDiagnosis {
-  const tol = 0.5 / plan.fps + 0.002;
-  const crops = plan.targets.map((t) => {
+  const exactTol = 0.5 / plan.fps + 0.002;
+  const last = new Map<string, { t: number; hash: string | null }>();
+  const order = plan.targets.map((t, i) => ({ t, i })).sort((a, b) => a.t.tAbs - b.t.tAbs || a.i - b.i);
+  const res = new Array<CropDiagnosis["crops"][number]>(plan.targets.length);
+  for (const { t, i } of order) {
     const g = got.find((x) => x.role === t.role);
     const base = { plannedW: t.outW, plannedH: t.outH, tokens: t.tokens };
-    if (!g) return { role: t.role, tRequested: t.tAbs, tObtained: null, w: 0, h: 0, ms: 0, ...base, dtMs: null, usable: false, issue: "no extraído" };
+    if (!g) {
+      res[i] = { role: t.role, tRequested: t.tAbs, tObtained: null, w: 0, h: 0, ms: 0, ...base, dtMs: null, relS: null, usable: false, issue: "no extraído" };
+      continue;
+    }
     const dt = g.tObtained === null ? null : Math.abs(g.tObtained - t.tAbs);
-    const issue = g.w !== t.outW || g.h !== t.outH ? `tamaño ${g.w}×${g.h} ≠ ${t.outW}×${t.outH}` : g.w > t.box.w || g.h > t.box.h ? "ampliado (no permitido)" : dt === null ? "tiempo obtenido desconocido" : dt > tol ? `fotograma a ${Math.round(dt * 1000)} ms del pedido` : null;
-    return { ...g, ...base, dtMs: dt === null ? null : Math.round(dt * 1000), usable: issue === null, issue };
-  });
+    const prev = last.get(seriesOf(t.role));
+    const dup = prev && g.tObtained !== null && (g.tObtained <= prev.t + FRAME_RULES.sameTimeS || (g.hash != null && g.hash === prev.hash));
+    const issue = g.excluded
+      ? g.excluded
+      : g.w !== t.outW || g.h !== t.outH
+        ? `tamaño ${g.w}×${g.h} ≠ ${t.outW}×${t.outH}`
+        : g.w > t.box.w || g.h > t.box.h
+          ? "ampliado (no permitido)"
+          : dt === null
+            ? "tiempo obtenido desconocido"
+            : dt > FRAME_RULES.maxDevS + 1e-9
+              ? `fotograma a ${Math.round(dt * 1000)} ms del pedido`
+              : dup
+                ? "repite el fotograma anterior"
+                : null;
+    if (issue === null) last.set(seriesOf(t.role), { t: g.tObtained!, hash: g.hash ?? null });
+    res[i] = { ...g, ...base, adjusted: g.adjusted === true || (dt !== null && dt > exactTol), dtMs: dt === null ? null : Math.round(dt * 1000), relS: g.tObtained === null ? null : Math.round((g.tObtained - plan.impactT) * 1000) / 1000, usable: issue === null, issue };
+  }
+  const crops = res;
   const cropTok = crops.filter((c) => c.usable).reduce((a, c) => a + c.tokens, 0);
   const estimate = reserveStroke(planV3(model, { imageTokens: plan.sheetTokens + cropTok, observeChars: 1000, rubricChars }), V3_TRIAL_CAP_USD);
   return { ok: crops.every((c) => c.usable), crops, usable: crops.filter((c) => c.usable).length, tokens: { sheets: plan.sheetTokens, crops: cropTok, total: plan.sheetTokens + cropTok }, estimate, totalMs: got.reduce((a, g) => a + g.ms, 0) };

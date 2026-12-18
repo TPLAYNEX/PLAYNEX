@@ -36,8 +36,12 @@ export type V3Input = {
    * "crops" (por defecto): hojas + recortes del vídeo original. "sheets_only": solo las hojas guardadas
    * (lo único disponible en el servidor); requiere su validación de calidad.
    */
-  imageMode?: "crops" | "sheets_only";
+  imageMode?: "crops" | "sheets_only" | "provided";
   sheetCheck?: SheetCheck;
+  /** "provided": plan con los recortes REALES ya extraídos y validados (tiempos reales en `t`). */
+  providedPlan?: ImagePlan;
+  /** Huellas de los píxeles de cada recorte: forman parte de la clave del trabajo. */
+  imageHashes?: string[];
 };
 
 export type CallUsage = { input: number; cached: number; cacheWrite: number; output: number };
@@ -103,6 +107,8 @@ export function v3Key(input: V3Input, rubric: Rubric | null): string {
     video: [input.videoW, input.videoH, input.duration, input.impactT],
     sheets: input.overviewSheets,
     imageMode: input.imageMode ?? "crops",
+    provided: input.providedPlan ? fingerprint(input.providedPlan) : null,
+    imageHashes: input.imageHashes ?? null,
     sheetCheck: input.sheetCheck ? { sheets: input.sheetCheck.sheets, quality: input.sheetCheck.quality } : null,
     pose: fingerprint(input.pose),
   });
@@ -112,7 +118,7 @@ export function v3Key(input: V3Input, rubric: Rubric | null): string {
 export type V3Store = { results: Map<string, V3Result>; inflight: Map<string, Promise<V3Result>> };
 export const memoryStore = (): V3Store => ({ results: new Map(), inflight: new Map() });
 
-const OBSERVE_PROMPT =
+export const V3_OBSERVE_PROMPT =
   "Eres un entrenador profesional de pádel especializado en técnica y biomecánica. Observa UNA ejecución. Describe solo lo que VES, sin notas: si corresponde al golpe indicado; por fase (espera, preparación, armado, aceleración, impacto, terminación) pies, rodillas, cadera y hombros, codo y muñeca, pala, pelota, peso y equilibrio; para cada aspecto calidad (alta, correcta, funcional, deficiente o no visible), fotograma y claridad. El contacto puede quedar entre dos fotogramas: valóralo con los de antes y después. Si algo no se ve, escribe «no visible» y por qué.";
 
 /**
@@ -137,22 +143,24 @@ export function runV3(input: V3Input, evaluator: V3Evaluator, opts: { store: V3S
 async function execute(input: V3Input, rubric: Rubric | null, key: string, ev: V3Evaluator, opts: { spendAllowed: boolean; capUsd?: number; maxUnbilledRetries?: number }): Promise<V3Result> {
   if (!rubric) return { status: "blocked", reason: "no_rubric", key, reservation: null, simulated: ev.simulated, detail: `Sin escala V3 para ${input.stroke}` };
   const sheetsOnly = input.imageMode === "sheets_only";
+  const provided = input.imageMode === "provided";
+  if (provided && !input.providedPlan?.images.length) return { status: "blocked", reason: "insufficient_images", key, reservation: null, simulated: ev.simulated, detail: "sin recortes válidos" };
   if (sheetsOnly && !input.sheetCheck?.ok) return { status: "blocked", reason: "insufficient_images", key, reservation: null, simulated: ev.simulated, detail: (input.sheetCheck?.issues ?? ["sin validación de hojas"]).join("; ").slice(0, 300) };
-  if (!sheetsOnly && !input.pose.some((f) => f.lm)) return { status: "blocked", reason: "no_pose", key, reservation: null, simulated: ev.simulated, detail: "Sin esqueleto guardado: no hay recortes" };
+  if (!sheetsOnly && !provided && !input.pose.some((f) => f.lm)) return { status: "blocked", reason: "no_pose", key, reservation: null, simulated: ev.simulated, detail: "Sin esqueleto guardado: no hay recortes" };
   // 1) Imágenes (sin inventar fotogramas) y escala del golpe
-  const images = sheetsOnly ? planFromSheets(input.sheetCheck!) : planImages({ pose: input.pose, videoW: input.videoW, videoH: input.videoH, impactT: input.impactT, hand: input.hand, duration: input.duration, overviewSheets: input.overviewSheets });
+  const images = provided ? input.providedPlan! : sheetsOnly ? planFromSheets(input.sheetCheck!) : planImages({ pose: input.pose, videoW: input.videoW, videoH: input.videoH, impactT: input.impactT, hand: input.hand, duration: input.duration, overviewSheets: input.overviewSheets });
   const side = sideOfStroke(input.stroke) ?? "forehand";
   const rText = rubricText(rubric, side);
   // 2) Reserva del peor caso ANTES de cualquier llamada
   // (con evaluador real, la reserva que manda es la del proveedor en preflight; esta estimación es informativa)
-  const reservation = reserveStroke(planV3(input.model, { imageTokens: images.totalTokens, observeChars: OBSERVE_PROMPT.length + 300, rubricChars: rText.length + 1500 }), ev.preflight ? Number.MAX_SAFE_INTEGER : (opts.capUsd ?? STROKE_CAP_USD));
+  const reservation = reserveStroke(planV3(input.model, { imageTokens: images.totalTokens, observeChars: V3_OBSERVE_PROMPT.length + 300, rubricChars: rText.length + 1500 }), ev.preflight ? Number.MAX_SAFE_INTEGER : (opts.capUsd ?? STROKE_CAP_USD));
   if (!reservation.ok) return { status: "blocked", reason: reservation.reason, key, reservation, simulated: ev.simulated, detail: reservation.detail };
   // 3) Un evaluador real nunca gasta sin permiso explícito
   if (!ev.simulated && !opts.spendAllowed) return { status: "blocked", reason: "spend_not_authorized", key, reservation, simulated: false, detail: "Falta el permiso explícito de José" };
   if (!ev.simulated && !ev.preflight) return { status: "blocked", reason: "preflight", key, reservation, simulated: false, detail: "Evaluador real sin comprobación previa de coste" };
   if (ev.preflight) {
     try {
-      await ev.preflight({ images, observePrompt: OBSERVE_PROMPT, rubric, rubricText: rText });
+      await ev.preflight({ images, observePrompt: V3_OBSERVE_PROMPT, rubric, rubricText: rText });
     } catch (e) {
       return { status: "blocked", reason: "preflight", key, reservation, simulated: ev.simulated, detail: String((e as Error).message ?? e).slice(0, 300) };
     }
@@ -183,7 +191,7 @@ async function execute(input: V3Input, rubric: Rubric | null, key: string, ev: V
   };
   try {
     // 4) Paso 1: observación independiente (sin escala, sin mediciones, sin notas)
-    const obs = await call(() => ev.observe({ prompt: OBSERVE_PROMPT, images }));
+    const obs = await call(() => ev.observe({ prompt: V3_OBSERVE_PROMPT, images }));
     log("observación", obs.usage);
     // 5) Paso 2: evaluación con la escala
     const out = await call(() => ev.evaluate({ rubric, rubricText: rText, observation: obs.text, images }));

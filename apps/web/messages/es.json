@@ -3482,7 +3482,27 @@
         "no_contact": "El análisis no tiene instante del impacto",
         "invalid": "Identificador no válido",
         "other": "No se pudo preparar"
-      }
+      },
+      "adjusted": "fotograma vecino real (ajustado)"
+    },
+    "sol": {
+      "title": "Evaluación real con Sol (prueba ciega)",
+      "intro": "Envía solo los recortes válidos y las hojas al evaluador Sol, sin notas de referencia. Necesita el interruptor del servidor, una autorización de un solo uso para este análisis y confirmación. Coste máximo 0,172 USD.",
+      "enabled": "Interruptor del servidor: activado",
+      "disabled": "Interruptor del servidor: desactivado (no se puede evaluar)",
+      "authorized": "Autorización de un solo uso vigente hasta {until}",
+      "notAuthorized": "Sin autorización para este análisis",
+      "needImpact": "Falta un recorte válido del impacto",
+      "authorize": "Autorizar esta prueba (un solo uso · máx. 0,172 USD · 24 h)",
+      "authorizeConfirm": "Confirmo: autorizar una única evaluación de este análisis",
+      "run": "Evaluar con Sol",
+      "runConfirm": "Confirmo el gasto (≤ 0,172 USD) con {n} recortes",
+      "cancel": "Cancelar",
+      "working": "Evaluando…",
+      "error": "No se evaluó",
+      "done": "Terminado: {status} · coste {cost} USD",
+      "score": "Nota V3 (laboratorio): {score} · {status}",
+      "excluded": "Recortes excluidos: {list}"
     }
   }
 }

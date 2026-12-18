@@ -853,3 +853,44 @@ test("laboratorio V3: recortes reales en el navegador con un vídeo SINTÉTICO l
   await page.getByTestId("v3-crops-file").setInputFiles("e2e/fixtures/sintetico-360x640.webm");
   await expect(page.getByTestId("v3-crops-mismatch")).toContainText("no corresponde");
 });
+
+test("laboratorio V3: con un vídeo SINTÉTICO a 24 fps no se repiten fotogramas (caso 0,667/0,700) y la evaluación real está bloqueada", async ({ page }) => {
+  // Plan simulado: dos recortes del jugador pedidos a 0,667 y 0,700 s (a 24 fps caen en el mismo fotograma)
+  const box = { x: 60, y: 100, w: 240, h: 320 };
+  const plan = {
+    video: { w: 360, h: 640, duration: 2 },
+    impactT: 0.7,
+    fps: 30,
+    targets: [
+      { role: "antes del impacto", tAbs: 0.667, box, outW: 240, outH: 320, tokens: 255, playerSeenPx: 250 },
+      { role: "impacto", tAbs: 0.7, box, outW: 240, outH: 320, tokens: 255, playerSeenPx: 250 },
+    ],
+    missing: [],
+    sheetTokens: 0,
+    quality: 0.8,
+  };
+  await page.route("**/api/admin/lab/v3-video", (route) => route.fulfill({ json: { plan, original: { available: false, reason: "no_original" }, url: null } }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, email);
+  await page.goto("/es/admin/vision/v3");
+  await page.locator("#v3-analysis").fill("00000000-0000-4000-8000-000000000000");
+  await page.getByTestId("v3-crops-file").setInputFiles("e2e/fixtures/sintetico-24fps-360x640.webm");
+  await expect(page.getByTestId("v3-crops-summary")).toBeVisible({ timeout: 60_000 });
+
+  // Tiempos REALES obtenidos: distintos y en orden (o, si no hay vecino válido, excluido; nunca repetido)
+  const times = await page.getByTestId("v3-crop-time").evaluateAll((els) => els.map((e) => e.getAttribute("data-obtained")));
+  const usable = await page.getByTestId("v3-crop").evaluateAll((els) => els.map((e) => e.getAttribute("data-usable") === "true"));
+  test.info().annotations.push({ type: "24 fps", description: `tiempos ${times.join(", ")} · utilizables ${usable.join(", ")}` });
+  const ok = times.filter((t, i) => usable[i] && t).map(Number);
+  expect(new Set(ok).size).toBe(ok.length);
+  expect([...ok].sort((a, b) => a - b)).toEqual(ok);
+  expect(usable[1]).toBe(true);
+
+  // Evaluación real: interruptor del servidor apagado → botón desactivado y la API lo rechaza
+  await expect(page.getByTestId("v3-sol-state")).toContainText("desactivado");
+  await expect(page.getByTestId("v3-sol-run-btn")).toBeDisabled();
+  const run = await page.request.post("/api/admin/lab/v3-sol", { data: { analysisId: "00000000-0000-4000-8000-000000000000", confirmed: true, crops: [] } });
+  expect(run.status()).toBe(403);
+  expect((await run.json()).error).toBe("paid_disabled");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});

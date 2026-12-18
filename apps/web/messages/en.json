@@ -3482,7 +3482,27 @@
         "no_contact": "The analysis has no impact time",
         "invalid": "Invalid identifier",
         "other": "Could not prepare"
-      }
+      },
+      "adjusted": "real neighbouring frame (adjusted)"
+    },
+    "sol": {
+      "title": "Real evaluation with Sol (blind test)",
+      "intro": "Sends only valid crops and sheets to the Sol evaluator, without reference scores. Needs the server switch, a single-use authorization for this analysis and confirmation. Maximum cost 0.172 USD.",
+      "enabled": "Server switch: on",
+      "disabled": "Server switch: off (cannot evaluate)",
+      "authorized": "Single-use authorization valid until {until}",
+      "notAuthorized": "No authorization for this analysis",
+      "needImpact": "A valid impact crop is missing",
+      "authorize": "Authorize this test (single use · max 0.172 USD · 24 h)",
+      "authorizeConfirm": "I confirm: authorize one evaluation of this analysis",
+      "run": "Evaluate with Sol",
+      "runConfirm": "I confirm the spend (≤ 0.172 USD) with {n} crops",
+      "cancel": "Cancel",
+      "working": "Evaluating…",
+      "error": "Not evaluated",
+      "done": "Finished: {status} · cost {cost} USD",
+      "score": "V3 score (lab): {score} · {status}",
+      "excluded": "Excluded crops: {list}"
     }
   }
 }
