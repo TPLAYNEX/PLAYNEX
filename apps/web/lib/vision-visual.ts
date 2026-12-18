@@ -18,18 +18,13 @@ import {
 } from "@playnex/core";
 import { NAMING, type AiContent } from "./ai-openai";
 import { knowledgeDocs } from "./vision";
+import { sheetPaths } from "./frames-meta";
 import type { createClient } from "./supabase/server";
+
+export { sheetPaths };
 
 type DB = Awaited<ReturnType<typeof createClient>>;
 
-/** Hojas del golpe a cámara lenta que se suben junto a la vista general. */
-const SLOW_SHEETS = 3;
-
-/** Rutas de las hojas del vídeo (vista general + cámara lenta). */
-export function sheetPaths(keyframesPath: string | null): string[] {
-  if (!keyframesPath || !/-keys\.jpg$/.test(keyframesPath)) return [];
-  return [keyframesPath, ...Array.from({ length: SLOW_SHEETS }, (_, i) => keyframesPath.replace(/-keys\.jpg$/, `-slow-${i + 1}.jpg`))];
-}
 
 /**
  * Las hojas del vídeo de un análisis, en base64 y con su ruta, para enseñárselas a la IA.

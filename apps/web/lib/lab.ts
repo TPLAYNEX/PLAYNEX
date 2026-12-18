@@ -2,7 +2,10 @@ import "server-only";
 
 import { parseScoreBands, reserveStroke, sha256Hex, STROKE_CAP_USD, type InstructionsMeta, type Metric, type Reservation } from "@playnex/core";
 import { aiConfig, priceKnown, priceOf } from "./ai-openai";
+import { jpegSize } from "./frames-meta";
 import type { createClient } from "./supabase/server";
+
+export { jpegSize };
 import { coachMethodology, strokeGuides } from "./vision";
 import { buildVisionRequest, sheetPaths } from "./vision-visual";
 
@@ -91,18 +94,6 @@ export function imageTokens(w: number, h: number): number {
   return 85 + 170 * Math.ceil(W / 512) * Math.ceil(H / 512);
 }
 
-/** Tamaño de un JPEG leyendo su cabecera (sin descodificarlo). */
-export function jpegSize(buf: Uint8Array): { w: number; h: number } | null {
-  let i = 2;
-  while (i + 9 < buf.length) {
-    if (buf[i] !== 0xff) return null;
-    const m = buf[i + 1]!;
-    const len = (buf[i + 2]! << 8) + buf[i + 3]!;
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (buf[i + 5]! << 8) + buf[i + 6]!, w: (buf[i + 7]! << 8) + buf[i + 8]! };
-    i += 2 + len;
-  }
-  return null;
-}
 
 /** Hojas guardadas del análisis con su tamaño real. */
 export async function storedSheetSizes(supabase: DB, keyframesPath: string | null): Promise<{ path: string; w: number; h: number }[]> {

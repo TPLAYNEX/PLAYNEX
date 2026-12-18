@@ -43,7 +43,18 @@ export type CallPlan = {
   conditional?: boolean;
 };
 
-export type StrokePlan = { model: string; calls: CallPlan[]; /** Reintentos de PAGO reservados (repiten la llamada más cara). */ paidRetries: number };
+export type StrokePlan = {
+  model: string;
+  calls: CallPlan[];
+  /** Reintentos de PAGO reservados (repiten la llamada más cara). */
+  paidRetries: number;
+  /**
+   * Margen sobre los tokens de ENTRADA en el peor caso (por defecto 10 %): la entrada se ESTIMA
+   * (texto ≈ caracteres / 3,1; imágenes por regla), mientras que la salida queda GARANTIZADA por
+   * max_output_tokens. Con el margen, la reserva cubre el error de estimación medido (+3 %).
+   */
+  inputMargin?: number;
+};
 
 export type CallCost = { name: string; worstUsd: number; expectedUsd: number; maxOutput: number };
 export type Reservation =
@@ -52,14 +63,14 @@ export type Reservation =
 
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
-function cost(p: { input: number; cached: number; write: number; output: number }, c: CallPlan, out: number) {
-  const worst = (c.freshInput * p.input + c.cacheable * p.write + out * p.output) / 1e6;
+function cost(p: { input: number; cached: number; write: number; output: number }, c: CallPlan, out: number, margin: number) {
+  const worst = ((c.freshInput * p.input + c.cacheable * p.write) * (1 + margin) + out * p.output) / 1e6;
   const expected = (c.freshInput * p.input + c.cacheable * (c.cacheHitExpected ? p.cached : p.write) + Math.min(out, c.expectedOutput) * p.output) / 1e6;
   return { worst, expected };
 }
 
 function total(p: { input: number; cached: number; write: number; output: number }, plan: StrokePlan, outs: number[]) {
-  const per = plan.calls.map((c, i) => ({ ...cost(p, c, outs[i]!), name: c.name, maxOutput: outs[i]! }));
+  const per = plan.calls.map((c, i) => ({ ...cost(p, c, outs[i]!, plan.inputMargin ?? 0.1), name: c.name, maxOutput: outs[i]! }));
   const retry = plan.paidRetries > 0 ? Math.max(0, ...per.map((x) => x.worst)) * plan.paidRetries : 0;
   return { per, worst: per.reduce((a, x) => a + x.worst, 0) + retry, expected: per.reduce((a, x) => a + x.expected, 0) };
 }

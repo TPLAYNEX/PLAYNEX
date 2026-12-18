@@ -32,6 +32,8 @@ export * from "./vision/stroke-identity";
 export * from "./vision/eval-v3";
 export * from "./vision/cost-guard";
 export * from "./vision/image-plan";
+export * from "./vision/rubric-volea";
+export * from "./vision/v3-pipeline";
 export * from "./vision/bias";
 export * from "./vision/lab-stats";
 export * from "./academy/training";

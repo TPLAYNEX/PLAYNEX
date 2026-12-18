@@ -14,10 +14,11 @@ describe("control de coste por golpe completo", () => {
     if (!r.ok) expect(r.reason).toBe("unknown_price");
   });
 
-  it("reserva el peor caso: salida máxima y la caché cobrada como escritura", () => {
+  it("reserva el peor caso: salida máxima, caché cobrada como escritura y +10 % sobre la entrada estimada", () => {
     const r = reserveStroke(one("gpt-6.3-astra", 1000));
-    // 1.000 × 8 + 10.000 × 10 + 1.000 × 40 = 148.000 / 1e6
-    expect(r.ok && r.worstUsd).toBe(0.148);
+    // (1.000 × 8 + 10.000 × 10) × 1,1 + 1.000 × 40 = 158.800 / 1e6
+    expect(r.ok && r.worstUsd).toBe(0.1588);
+    expect(reserveStroke({ ...one("gpt-6.3-astra", 1000), inputMargin: 0 }).ok && reserveStroke({ ...one("gpt-6.3-astra", 1000), inputMargin: 0 })).toMatchObject({ worstUsd: 0.148 });
   });
 
   it("ajusta las salidas solo hasta su mínimo de calidad; si no cabe, bloquea en lugar de degradar", () => {
