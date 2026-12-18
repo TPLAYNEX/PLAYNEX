@@ -4,13 +4,15 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui";
 
-type Status = { enabled?: boolean; superAdmin?: boolean; authorization?: { until: string } | null; error?: string };
+type Status = { enabled?: boolean; superAdmin?: boolean; authorization?: { until: string; maxUsd?: number } | null; error?: string };
+/** Máximo por ejecución vigente (0,19 USD); una autorización con menos puede renovarse. */
+const RUN_CAP_USD = 0.19;
 type RunOut = { error?: string; detail?: string; issues?: string[]; costUsd?: number; excluded?: string[]; result?: { status: string; reason?: string; detail?: string; score?: { status: string; score100: number | null } | null; error?: string | null } };
 const tap = "min-h-11 w-full sm:w-auto";
 
 /**
  * Evaluación REAL con Sol (prueba ciega, laboratorio). Bloqueada por defecto en el servidor.
- * Confirmación en dos pasos (sin diálogos del navegador): autorizar (un solo uso) y evaluar (gasto ≤ 0,172 USD).
+ * Confirmación en dos pasos (sin diálogos del navegador): autorizar (un solo uso) y evaluar (gasto ≤ 0,19 USD por ejecución).
  */
 export function V3SolPanel({ analysisId, crops, usable, hasImpact }: { analysisId: string; crops: () => { role: string; tObtained: number; adjusted: boolean; dataUrl: string }[]; usable: number; hasImpact: boolean }) {
   const t = useTranslations("AdminV3.sol");
@@ -50,11 +52,11 @@ export function V3SolPanel({ analysisId, crops, usable, hasImpact }: { analysisI
         {st === null ? "…" : st.enabled ? t("enabled") : t("disabled")}
       </p>
       <p className="text-xs" data-testid="v3-sol-auth">
-        {st?.authorization ? t("authorized", { until: new Date(st.authorization.until).toLocaleString() }) : t("notAuthorized")}
+        {st?.authorization ? t("authorized", { until: new Date(st.authorization.until).toLocaleString(), max: (st.authorization.maxUsd ?? 0).toFixed(3) }) : t("notAuthorized")}
       </p>
       {!hasImpact && <p className="text-xs text-red-500">{t("needImpact")}</p>}
 
-      {st?.superAdmin && !st.authorization && (
+      {st?.superAdmin && (!st.authorization || (st.authorization.maxUsd ?? 0) < RUN_CAP_USD) && (
         <div className="flex flex-col gap-2 sm:flex-row">
           {step === "confirmAuth" ? (
             <>
@@ -67,7 +69,7 @@ export function V3SolPanel({ analysisId, crops, usable, hasImpact }: { analysisI
             </>
           ) : (
             <button type="button" className={`${buttonClass.secondary} ${tap}`} onClick={() => setStep("confirmAuth")} disabled={step === "busy"} data-testid="v3-sol-auth-btn">
-              {t("authorize")}
+              {st?.authorization ? t("renew") : t("authorize")}
             </button>
           )}
         </div>

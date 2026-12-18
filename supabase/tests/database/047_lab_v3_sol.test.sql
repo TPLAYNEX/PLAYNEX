@@ -28,7 +28,7 @@ select throws_ok($$ insert into public.vision_lab_v3_authorizations (analysis_id
 
 -- super_admin: autoriza con su usuario, nunca por encima de 0,172 USD ni más de 2 días, ni ya usada
 select set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-000000000041","role":"authenticated"}', true);
-select throws_ok($$ insert into public.vision_lab_v3_authorizations (analysis_id, model, max_usd_per_stroke, price_input, price_output, valid_until) values ('f0200000-0000-0000-0000-000000000001', 'gpt-6.2-sol', 0.2, 2, 10, now() + interval '1 day') $$, '23514', null, 'el tope por golpe nunca supera 0,172 USD');
+select throws_ok($$ insert into public.vision_lab_v3_authorizations (analysis_id, model, max_usd_per_stroke, price_input, price_output, valid_until) values ('f0200000-0000-0000-0000-000000000001', 'gpt-6.2-sol', 0.2, 2, 10, now() + interval '1 day') $$, '23514', null, 'el tope por ejecución nunca supera 0,19 USD (desde la 063)');
 select throws_ok($$ insert into public.vision_lab_v3_authorizations (analysis_id, model, max_usd_per_stroke, price_input, price_output, valid_until) values ('f0200000-0000-0000-0000-000000000001', 'gpt-6.2-sol', 0.172, 2, 10, now() + interval '3 days') $$, '23514', null, 'la autorización caduca en 2 días como máximo');
 select throws_ok($$ insert into public.vision_lab_v3_authorizations (analysis_id, model, max_usd_per_stroke, price_input, price_output, valid_until, used_at) values ('f0200000-0000-0000-0000-000000000001', 'gpt-6.2-sol', 0.172, 2, 10, now() + interval '1 day', now()) $$, '42501', null, 'no se puede crear ya usada');
 insert into public.vision_lab_v3_authorizations (id, analysis_id, model, max_usd_per_stroke, price_input, price_output, valid_until)

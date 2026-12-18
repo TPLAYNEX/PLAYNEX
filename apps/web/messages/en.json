@@ -3487,22 +3487,23 @@
     },
     "sol": {
       "title": "Real evaluation with Sol (blind test)",
-      "intro": "Sends only valid crops and sheets to the Sol evaluator, without reference scores. Needs the server switch, a single-use authorization for this analysis and confirmation. Caps: 0.172 USD per run; 0.30 USD cumulative per stroke (including earlier attempts); 0.60 USD in total.",
+      "intro": "Sends only valid crops and sheets to the Sol evaluator, without reference scores. Needs the server switch, a single-use authorization for this analysis and confirmation. Caps: 0.19 USD per run; 0.30 USD cumulative per stroke (including earlier attempts); 0.60 USD in total.",
       "enabled": "Server switch: on",
       "disabled": "Server switch: off (cannot evaluate)",
-      "authorized": "Single-use authorization valid until {until}",
+      "authorized": "Single-use authorization valid until {until} · max {max} USD",
       "notAuthorized": "No authorization for this analysis",
       "needImpact": "A valid impact crop is missing",
-      "authorize": "Authorize this test (single use · max 0.172 USD · 24 h)",
+      "authorize": "Authorize this test (single use · max 0.19 USD · 24 h)",
       "authorizeConfirm": "I confirm: authorize one evaluation of this analysis",
       "run": "Evaluate with Sol",
-      "runConfirm": "I confirm the spend (≤ 0.172 USD) with {n} crops",
+      "runConfirm": "I confirm the spend (≤ 0.19 USD) with {n} crops",
       "cancel": "Cancel",
       "working": "Evaluating…",
       "error": "Not evaluated",
       "done": "Finished: {status} · cost {cost} USD",
       "score": "V3 score (lab): {score} · {status}",
-      "excluded": "Excluded crops: {list}"
+      "excluded": "Excluded crops: {list}",
+      "renew": "Renew the authorization to 0.19 USD (single use · 24 h)"
     }
   }
 }
