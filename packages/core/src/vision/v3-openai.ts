@@ -26,6 +26,11 @@ import type { CallUsage, V3Evaluator } from "./v3-pipeline";
 export const V3_TRIAL_CAP_USD = 0.172;
 /** Salida máxima por fase (incluye razonamiento): es la parte GARANTIZADA por el proveedor. */
 export const V3_MAX_OUTPUT = { observe: 2000, evaluate: 3200, review: 900 } as const;
+/**
+ * La evaluación tiene GARANTIZADOS 3.200 tokens de salida (incluye razonamiento) y, si el saldo de la
+ * ejecución lo permite tras la observación, se amplía hasta este máximo (reservando antes la revisión).
+ */
+export const V3_EVAL_OUTPUT_MAX = 8000;
 /** Bytes máximos del texto de la revisión si no hay escala (respaldo). Con escala se calcula el máximo exacto. */
 const REVIEW_TEXT_MAX_BYTES = 3000;
 
@@ -131,70 +136,93 @@ export function usageCost(u: CallUsage, p: FullPrice): { usd: number; anomaly: s
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 
 // ---------- Esquemas de salida estructurada ----------
-const STATUS = ["seen", "partial", "not_observable"];
 const REASONS = ["resolution", "perspective", "occlusion", "out_of_frame", "between_frames", "other"];
+/*
+ * Salida estructurada COMPACTA (misma información, claves cortas; los fotogramas son los NÚMEROS del índice
+ * de imágenes). Reduce la salida visible ~30 % sin quitar campos ni evidencias; la leyenda va en las instrucciones.
+ *   { s: [{ k: apartado, c: [{ i: criterio, l: nivel|null, st: "v"|"p"|"n", cl: claridad, f: [nº imagen],
+ *           sq: fotogramas seguidos, ph: fase completa, p: [rasgos positivos], n: qué falta, d: [deficiencias], r: motivo|null }] }],
+ *     x: [{ i, t: "c"|"p"|"a"|"r"|"m", h: { s, c }, q: [{ s, c, e: efecto, f: [nº imagen] }] }], co: coherencia|null }
+ */
+const ST = { v: "seen", p: "partial", n: "not_observable" } as const;
+const CLS = { c: "confirmed", p: "possible", a: "adaptation", r: "recording_limit", m: "not_measurable" } as const;
+const intArr = { type: "array", items: { type: "integer" } };
 const strArr = { type: "array", items: { type: "string" } };
-const CRITERION = {
+const C_CRITERION = {
   type: "object",
   additionalProperties: false,
-  required: ["id", "level", "status", "clarity", "frames", "sequence", "phaseCovered", "positives", "missingForNext", "deficiencies", "reason"],
-  properties: { id: { type: "string" }, level: { type: ["number", "null"] }, status: { type: "string", enum: STATUS }, clarity: { type: "number" }, frames: strArr, sequence: { type: "integer" }, phaseCovered: { type: "boolean" }, positives: strArr, missingForNext: { type: "string" }, deficiencies: strArr, reason: { type: ["string", "null"], enum: [...REASONS, null] } },
+  required: ["i", "l", "st", "cl", "f", "sq", "ph", "p", "n", "d", "r"],
+  properties: { i: { type: "string" }, l: { type: ["number", "null"] }, st: { type: "string", enum: Object.keys(ST) }, cl: { type: "number" }, f: intArr, sq: { type: "integer" }, ph: { type: "boolean" }, p: strArr, n: { type: "string" }, d: strArr, r: { type: ["string", "null"], enum: [...REASONS, null] } },
 };
-const REF = { type: "object", additionalProperties: false, required: ["section", "criterion"], properties: { section: { type: "string" }, criterion: { type: "string" } } };
+const C_REF = { type: "object", additionalProperties: false, required: ["s", "c"], properties: { s: { type: "string" }, c: { type: "string" } } };
 export const V3_EVAL_SCHEMA = {
-  name: "gnohub_v3_eval",
+  name: "gnohub_v3_eval_c",
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["sections", "deficiencies", "coherence"],
+    required: ["s", "x", "co"],
     properties: {
-      sections: { type: "array", items: { type: "object", additionalProperties: false, required: ["key", "criteria"], properties: { key: { type: "string" }, criteria: { type: "array", items: CRITERION } } } },
-      deficiencies: {
+      s: { type: "array", items: { type: "object", additionalProperties: false, required: ["k", "c"], properties: { k: { type: "string" }, c: { type: "array", items: C_CRITERION } } } },
+      x: {
         type: "array",
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["id", "cls", "home", "consequences"],
-          properties: { id: { type: "string" }, cls: { type: "string", enum: ["confirmed", "possible", "adaptation", "recording_limit", "not_measurable"] }, home: REF, consequences: { type: "array", items: { type: "object", additionalProperties: false, required: ["section", "criterion", "effect", "frames"], properties: { section: { type: "string" }, criterion: { type: "string" }, effect: { type: "string" }, frames: strArr } } } },
+          required: ["i", "t", "h", "q"],
+          properties: { i: { type: "string" }, t: { type: "string", enum: Object.keys(CLS) }, h: C_REF, q: { type: "array", items: { type: "object", additionalProperties: false, required: ["s", "c", "e", "f"], properties: { s: { type: "string" }, c: { type: "string" }, e: { type: "string" }, f: intArr } } } },
         },
       },
-      coherence: { type: ["number", "null"] },
+      co: { type: ["number", "null"] },
     },
   },
 };
 export const V3_REVIEW_SCHEMA = {
-  name: "gnohub_v3_review",
+  name: "gnohub_v3_review_c",
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["decisions"],
-    properties: { decisions: { type: "array", items: { type: "object", additionalProperties: false, required: ["section", "criterion", "kind", "level", "frames", "reason", "note"], properties: { section: { type: "string" }, criterion: { type: "string" }, kind: { type: "string", enum: ["A", "B"] }, level: { type: ["number", "null"] }, frames: strArr, reason: { type: ["string", "null"], enum: [...REASONS, null] }, note: { type: "string" } } } } },
+    required: ["d"],
+    properties: { d: { type: "array", items: { type: "object", additionalProperties: false, required: ["s", "c", "k", "l", "f", "r", "n"], properties: { s: { type: "string" }, c: { type: "string" }, k: { type: "string", enum: ["A", "B"] }, l: { type: ["number", "null"] }, f: intArr, r: { type: ["string", "null"], enum: [...REASONS, null] }, n: { type: "string" } } } } },
   },
 };
 
 const EVAL_INSTRUCTIONS =
-  "Evalúa por MÉRITOS con la escala: cada nivel exige ver sus rasgos; la ausencia de errores no basta para 9 o 10. Para cada criterio da nivel 0-10 (un decimal) o null si no se ve, estado, claridad 0-1 (confianza, no calidad), fotogramas, fotogramas seguidos, fase completa, rasgos positivos vistos, qué falta para el siguiente nivel y deficiencias. Cada deficiencia baja solo el criterio donde nace. Valora solo lo que ves.";
+  "Evalúa por MÉRITOS con la escala: cada nivel exige ver sus rasgos; la ausencia de errores no basta para 9 o 10. Para cada criterio da nivel 0-10 (un decimal) o null si no se ve, estado, claridad 0-1 (confianza, no calidad), fotogramas, fotogramas seguidos, fase completa, rasgos positivos vistos, qué falta para el siguiente nivel y deficiencias. Cada deficiencia baja solo el criterio donde nace. Valora solo lo que ves. " +
+  "Formato compacto: s=apartados (k=apartado, c=criterios: i=criterio, l=nivel, st=estado v visto/p parcial/n no observable, cl=claridad, f=números de imagen del índice, sq=fotogramas seguidos, ph=fase completa, p=rasgos positivos, n=qué falta, d=deficiencias, r=motivo si no se ve); x=deficiencias (i, t=c confirmada/p posible/a adaptación/r límite de grabación/m no medible, h=dónde nace {s,c}, q=consecuencias {s,c,e=efecto,f}); co=coherencia. " +
+  "Frases breves (12 palabras como mucho), hasta 3 rasgos positivos y 2 deficiencias por criterio, las más relevantes.";
 const REVIEW_INSTRUCTIONS =
-  "Revisa SOLO los criterios indicados con las imágenes (una línea por criterio: «apartado.criterio nivel: lo que falta»). Códigos de lo que falta: F=fotogramas mínimos, C=claridad mínima, S=fotogramas seguidos, N=decir qué falta para el nivel siguiente, P=evidencias positivas mínimas (la ausencia de errores no basta), FA=fase completa vista, K=todos los criterios clave del apartado vistos. A: nivel demostrado (nunca mayor que el anterior) con sus fotogramas. B: no se puede comprobar y por qué.";
+  "Revisa SOLO los criterios indicados con las imágenes (una línea por criterio: «apartado.criterio nivel: lo que falta»). Códigos de lo que falta: F=fotogramas mínimos, C=claridad mínima, S=fotogramas seguidos, N=decir qué falta para el nivel siguiente, P=evidencias positivas mínimas (la ausencia de errores no basta), FA=fase completa vista, K=todos los criterios clave del apartado vistos. A: nivel demostrado (nunca mayor que el anterior) con sus fotogramas. B: no se puede comprobar y por qué. " +
+  "Responde d=[{s=apartado, c=criterio, k=A|B, l=nivel (A) o null, f=números de imagen, r=motivo (B) o null, n=nota breve}].";
 
-/** Convierte la salida del modelo a criterios V3: la escala manda en ids, «clave» y «dinámico». */
+const frameLabels = (f: unknown) => (Array.isArray(f) ? f.filter((x) => Number.isInteger(x) && (x as number) > 0).map((x) => `#${x}`) : []);
+
+/** Convierte la salida compacta del modelo a criterios V3: la escala manda en ids, «clave» y «dinámico». */
 export function toSections(rubric: Rubric, raw: unknown): { sections: SectionV3[]; deficiencies: DeficiencyV3[]; coherence: number | null } {
-  const o = raw as { sections?: { key?: string; criteria?: Record<string, unknown>[] }[]; deficiencies?: DeficiencyV3[]; coherence?: number | null };
-  if (!o || !Array.isArray(o.sections)) throw new V3BilledError("respuesta sin apartados");
+  const o = raw as { s?: { k?: string; c?: Record<string, unknown>[] }[]; x?: { i?: string; t?: string; h?: { s?: string; c?: string }; q?: { s?: string; c?: string; e?: string; f?: unknown }[] }[]; co?: number | null };
+  if (!o || !Array.isArray(o.s)) throw new V3BilledError("respuesta sin apartados");
   const sections = rubric.sections.map((rs): SectionV3 => {
-    const got = o.sections!.find((s) => s.key === rs.key)?.criteria ?? [];
+    const got = o.s!.find((x) => x.k === rs.key)?.c ?? [];
     return {
       key: rs.key,
       criteria: rs.criteria.map((rc): CriterionV3 => {
-        const c = got.find((x) => x.id === rc.id);
+        const c = got.find((x) => x.i === rc.id);
         if (!c) return { id: rc.id, key: rc.key, dynamic: rc.dynamic, level: null, status: "not_observable", clarity: 0, frames: [], sequence: 0, phaseCovered: false, positives: [], missingForNext: "", deficiencies: [], reason: "other" };
-        const status = STATUS.includes(c.status as string) ? (c.status as CriterionV3["status"]) : "not_observable";
-        const level = status === "not_observable" || typeof c.level !== "number" ? null : Math.round(Math.min(10, Math.max(0, c.level)) * 10) / 10;
-        return { id: rc.id, key: rc.key, dynamic: rc.dynamic, level, status: level === null ? "not_observable" : status, clarity: Math.min(1, Math.max(0, Number(c.clarity) || 0)), frames: (c.frames as string[]) ?? [], sequence: Math.max(0, Math.round(Number(c.sequence) || 0)), phaseCovered: c.phaseCovered === true, positives: (c.positives as string[]) ?? [], missingForNext: String(c.missingForNext ?? ""), deficiencies: (c.deficiencies as string[]) ?? [], reason: REASONS.includes(c.reason as string) ? (c.reason as UnobservableReason) : level === null ? "other" : null };
+        const status = (ST as Record<string, CriterionV3["status"]>)[c.st as string] ?? "not_observable";
+        const level = status === "not_observable" || typeof c.l !== "number" ? null : Math.round(Math.min(10, Math.max(0, c.l)) * 10) / 10;
+        return { id: rc.id, key: rc.key, dynamic: rc.dynamic, level, status: level === null ? "not_observable" : status, clarity: Math.min(1, Math.max(0, Number(c.cl) || 0)), frames: frameLabels(c.f), sequence: Math.max(0, Math.round(Number(c.sq) || 0)), phaseCovered: c.ph === true, positives: (c.p as string[]) ?? [], missingForNext: String(c.n ?? ""), deficiencies: (c.d as string[]) ?? [], reason: REASONS.includes(c.r as string) ? (c.r as UnobservableReason) : level === null ? "other" : null };
       }),
     };
   });
-  return { sections, deficiencies: Array.isArray(o.deficiencies) ? o.deficiencies : [], coherence: typeof o.coherence === "number" ? o.coherence : null };
+  const deficiencies = (Array.isArray(o.x) ? o.x : []).map(
+    (d) => ({ id: String(d.i ?? ""), cls: (CLS as Record<string, DeficiencyV3["cls"]>)[d.t as string] ?? "possible", home: { section: d.h?.s ?? "", criterion: d.h?.c ?? "" }, consequences: (d.q ?? []).map((q) => ({ section: q.s ?? "", criterion: q.c ?? "", effect: q.e ?? "", frames: frameLabels(q.f) })) }) as unknown as DeficiencyV3,
+  );
+  return { sections, deficiencies, coherence: typeof o.co === "number" ? o.co : null };
+}
+
+/** Convierte una evaluación en formato largo al compacto (pruebas y documentación; mismo contenido). */
+export function toCompactEval(v: { sections: { key: string; criteria: { id: string; level: number | null; status: string; clarity: number; frames: (string | number)[]; sequence: number; phaseCovered: boolean; positives: string[]; missingForNext: string; deficiencies: string[]; reason: string | null }[] }[]; deficiencies: unknown[]; coherence: number | null }) {
+  const stCode = (st: string) => (st === "seen" ? "v" : st === "partial" ? "p" : "n");
+  return { s: v.sections.map((s) => ({ k: s.key, c: s.criteria.map((c) => ({ i: c.id, l: c.level, st: stCode(c.status), cl: c.clarity, f: c.frames.map((_, i) => i + 1), sq: c.sequence, ph: c.phaseCovered, p: c.positives, n: c.missingForNext, d: c.deficiencies, r: c.reason })) })), x: [], co: v.coherence };
 }
 
 function parseJson(text: string): unknown {
@@ -231,6 +259,8 @@ export function openaiV3Evaluator(o: {
 
   let observation: string | null = null;
   let reviewMax = REVIEW_TEXT_MAX_BYTES;
+  /** Entrada contada de la revisión (en preflight), para reservarla antes de ampliar la evaluación. */
+  let reviewIn = 0;
   const auth = () => (checked ??= checkAuthorization(o.model, o.authorization, now()));
   async function imagesFor(plan: ImagePlan): Promise<RenderedImage[]> {
     if (!rendered) {
@@ -311,10 +341,14 @@ export function openaiV3Evaluator(o: {
       const imgs = await imagesFor(ctx.images);
       // Observación: entrada exacta. Evaluación: con observación vacía + su máximo (no puede superar la salida de la observación).
       const obs = await bound(req("observe", ctx.observePrompt, [], imgs, null));
-      const ev = await bound(req("evaluate", EVAL_INSTRUCTIONS, [ctx.rubricText, "OBSERVACIÓN:\n"], imgs, V3_EVAL_SCHEMA), V3_MAX_OUTPUT.observe);
+      // Con observación reutilizada, su texto se conoce: recuento exacto (sin margen)
+      const ev = o.reuseObservation
+        ? await bound(req("evaluate", EVAL_INSTRUCTIONS, [ctx.rubricText, `OBSERVACIÓN:\n${o.reuseObservation}`], imgs, V3_EVAL_SCHEMA))
+        : await bound(req("evaluate", EVAL_INSTRUCTIONS, [ctx.rubricText, "OBSERVACIÓN:\n"], imgs, V3_EVAL_SCHEMA), V3_MAX_OUTPUT.observe);
       // Revisión: su texto es como mucho el máximo exacto de esta escala (1 token ≤ 1 byte): nunca se recorta
       reviewMax = reviewTextMaxBytes(ctx.rubric);
       const rv = await bound(req("review", REVIEW_INSTRUCTIONS, [""], imgs, V3_REVIEW_SCHEMA), reviewMax);
+      reviewIn = rv;
       const reuse = !!o.reuseObservation;
       const phases = [...(reuse ? [] : [{ inTok: obs, out: V3_MAX_OUTPUT.observe }]), { inTok: ev, out: V3_MAX_OUTPUT.evaluate }, { inTok: rv, out: V3_MAX_OUTPUT.review }];
       const worstUsd = r6(phases.reduce((a, f) => a + worstOf(f.inTok, f.out, price), 0) + Math.max(...phases.map((f) => surchargeOf(f.inTok, price))));
@@ -332,7 +366,15 @@ export function openaiV3Evaluator(o: {
       return { text: res.text, usage: res.usage };
     },
     async evaluate(r) {
-      const res = await send(req("evaluate", EVAL_INSTRUCTIONS, [r.rubricText, `OBSERVACIÓN:\n${r.observation}`], await imagesFor(r.images), V3_EVAL_SCHEMA));
+      const base = req("evaluate", EVAL_INSTRUCTIONS, [r.rubricText, `OBSERVACIÓN:\n${r.observation}`], await imagesFor(r.images), V3_EVAL_SCHEMA);
+      // Salida ajustada al SALDO de la ejecución: entrada exacta (con la observación real), revisión ya reservada
+      // (su peor caso + el mayor recargo posible) y el resto para la evaluación, entre 3.200 y el máximo
+      const { price } = auth();
+      const evIn = await bound(base);
+      const reserved = reviewIn ? worstOf(reviewIn, V3_MAX_OUTPUT.review, price) + Math.max(surchargeOf(evIn, price), surchargeOf(reviewIn, price)) : surchargeOf(evIn, price);
+      const room = ledger.capUsd - ledger.spentUsd - reserved - (evIn * price.input) / 1e6;
+      const maxOut = Math.max(V3_MAX_OUTPUT.evaluate, Math.min(V3_EVAL_OUTPUT_MAX, Math.floor((room * 1e6) / price.output)));
+      const res = await send({ ...base, maxOutputTokens: maxOut });
       return { ...toSections(r.rubric, parseJson(res.text)), usage: res.usage };
     },
     async review(r) {
@@ -341,11 +383,11 @@ export function openaiV3Evaluator(o: {
       while (lines.length && bytes(lines.join("\n")) > reviewMax) lines.pop();
       const text = lines.join("\n");
       const res = await send(req("review", REVIEW_INSTRUCTIONS, [text], await imagesFor(r.images), V3_REVIEW_SCHEMA));
-      const raw = parseJson(res.text) as { decisions?: { section: string; criterion: string; kind: string; level: number | null; frames: string[]; reason: string | null; note: string }[] };
-      const decisions: ReviewDecision[] = (raw.decisions ?? []).map((d) =>
-        d.kind === "A" && typeof d.level === "number"
-          ? ({ section: d.section, criterion: d.criterion, kind: "A", level: d.level, frames: d.frames ?? [], note: d.note ?? "" } as ReviewDecision)
-          : ({ section: d.section, criterion: d.criterion, kind: "B", reason: (REASONS.includes(d.reason ?? "") ? d.reason : "other") as UnobservableReason, note: d.note ?? "" } as ReviewDecision),
+      const raw = parseJson(res.text) as { d?: { s: string; c: string; k: string; l: number | null; f: unknown; r: string | null; n: string }[] };
+      const decisions: ReviewDecision[] = (raw.d ?? []).map((d) =>
+        d.k === "A" && typeof d.l === "number"
+          ? ({ section: d.s, criterion: d.c, kind: "A", level: d.l, frames: frameLabels(d.f), note: d.n ?? "" } as ReviewDecision)
+          : ({ section: d.s, criterion: d.c, kind: "B", reason: (REASONS.includes(d.r ?? "") ? d.r : "other") as UnobservableReason, note: d.n ?? "" } as ReviewDecision),
       );
       return { decisions, usage: res.usage };
     },

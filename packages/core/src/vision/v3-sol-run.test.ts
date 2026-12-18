@@ -4,7 +4,7 @@ import { compressPose, LM, type Landmark } from "./metrics";
 import { RUBRIC_VOLEA_CORTADA } from "./rubric-volea";
 import { toBase64, type StoredSheet } from "./sheets-plan";
 
-import { forbiddenReference, V3_TRIAL_CAP_USD, type V3Request, type V3Transport } from "./v3-openai";
+import { toCompactEval, forbiddenReference, V3_TRIAL_CAP_USD, type V3Request, type V3Transport } from "./v3-openai";
 import { cropPlan } from "./v3-originals";
 import { handleV3SolRun, type ProvidedCrop, type SolAnalysis, type SolAuthorization, type SolRunDeps } from "./v3-sol-run";
 
@@ -26,7 +26,7 @@ const AUTH: SolAuthorization = { id: "auth-1", analysisId: ID, approved: true, a
 const NOW = () => new Date("2026-12-18T08:00:00Z");
 
 const count = (r: V3Request) => r.images.reduce((a, i) => a + imageTokens(i.w, i.h), 0) + Math.ceil(new TextEncoder().encode([r.instructions, ...r.text, JSON.stringify(r.schema ?? "")].join("\n")).length / 3) + 12;
-const evalJson = JSON.stringify({ sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level: 7, status: "seen", clarity: 0.8, frames: ["impacto"], sequence: 3, phaseCovered: true, positives: ["visible"], missingForNext: "x", deficiencies: [], reason: null })) })), deficiencies: [], coherence: 7 });
+const evalJson = JSON.stringify(toCompactEval({ sections: RUBRIC_VOLEA_CORTADA.sections.map((s) => ({ key: s.key, criteria: s.criteria.map((c) => ({ id: c.id, level: 7, status: "seen", clarity: 0.8, frames: ["impacto"], sequence: 3, phaseCovered: true, positives: ["visible"], missingForNext: "x", deficiencies: [], reason: null })) })), deficiencies: [], coherence: 7 }));
 
 function setup(o: { paid?: boolean; superAdmin?: boolean; analysis?: SolAnalysis; auth?: SolAuthorization | null; budget?: number; failEval?: boolean; previous?: number; observation?: { key: string; text: string }; obsAnomaly?: boolean; labTotal?: number; raceStroke?: number } = {}) {
   const sent: V3Request[] = [];
@@ -43,7 +43,7 @@ function setup(o: { paid?: boolean; superAdmin?: boolean; analysis?: SolAnalysis
       sent.push(r);
       if (o.failEval && r.phase === "evaluate") throw Object.assign(new Error("HTTP 500"), { billed: true });
       if (o.obsAnomaly && r.phase === "observe") return { status: "completed", text: "observación", usage: { input: count(r), cached: 0, cacheWrite: count(r), cacheWrite12h: count(r), output: 1500 } };
-      return { status: "completed", text: r.phase === "evaluate" ? evalJson : r.phase === "review" ? JSON.stringify({ decisions: [] }) : "observación", usage: { input: count(r), cached: 0, cacheWrite: 0, output: 1500 } };
+      return { status: "completed", text: r.phase === "evaluate" ? evalJson : r.phase === "review" ? JSON.stringify({ d: [] }) : "observación", usage: { input: count(r), cached: 0, cacheWrite: 0, output: 1500 } };
     },
   };
   const deps: SolRunDeps = {
