@@ -2,7 +2,7 @@ import { EVAL_SCHEMA, EVAL_SCHEMA_V2, EVAL_SCHEMA_V2_ESSENTIAL, toStoredReview, 
 import { aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiChatStream, aiConfig, cacheWriteOf, costOf, logCall, type AiContent, type Usage } from "@/lib/ai-openai";
 import { getPlatformRole, getUser } from "@/lib/auth";
 import { analysisChatContext, gnohubMemory, playerMemory } from "@/lib/chat-context";
-import { buildLabRequest, labBudget, layoutText, loadFrameset, parseConfig, saveFrameset } from "@/lib/lab";
+import { buildLabRequest, labBudget, layoutText, loadFrameset, parseConfig, saveFrameset, spendPermission, strokeReservation } from "@/lib/lab";
 import { priceOf } from "@/lib/ai-openai";
 
 /**
@@ -60,7 +60,10 @@ export async function POST(req: Request) {
     const inTok = Math.round(((ctx?.context.length ?? 0) + memo.knowledge.reduce((a, k) => a + k.body.length, 0) + memo.instructions.length + player.join("").length + 4000) / 3.6);
     const estimate = (inTok * priceOf(chatModel).input + 2500 * priceOf(chatModel).output) / 1_000_000;
     if (!body.confirmed) return json({ estimate, budget, inTok, outTok: 2500, images: ctx?.images.length ?? 0 });
-    if (estimate > budget.remaining) return json({ error: "budget", estimate, budget }, 402);
+    // Ningún gasto sin permiso explícito y vigente de José
+    const perm = await spendPermission(supabase);
+    if (!perm.ok) return json({ error: "spend_not_authorized", reason: perm.reason }, 403);
+    if (estimate > budget.remaining || estimate > perm.maxUsd) return json({ error: "budget", estimate, budget }, 402);
     const key = String(body.idempotencyKey ?? "");
     if (!/^[a-z0-9-]{8,80}$/i.test(key)) return json({ error: "bad_request" }, 400);
     const { data: run, error } = await supabase
@@ -129,12 +132,20 @@ export async function POST(req: Request) {
   const built = await buildLabRequest(supabase, analysisId, cfg, sizes as never);
   if (!built) return json({ error: "notFound" }, 404);
 
+  // Peor caso del golpe completo, calculado ANTES de cualquier llamada (gratis)
+  const reservation = strokeReservation(cfg.model, built);
   if (body?.action === "estimate" || !body?.confirmed) {
-    return json({ estimate: built.estimate, probable: built.probable, perRun: built.estimate / cfg.repetitions, cold: built.cold, warm: built.warm, inTok: built.inTok, fixedTok: built.fixedTok, variableTok: built.variableTok, outTok: built.outTok, outMeasured: built.outMeasured, priceKnown: built.priceKnown, budget, model: cfg.model });
+    return json({ reservation, estimate: built.estimate, probable: built.probable, perRun: built.estimate / cfg.repetitions, cold: built.cold, warm: built.warm, inTok: built.inTok, fixedTok: built.fixedTok, variableTok: built.variableTok, outTok: built.outTok, outMeasured: built.outMeasured, priceKnown: built.priceKnown, budget, model: cfg.model });
   }
   if (body.action !== "run") return json({ error: "bad_request" }, 400);
-  if (built.estimate > cfg.maxUsd) return json({ error: "over_test_budget", estimate: built.estimate, max: cfg.maxUsd }, 402);
-  if (built.estimate > budget.remaining) return json({ error: "budget", estimate: built.estimate, budget }, 402);
+  // 1) Permiso explícito y vigente de José; 2) tarifa conocida y peor caso ≤ 0,30 USD por golpe;
+  // 3) peor caso de todas las repeticiones dentro del presupuesto de la sesión y del permiso
+  const perm = await spendPermission(supabase);
+  if (!perm.ok) return json({ error: "spend_not_authorized", reason: perm.reason }, 403);
+  if (!reservation.ok) return json({ error: reservation.reason === "unknown_price" ? "unknown_price" : "over_stroke_cap", reservation }, 402);
+  const reserved = reservation.worstUsd * cfg.repetitions;
+  if (reserved > cfg.maxUsd) return json({ error: "over_test_budget", estimate: reserved, max: cfg.maxUsd }, 402);
+  if (reserved > budget.remaining || reserved > perm.maxUsd) return json({ error: "budget", estimate: reserved, budget }, 402);
   if (cfg.source !== "stored" && !images.length) return json({ error: "no_images" }, 400);
   // Se guardan los fotogramas nuevos para repetir la prueba con otras configuraciones
   const frameset = fs ? { id: fs.id, sha256: fs.sha256 } : cfg.source === "video" ? await saveFrameset(supabase, analysisId, images, { frames: cfg.frames, resolution: cfg.resolution, grouping: cfg.grouping }) : null;
@@ -158,7 +169,7 @@ export async function POST(req: Request) {
   for (let r = 0; r < cfg.repetitions; r++) {
     const { data: run, error } = await supabase
       .from("vision_lab_runs")
-      .insert({ analysis_id: analysisId, kind: "eval", idempotency_key: `${key}-${r + 1}`, config: { ...runCfg, repetition: r + 1 }, estimate_usd: built.estimate / cfg.repetitions, created_by: user.id })
+      .insert({ analysis_id: analysisId, kind: "eval", idempotency_key: `${key}-${r + 1}`, config: { ...runCfg, repetition: r + 1, reservation }, estimate_usd: reservation.worstUsd, created_by: user.id })
       .select("id")
       .single();
     if (error || !run) continue; // ya existía (doble pulsación): no se vuelve a cobrar
@@ -166,7 +177,8 @@ export async function POST(req: Request) {
       system: built.req.system,
       stroke: built.req.stroke,
       content,
-      maxTokens: 16000,
+      // Salida máxima = la reservada (incluye el razonamiento): nunca más de lo que cabe en el límite
+      maxTokens: reservation.calls[0]!.maxOutput,
       effort: cfg.effort,
       schema:
         cfg.version === "v1"

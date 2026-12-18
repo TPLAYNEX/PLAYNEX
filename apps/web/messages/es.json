@@ -3305,7 +3305,10 @@
       "ai_offline": "OpenAI no responde.",
       "forbidden": "Solo administración.",
       "notFound": "No se encuentra el análisis.",
-      "bad_request": "Petición no válida."
+      "bad_request": "Petición no válida.",
+      "spend_not_authorized": "Gasto bloqueado: falta el permiso explícito y vigente de José para pruebas de pago.",
+      "over_stroke_cap": "Bloqueado: el peor caso de este golpe supera 0,30 USD sin recortar la evaluación.",
+      "unknown_price": "Bloqueado: no hay tarifa oficial registrada para este modelo."
     },
     "compare": "3. Comparativa de resultados",
     "col": {
@@ -3414,8 +3417,11 @@
       "stopped": "Se ha detenido en la configuración {k} ({error}). Las pruebas ya hechas están en la tabla.",
       "done": "Comparación terminada: mira la tabla comparativa.",
       "noVideo": "No hay vídeo original: elige fotogramas guardados.",
-      "extracting": "Extrayendo fotograma {n}…"
-    }
+      "extracting": "Extrayendo fotograma {n}…",
+      "blocked": "Bloqueado: supera 0,30 USD por golpe en el peor caso"
+    },
+    "reservationLine": "Peor caso reservado por golpe: {worst} USD (límite {cap}) · esperado {expected} USD · salida máxima {out} tokens",
+    "reservationBlocked": "Este golpe no cabe en {cap} USD en el peor caso ({worst} USD; mínimo {min} USD): no se ejecutará."
   },
   "ScrollTop": {
     "label": "Volver arriba"

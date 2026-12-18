@@ -33,7 +33,7 @@ export function StrokeCheckGate({ id, correction, children }: { id: Identity; co
     <div className="space-y-3 rounded-3xl border-2 border-amber-400 bg-amber-50 p-5 text-amber-950" role="alert" data-testid="stroke-check-gate">
       <h2 className="text-lg font-black">{t("title")}</h2>
       <p className="text-sm">{t("text")}</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      <dl className="grid grid-cols-1 gap-x-3 gap-y-1 text-sm [overflow-wrap:anywhere] sm:grid-cols-[auto_1fr]">
         <dt className="font-semibold">{t("selected")}</dt>
         <dd>
           {id.selectedName} · {side(id.selectedSide)}

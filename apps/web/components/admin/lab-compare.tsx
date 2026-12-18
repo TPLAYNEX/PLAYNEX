@@ -172,7 +172,10 @@ export function LabCompare({ analysisId, videoUrl, contactT, models, framesets, 
                     ))}
                   </select>
                 </td>
-                <td className="p-1">{e ? t("coldWarm", { cold: usd(e.cold ?? e.estimate), warm: usd(e.warm ?? e.estimate) }) : "—"}</td>
+                <td className="p-1">
+                  {e ? t("coldWarm", { cold: usd(e.cold ?? e.estimate), warm: usd(e.warm ?? e.estimate) }) : "—"}
+                  {e?.reservation && !e.reservation.ok ? <span className="block font-bold text-red-700">{t("blocked")}</span> : null}
+                </td>
                 <td className="p-1">{e ? t("tok", { fixed: e.fixedTok ?? 0, variable: e.variableTok ?? 0, out: e.outTok, m: e.outMeasured ? t("measured") : t("assumed") }) : "—"}</td>
                 <td className="p-1 tabular-nums">{e ? usd((e.cold ?? e.estimate) * reps[k]) : "—"}</td>
                 <td className="p-1 tabular-nums">{e && reps[k] ? usd((e.cold ?? 0) + (e.warm ?? 0) * (reps[k] - 1)) : "—"}</td>

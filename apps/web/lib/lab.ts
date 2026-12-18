@@ -1,6 +1,6 @@
 import "server-only";
 
-import { parseScoreBands, sha256Hex, type InstructionsMeta, type Metric } from "@playnex/core";
+import { parseScoreBands, reserveStroke, sha256Hex, STROKE_CAP_USD, type InstructionsMeta, type Metric, type Reservation } from "@playnex/core";
 import { aiConfig, priceKnown, priceOf } from "./ai-openai";
 import type { createClient } from "./supabase/server";
 import { coachMethodology, strokeGuides } from "./vision";
@@ -127,6 +127,36 @@ export async function labBudget(supabase: DB): Promise<{ limit: number; since: s
   const spent = rows.reduce((a, r) => a + Number(r.cost_usd), 0);
   const reserved = rows.filter((r) => r.status === "running" || r.status === "finishing").reduce((a, r) => a + Number(r.estimate_usd), 0);
   return { limit, since, spent, reserved, remaining: Math.max(0, limit - spent - reserved) };
+}
+
+/**
+ * PERMISO DE GASTO del laboratorio: sin una autorización explícita y vigente de José (clave
+ * «lab_spend_permission» en ai_settings: {approved: true, approved_by, until, max_usd}), ninguna
+ * prueba de pago se ejecuta. Calcular costes sigue siendo gratis.
+ */
+export async function spendPermission(supabase: DB): Promise<{ ok: true; maxUsd: number; until: string; by: string } | { ok: false; reason: "missing" | "not_approved" | "expired" }> {
+  const { data } = await supabase.from("ai_settings").select("value").eq("key", "lab_spend_permission").maybeSingle();
+  const v = (data?.value ?? null) as { approved?: boolean; approved_by?: string; until?: string; max_usd?: number } | null;
+  if (!v) return { ok: false, reason: "missing" };
+  if (v.approved !== true || !v.approved_by) return { ok: false, reason: "not_approved" };
+  if (!v.until || !(Date.parse(v.until) > Date.now())) return { ok: false, reason: "expired" };
+  return { ok: true, maxUsd: Math.max(0, Number(v.max_usd) || 0), until: v.until, by: v.approved_by };
+}
+
+/**
+ * Reserva del PEOR CASO de un golpe completo del laboratorio (≤ 0,30 USD): entrada fija como
+ * escritura de caché, variable como entrada y salida máxima (con el razonamiento), sin reintentos
+ * de pago. La salida mínima es la típica medida: por debajo se cortaría la evaluación.
+ */
+export function strokeReservation(model: string, built: { fixedTok: number; variableTok: number; outTok: number }): Reservation {
+  return reserveStroke(
+    {
+      model,
+      paidRetries: 0,
+      calls: [{ name: "evaluación", freshInput: built.variableTok, cacheable: built.fixedTok, cacheHitExpected: false, maxOutput: Math.round(built.outTok * 1.5), minOutput: Math.round(built.outTok * 1.05), expectedOutput: built.outTok }],
+    },
+    STROKE_CAP_USD,
+  );
 }
 
 /** Modelos de OpenAI disponibles con la clave del servidor (sin gastar tokens). */
