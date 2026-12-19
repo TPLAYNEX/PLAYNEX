@@ -57,16 +57,21 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
         <div className="absolute inset-0 bg-gradient-to-b from-paper/40 via-paper/60 to-paper/90" />
       </div>
       <section className="relative overflow-hidden rounded-3xl border border-brand/25 bg-paper/40 backdrop-blur-[2px]" data-testid="vision-hero">
-        <div className="relative flex flex-col gap-5 p-6 sm:p-10">
+        <div className="relative flex flex-col gap-4 p-4 sm:p-8">
           <div>
             <p className="text-sm font-bold uppercase tracking-wider text-brand-dark">GNOHUB Vision</p>
-            <h1 className="text-3xl font-black tracking-tight text-petrol sm:text-4xl">{t("title")}</h1>
-            <p className="mt-1 max-w-xl text-ink/85">{t("subtitle")}</p>
+            <h1 className="text-2xl font-black tracking-tight text-petrol sm:text-4xl">{t("title")}</h1>
+            <p className="mt-1 max-w-xl text-ink/85">{locale === "es" ? "Elige el golpe y sube un vídeo. Recibirás tu nota, qué corregir y un chat para resolver dudas." : t("subtitle")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/vision/new" className={buttonClass.brand}>
+            <Link href="/vision/new" className={`${buttonClass.brand} min-h-12 w-full sm:w-auto`}>
               {t("newAnalysis")}
             </Link>
+            {last && locale === "es" ? (
+              <Link href={`/vision/analysis/${last.analysis_id}`} className={`${buttonClass.secondary} min-h-12 w-full sm:w-auto`}>
+                Ver mi último golpe y preguntar
+              </Link>
+            ) : null}
             {account?.unlimited ? (
               <Link href="/vision/tutorials" className={buttonClass.secondary} data-testid="vision-tutorials-link">
                 {t("tutorials")}
@@ -148,7 +153,7 @@ export default async function VisionHome({ params }: { params: Promise<{ locale:
                   </li>
                 ))}
               </ul>
-              <Link href={`/vision/analysis/${last.analysis_id}`} className="mt-3 inline-block text-sm font-bold text-petrol hover:underline">
+              <Link href={`/vision/analysis/${last.analysis_id}`} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-petrol hover:underline">
                 {t("viewReport")} →
               </Link>
             </>
