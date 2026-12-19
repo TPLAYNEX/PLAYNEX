@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { CoachChat } from "./coach-chat";
 
@@ -34,8 +34,9 @@ const relOf = (label: string) => (label === "IMPACTO" ? 0 : Number(label.replace
  * 3 mejoras, un consejo, «Recomiéndame un ejercicio» y el chat «Pregunta sobre tu golpe».
  * Los datos técnicos completos quedan para los desplegables y la administración.
  */
-export function AnalysisResult({ d }: { d: ResultData }) {
+export function AnalysisResult({ d, children }: { d: ResultData; children?: React.ReactNode }) {
   const t = useTranslations("Vision.result");
+  const es = useLocale() === "es";
   const videoRef = useRef<HTMLVideoElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const [ask, setAsk] = useState<{ text: string; nonce: number } | null>(null);
@@ -61,12 +62,6 @@ export function AnalysisResult({ d }: { d: ResultData }) {
             {d.stroke}
           </h1>
         </div>
-        {d.videoUrl ? (
-          <video ref={videoRef} src={d.videoUrl} controls playsInline preload="metadata" className="w-full bg-black" />
-        ) : d.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- fotograma privado con enlace temporal
-          <img src={d.photoUrl} alt={t("photoAlt")} className="w-full object-cover" />
-        ) : null}
         <div className="flex flex-wrap items-end justify-between gap-3 p-5">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-white/60">{t("overall")}</p>
@@ -82,8 +77,21 @@ export function AnalysisResult({ d }: { d: ResultData }) {
           ) : null}
         </div>
         {d.partial ? <p className="px-5 pb-4 text-xs text-white/70">{t("partial", { n: d.partial.evaluated })}</p> : null}
+        {d.videoUrl ? (
+          <video ref={videoRef} src={d.videoUrl} controls playsInline preload="metadata" className="max-h-[36svh] w-full bg-black object-contain" />
+        ) : d.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- fotograma privado con enlace temporal
+          <img src={d.photoUrl} alt={t("photoAlt")} className="max-h-[36svh] w-full object-contain" />
+        ) : null}
       </section>
 
+      {es && (
+        <nav aria-label="Tu análisis" className="grid grid-cols-3 gap-2 text-center text-sm font-bold">
+          <a className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-1 text-brand-ink" href="#corregir">Qué corregir</a>
+          <a className="flex min-h-12 items-center justify-center rounded-xl border border-brand/50 px-1" href="#nota">Mi nota</a>
+          <a className="flex min-h-12 items-center justify-center rounded-xl border border-brand/50 px-1" href="#dudas">Preguntar</a>
+        </nav>
+      )}
       {d.warnings.length ? (
         <ul className="space-y-1 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="result-warnings">
           {d.warnings.map((w) => (
@@ -92,6 +100,30 @@ export function AnalysisResult({ d }: { d: ResultData }) {
         </ul>
       ) : null}
 
+      <div id="corregir" className="scroll-mt-24 space-y-3">
+        <section className="rounded-3xl border border-brand/25 bg-surface p-5">
+          <h2 className="text-xs font-black uppercase tracking-widest text-petrol">{es ? "Qué corregir" : t("improvements")}</h2>
+          {d.improvements.length ? (
+            <ol className="mt-2 space-y-2 text-sm" data-testid="result-improvements">
+              {d.improvements.map((s, i) => (
+                <li key={i} className="flex gap-2">
+                  <span aria-hidden="true" className="font-black text-petrol">{i + 1}.</span>
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-2 text-sm text-muted">{t("noImprovements")}</p>
+          )}
+        </section>
+      {children}
+      {d.coachTip ? (
+        <section className="rounded-3xl bg-brand p-5 text-brand-ink" data-testid="result-tip">
+          <h2 className="text-xs font-black uppercase tracking-widest">{t("coachTip")}</h2>
+          <p className="mt-1 text-lg font-bold">{d.coachTip}</p>
+        </section>
+      ) : null}
+      </div>
       {d.objective ? (
         <section className="rounded-3xl border border-brand/25 bg-surface p-5">
           <h2 className="text-xs font-black uppercase tracking-widest text-petrol">{t("objective")}</h2>
@@ -99,7 +131,7 @@ export function AnalysisResult({ d }: { d: ResultData }) {
         </section>
       ) : null}
 
-      <section className="rounded-3xl border border-brand/25 bg-surface p-5">
+      <section id="nota" className="scroll-mt-24 rounded-3xl border border-brand/25 bg-surface p-5">
         <h2 className="text-xs font-black uppercase tracking-widest text-petrol">{t("yourEvaluation")}</h2>
         <ul className="mt-3 space-y-2" data-testid="result-sections">
           {d.sections.map((s) => (
@@ -107,7 +139,7 @@ export function AnalysisResult({ d }: { d: ResultData }) {
               <button
                 type="button"
                 onClick={() => question(s.score10 === null ? t("askNotEvaluable", { name: s.name }) : t("askWhy", { name: s.name, score: fmt(s.score10) }))}
-                className="group w-full text-left"
+                className="group min-h-12 w-full text-left"
                 aria-label={t("askAria", { name: s.name })}
               >
                 <span className="flex items-center justify-between gap-2 text-sm">
@@ -124,7 +156,6 @@ export function AnalysisResult({ d }: { d: ResultData }) {
         <p className="mt-2 text-xs text-muted">{t("tapHint")}</p>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-3xl border border-brand/25 bg-surface p-5">
           <h2 className="text-xs font-black uppercase tracking-widest text-petrol">{t("strengths")}</h2>
           {d.strengths.length ? (
@@ -140,35 +171,12 @@ export function AnalysisResult({ d }: { d: ResultData }) {
             <p className="mt-2 text-sm text-muted">{t("noStrengths")}</p>
           )}
         </section>
-        <section className="rounded-3xl border border-brand/25 bg-surface p-5">
-          <h2 className="text-xs font-black uppercase tracking-widest text-petrol">{t("improvements")}</h2>
-          {d.improvements.length ? (
-            <ol className="mt-2 space-y-2 text-sm" data-testid="result-improvements">
-              {d.improvements.map((s, i) => (
-                <li key={i} className="flex gap-2">
-                  <span aria-hidden="true" className="font-black text-petrol">{i + 1}.</span>
-                  <span>{s}</span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-2 text-sm text-muted">{t("noImprovements")}</p>
-          )}
-        </section>
-      </div>
-
-      {d.coachTip ? (
-        <section className="rounded-3xl bg-brand p-5 text-brand-ink" data-testid="result-tip">
-          <h2 className="text-xs font-black uppercase tracking-widest">{t("coachTip")}</h2>
-          <p className="mt-1 text-lg font-bold">{d.coachTip}</p>
-        </section>
-      ) : null}
 
       <button type="button" onClick={() => question(t("askExercise"))} className="w-full rounded-full border-2 border-brand bg-surface px-4 py-3 font-black text-petrol hover:bg-brand/10" data-testid="result-exercise">
         {t("exerciseButton")}
       </button>
 
-      <div ref={chatRef} className="scroll-mt-24">
+      <div id="dudas" ref={chatRef} className="scroll-mt-24">
         <CoachChat mode="analysis" analysisId={d.analysisId} suggestions={d.suggestions} times={d.times} onTime={d.videoUrl ? seek : undefined} ask={ask} />
       </div>
     </div>

@@ -270,7 +270,19 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
       const raw = JSON.parse(visualRow.content) as { identification?: ReturnType<typeof strokeIdentity>; stroke_check?: { verdict?: string; seen_stroke?: string; seen_side?: string }; hand?: string | null };
       const lat = (video as unknown as { laterality: "right" | "left" | null }).laterality ?? null;
       const ident = raw.identification ?? strokeIdentity({ selected: video.stroke, laterality: lat, review: raw, profile: gnoProfile?.title ?? null });
-      const result = <AnalysisResult d={data} />;
+      const result = <AnalysisResult d={data}>
+          {gnoReview ? (
+            <details className="group mt-4 rounded-3xl border border-brand/25 bg-surface">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-black text-petrol">
+                {locale === "es" ? "Ver errores y detalles por fase" : t("phaseDetails")}
+                <span className="text-2xl transition group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <div className="px-2 pb-4">
+                <GnoReport review={gnoReview} optimalView={gnoProfile?.optimal_view ?? null} profileTitle={gnoProfile?.title ?? null} />
+              </div>
+            </details>
+          ) : null}
+      </AnalysisResult>;
       return (
         <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
           {supersededBox}
@@ -321,17 +333,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ local
               </summary>
               <div className="px-5 pb-5">
                 <StrokeGuidePanel steps={guide.steps} checks={checks} skeleton={skeleton} draft={guide.status === "draft"} positionEnabled={pos.enabled} objective={null} movement={movement} />
-              </div>
-            </details>
-          ) : null}
-          {gnoReview ? (
-            <details className="group mt-4 rounded-3xl border border-brand/25 bg-surface">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-black text-petrol">
-                {t("phaseDetails")}
-                <span className="text-2xl transition group-open:rotate-45" aria-hidden="true">+</span>
-              </summary>
-              <div className="px-2 pb-4">
-                <GnoReport review={gnoReview} optimalView={gnoProfile?.optimal_view ?? null} profileTitle={gnoProfile?.title ?? null} />
               </div>
             </details>
           ) : null}
