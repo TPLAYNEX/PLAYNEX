@@ -36,12 +36,12 @@ export function sheetPaths(keyframesPath: string | null): string[] {
  * Vacío si el análisis es antiguo y no las tiene.
  */
 export async function videoSheets(supabase: DB, keyframesPath: string | null): Promise<{ data: string; path: string }[]> {
-  const out: { data: string; path: string }[] = [];
-  for (const p of sheetPaths(keyframesPath)) {
-    const { data: blob } = await supabase.storage.from("vision-frames").download(p);
-    if (blob && blob.size <= 3_500_000) out.push({ data: Buffer.from(await blob.arrayBuffer()).toString("base64"), path: p });
-  }
-  return out;
+  const results = await Promise.all(sheetPaths(keyframesPath).map(async (path) => {
+    const { data: blob } = await supabase.storage.from("vision-frames").download(path);
+    if (!blob || blob.size > 3_500_000) return null;
+    return { data: Buffer.from(await blob.arrayBuffer()).toString("base64"), path };
+  }));
+  return results.filter((item): item is { data: string; path: string } => item !== null);
 }
 
 /** Perfil GNOHUB del golpe (manual biomecánico + guía de grabación) de la base de conocimiento. */
@@ -287,6 +287,7 @@ export async function buildVisionRequest(
     view?: string | null;
     /** v1 (producción) o v2 (trazable, en pruebas administrativas). */
     version?: "v1" | "v2";
+    playerCalibration?: boolean;
     bands?: QualityBand[];
     /** Laboratorio: V2 completa (por defecto) o V2 Essential (misma evaluación, respuesta más breve). */
     variant?: "full" | "essential";
@@ -316,6 +317,13 @@ export async function buildVisionRequest(
     version === "v2" ? RULES_V2(opts.bands ?? DEFAULT_SCORE_BANDS) : RULES,
     ...(memory.ownerInstructions ? [`INSTRUCCIONES PERMANENTES DEL PROPIETARIO:\n${memory.ownerInstructions}`] : []),
     ...(prompt.text ? [`INSTRUCCIONES PERMANENTES PARA EVALUAR GOLPES:\n${prompt.text}`] : []),
+    ...(opts.playerCalibration ? [
+      "Responde de forma compacta. Conserva todas las comprobaciones y errores relevantes. Notas de fase y segmento de hasta 8 palabras, justificación de hasta 20, evidencia de hasta 12. Evita repetir el resumen.",
+      ...(opts.stroke === "volea_cortada_derecha" ? [
+        "Valora cada apartado desde el nivel demostrado. 50%: ejecución irregular con pérdida funcional. 60%: funcional con compensaciones. 70%: eficaz con margen técnico claro. 80%: control avanzado en la transición. 90-100%: precisión y eficiencia profesionales sostenidas. No partas del máximo.",
+        "Contrasta espera y armado, ajuste y espacio, apoyos y coordinación del tronco, estructura antes y durante el contacto, recorrido de la pala y recuperación. Para superar el 70% en un apartado aporta dos observaciones distintas en instantes distintos que demuestren esa calidad y explicita el acierto. Si no es evaluable usa null. No inventes instantes ni penalices dos veces.",
+      ] : []),
+    ] : []),
     ...(version === "v2" && opts.variant === "essential" ? [ESSENTIAL_FORMAT] : []),
   ].join("\n\n");
   const integrity = async (text: string, meta: Partial<InstructionsMeta> | null) => {
