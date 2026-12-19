@@ -1,6 +1,6 @@
 import "server-only";
 
-import { EVAL_SCHEMA, EVAL_SCHEMA_V2, parseScoreBands, reportFromEval, strokeIdentity, toStoredReview, toStoredReviewV2, type Metric, type OpenAiEval, type OpenAiEvalV2 } from "@playnex/core";
+import { POINTS_KEYS, POINTS_MAX, EVAL_SCHEMA, EVAL_SCHEMA_V2, parseScoreBands, reportFromEval, strokeIdentity, toStoredReview, toStoredReviewV2, type Metric, type OpenAiEval, type OpenAiEvalV2 } from "@playnex/core";
 import { getPlatformRole } from "./auth";
 import { aiBackgroundCancel, aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiConfig, costOf, logCall, MONTHLY_BUDGET_USD, withinBudget, type Usage } from "./ai-openai";
 import type { createClient } from "./supabase/server";
@@ -121,12 +121,15 @@ export async function jobRequest(
     .filter((m) => m && /^[a-z0-9_]{2,60}$/.test(m.code) && m.value !== null && Number.isFinite(Number(m.value)) && m.kind !== "not_evaluable" && !m.code.startsWith("ai_"))
     .slice(0, 80)
     .map((m) => ({ code: m.code, value: Number(m.value), unit: String(m.unit ?? "").slice(0, 10), kind: m.kind, confidence: Number(m.confidence) || 0, frames: Number(m.frames) || 0 }));
-  const guide = (await strokeGuides(supabase)).find((g) => g.stroke === stroke) ?? null;
-  const coach = await coachMethodology(supabase, userId).catch(() => null);
-  // Versión de la evaluación: la v2 (trazable) solo para administración hasta validarla con vídeos reales
-  const { data: pub } = await supabase.rpc("ai_public_settings");
+  const [guides, coach, { data: pub }, role] = await Promise.all([
+    strokeGuides(supabase),
+    coachMethodology(supabase, userId).catch(() => null),
+    supabase.rpc("ai_public_settings"),
+    getPlatformRole(supabase, userId).catch(() => null),
+  ]);
+  const guide = guides.find((g) => g.stroke === stroke) ?? null;
   const settings = (pub ?? {}) as { vision_eval?: { players?: string; staff?: string }; vision_score_bands?: unknown };
-  const staff = Boolean(await getPlatformRole(supabase, userId).catch(() => null));
+  const staff = Boolean(role);
   const chosen = staff ? settings.vision_eval?.staff : settings.vision_eval?.players;
   const version: "v1" | "v2" = chosen === "v2" ? "v2" : "v1";
   const req = await buildVisionRequest(supabase, {
@@ -140,6 +143,7 @@ export async function jobRequest(
     laterality,
     view: vid?.camera_view ?? null,
     version,
+    playerCalibration: true,
     bands: parseScoreBands(settings.vision_score_bands),
   });
   if (!req) return null;
@@ -218,7 +222,7 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
     stroke: req.stroke,
     content: req.content,
     maxTokens: 16000,
-    effort: "high",
+    effort: "low",
     schema: version === "v2" ? { name: "gnohub_stroke_evaluation_v2", schema: EVAL_SCHEMA_V2 } : { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA },
     cacheKey: `gnohub-vision-review-${version}`,
   });
@@ -336,11 +340,13 @@ async function finish(supabase: DB, userId: string, j: JobRow, paid: PaidResult,
     const tVal = Date.now();
     // V2 por la versión pedida o, si no consta, por su forma (solo la V2 tiene «card»)
     const v2 = (request as { version?: string } | null)?.version === "v2" || (paid.json as { card?: unknown } | null)?.card !== undefined;
-    const base = v2 ? toStoredReviewV2(paid.json as OpenAiEvalV2) : toStoredReview(paid.json as OpenAiEval);
     // Identificación del golpe (seleccionado ≠ visto): se guarda para avisar ANTES de la nota
     const { data: analysis } = await supabase.from("vision_analyses").select("pose, stroke, laterality, vision_videos(stroke, laterality)").eq("id", analysisId).maybeSingle();
     const vid = (analysis?.vision_videos ?? null) as unknown as { stroke: string | null; laterality: "right" | "left" | null } | null;
     const stroke = (analysis?.stroke as string | null) ?? vid?.stroke ?? "";
+    const review = structuredClone(paid.json) as OpenAiEval | OpenAiEvalV2;
+    calibrateVolley(review, stroke);
+    const base = v2 ? toStoredReviewV2(review as OpenAiEvalV2) : toStoredReview(review as OpenAiEval);
     const identification = strokeIdentity({
       selected: stroke || null,
       laterality: (analysis?.laterality as "right" | "left" | null) ?? vid?.laterality ?? null,
@@ -407,4 +413,29 @@ async function finish(supabase: DB, userId: string, j: JobRow, paid: PaidResult,
     }
   }
   return view(await load(supabase, analysisId));
+}
+
+// Aplicar antes de calcular totales e informe. Nunca depende del jugador ni del vídeo.
+function calibrateVolley(review: OpenAiEval | OpenAiEvalV2, stroke: string) {
+  if (stroke !== "volea_cortada_derecha") return;
+  for (const key of POINTS_KEYS) {
+    const section = review.points[key];
+    if (!section || section.points === null) continue;
+    const ceiling = POINTS_MAX[key] * 0.7;
+    if (section.points <= ceiling) continue;
+    const moments = new Set<number>();
+    const observations = new Set<string>();
+    for (const item of section.evidence ?? []) {
+      const phrase = item.observation.trim().toLowerCase().replace(/\s+/g, " ");
+      if (!phrase || item.t === null || !Number.isFinite(item.t) ||
+          ("basis" in item && item.basis === "inferred")) continue;
+      moments.add(item.t);
+      observations.add(phrase);
+    }
+    const positives = "positives" in section ? section.positives : undefined;
+    if (moments.size >= 2 && observations.size >= 2 &&
+        (positives === undefined || (Array.isArray(positives) && positives.some((x: string) => x.trim())))) continue;
+    section.points = Math.round(ceiling * 10) / 10;
+    section.justification += " Nivel superior a 7 sin respaldo suficiente en la evidencia registrada.";
+  }
 }
