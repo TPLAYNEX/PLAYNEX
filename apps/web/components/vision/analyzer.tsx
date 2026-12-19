@@ -26,7 +26,6 @@ import {
   withSide,
   type JointGroup,
   checkStroke,
-  strokeCode,
   viewOfPerspective,
   type Laterality,
   type StrokeCheck,
@@ -641,7 +640,7 @@ function Take({
         <div className="space-y-2">
           <label className={`${buttonClass.primary} w-full cursor-pointer justify-center py-4 text-base`}>
             {t("analyzeYourStroke")}
-            <input type="file" accept="video/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={disabled} data-testid="vision-file" />
+            <input type="file" accept="video/*" className="sr-only" onChange={(e) => { const video = e.currentTarget.files?.[0]; e.currentTarget.value = ""; pick(video); }} disabled={disabled} data-testid="vision-file" />
           </label>
           <p className="text-xs text-muted">{t("analyzeHelp")}</p>
         </div>
@@ -785,11 +784,12 @@ export function VisionAnalyzer({
   const finalStroke: Stroke | "" = chosen;
 
   /** GNOHUB mira la cámara lenta y dice qué golpe es (con la mano, el lado y el bote). */
-  const identify = async (r: TakeResult) => {
-    const lat = setup.laterality ?? "right";
+  const identify = async (r: TakeResult, selection = setup) => {
+    const selected = resolveSetup(selection, profiles)?.stroke as Stroke | undefined;
+    const lat = selection.laterality ?? "right";
     const c0 = r.contact;
     const skeleton = {
-      stroke: chosen || "",
+      stroke: selected || "",
       laterality: lat,
       hittingArm: c0?.arm ?? null,
       side3d: c0 ? strokeSide(r.pose3d ?? null, lat) : null,
@@ -797,7 +797,7 @@ export function VisionAnalyzer({
     };
     // Comprobación con el esqueleto (gratis). La comprobación con IA va DENTRO de la evaluación
     // principal (golpe, lateralidad y perspectiva): ya no hay una llamada de pago aparte.
-    setCheck(chosen ? checkStroke(skeleton) : null);
+    setCheck(selected ? checkStroke(skeleton) : null);
     setAi(null);
   };
   const source = changedAfterCheck ? "corrected" : "user";
@@ -806,6 +806,8 @@ export function VisionAnalyzer({
   const busy = saving || analyzing !== null;
 
   const onTakeChange = (v: boolean) => {
+    perfRef.current = null;
+    setError(null);
     setHas({ [MAIN]: v });
     setResults(null);
     setAi(null);
@@ -1000,7 +1002,7 @@ export function VisionAnalyzer({
             setKeepChoice(false);
           }
           setSetup(v);
-          if (results && v.profile && strokeCode(v.profile, v.side, v.kind)) setTimeout(() => results[0] && void identify(results[0]), 0);
+          if (results?.[0]) void identify(results[0], v);
         }}
         profiles={profiles}
         engine={engine}
