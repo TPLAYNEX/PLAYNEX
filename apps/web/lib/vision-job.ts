@@ -1,6 +1,6 @@
 import "server-only";
 
-import { POINTS_KEYS, POINTS_MAX, EVAL_SCHEMA, EVAL_SCHEMA_V2, parseScoreBands, reportFromEval, strokeIdentity, toStoredReview, toStoredReviewV2, type Metric, type OpenAiEval, type OpenAiEvalV2 } from "@playnex/core";
+import { EVAL_SCHEMA_V2_ESSENTIAL, toStoredReviewEssential, type OpenAiEvalEssential, POINTS_KEYS, POINTS_MAX, EVAL_SCHEMA, EVAL_SCHEMA_V2, parseScoreBands, reportFromEval, strokeIdentity, toStoredReview, toStoredReviewV2, type Metric, type OpenAiEval, type OpenAiEvalV2 } from "@playnex/core";
 import { getPlatformRole } from "./auth";
 import { aiBackgroundCancel, aiBackgroundCreate, aiBackgroundDelete, aiBackgroundGet, aiConfig, costOf, logCall, MONTHLY_BUDGET_USD, withinBudget, type Usage } from "./ai-openai";
 import type { createClient } from "./supabase/server";
@@ -144,6 +144,7 @@ export async function jobRequest(
     view: vid?.camera_view ?? null,
     version,
     playerCalibration: true,
+    variant: version === "v2" && stroke === "volea_cortada_derecha" ? "essential" : "full",
     bands: parseScoreBands(settings.vision_score_bands),
   });
   if (!req) return null;
@@ -223,7 +224,7 @@ export async function startJob(supabase: DB, userId: string, analysisId: string)
     content: req.content,
     maxTokens: 16000,
     effort: "low",
-    schema: version === "v2" ? { name: "gnohub_stroke_evaluation_v2", schema: EVAL_SCHEMA_V2 } : { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA },
+    schema: req.debug.variant === "essential" ? { name: "gnohub_volley_essential", schema: EVAL_SCHEMA_V2_ESSENTIAL } : version === "v2" ? { name: "gnohub_stroke_evaluation_v2", schema: EVAL_SCHEMA_V2 } : { name: "gnohub_stroke_evaluation", schema: EVAL_SCHEMA },
     cacheKey: `gnohub-vision-review-${version}`,
   });
   const createMs = Date.now() - t1;
@@ -346,7 +347,8 @@ async function finish(supabase: DB, userId: string, j: JobRow, paid: PaidResult,
     const stroke = (analysis?.stroke as string | null) ?? vid?.stroke ?? "";
     const review = structuredClone(paid.json) as OpenAiEval | OpenAiEvalV2;
     calibrateVolley(review, stroke);
-    const base = v2 ? toStoredReviewV2(review as OpenAiEvalV2) : toStoredReview(review as OpenAiEval);
+    const compact = v2 && (request as { variant?: string } | null)?.variant === "essential";
+    const base = compact ? toStoredReviewEssential(review as unknown as OpenAiEvalEssential) : v2 ? toStoredReviewV2(review as OpenAiEvalV2) : toStoredReview(review as OpenAiEval);
     const identification = strokeIdentity({
       selected: stroke || null,
       laterality: (analysis?.laterality as "right" | "left" | null) ?? vid?.laterality ?? null,
@@ -426,10 +428,10 @@ function calibrateVolley(review: OpenAiEval | OpenAiEvalV2, stroke: string) {
     const moments = new Set<number>();
     const observations = new Set<string>();
     for (const item of section.evidence ?? []) {
-      const phrase = item.observation.trim().toLowerCase().replace(/\s+/g, " ");
+      const phrase = item.observation.toLowerCase().replace(/[^a-záéíóúüñ]+/g, " ").trim();
       if (!phrase || item.t === null || !Number.isFinite(item.t) ||
           ("basis" in item && item.basis === "inferred")) continue;
-      moments.add(item.t);
+      moments.add(Math.round(item.t * 1000));
       observations.add(phrase);
     }
     const positives = "positives" in section ? section.positives : undefined;
